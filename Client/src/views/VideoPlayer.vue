@@ -12,13 +12,37 @@
 		>
 			{{ playbackProblem }}
 		</div>
+		<v-snackbar
+			:model-value="showObsHint"
+			timeout="-1"
+			location="bottom"
+			multi-line
+		>
+			Want to show this player on your stream? It can be added to OBS as a browser source.
+			<template #actions>
+				<v-btn
+					variant="text"
+					@click="dismissObsHint(false)"
+				>
+					No thanks
+				</v-btn>
+				<v-btn
+					color="primary"
+					variant="flat"
+					@click="dismissObsHint(true)"
+				>
+					Show me how
+				</v-btn>
+			</template>
+		</v-snackbar>
 	</div>
 </template>
 
 <script setup>
 import ky, { queue, API_URL } from '@/ky';
 import emitter from '@/event-bus';
-import { onMounted, ref, onUnmounted } from 'vue';
+import { onMounted, ref, onBeforeUnmount } from 'vue';
+import { useRouter } from 'vue-router';
 import { MediaPlayer } from 'dashjs';
 import { socket, asyncEmit } from '@/socket';
 
@@ -34,6 +58,17 @@ let lengthUpdateSent = false;
 
 const hideControls = ref(false);
 const showControls = ref(true);
+
+// One-time pointer for new users to the OBS guide
+const OBS_HINT_KEY = 'obs_hint_seen';
+const router = useRouter();
+const showObsHint = ref(false);
+
+const dismissObsHint = (openGuide) => {
+	localStorage.setItem(OBS_HINT_KEY, 'true');
+	showObsHint.value = false;
+	if (openGuide) router.push('/settings?tab=obs');
+};
 
 let freezeCheckInterval = null;
 let freezeCounter = 0;
@@ -118,6 +153,9 @@ onMounted(async () => {
 	showControls.value = !hideControls.value;
 	emitter.$emit('navbar_update', hideControls.value);
 
+	// window.obsstudio exists only inside OBS, and k mode means the player is already set up there
+	showObsHint.value = !window.obsstudio && !hideControls.value && !localStorage.getItem(OBS_HINT_KEY);
+
 	const video = videoRef.value;
 	video.addEventListener('timeupdate', onTimeUpdate);
 	video.addEventListener('ended', onEnded);
@@ -137,7 +175,16 @@ onMounted(async () => {
 	startFreezeCheck();
 });
 
-onUnmounted(() => {
+// Before unmount, while the <video> still exists: its last events must not reach the handlers
+onBeforeUnmount(() => {
+	const video = videoRef.value;
+	video?.removeEventListener('timeupdate', onTimeUpdate);
+	video?.removeEventListener('ended', onEnded);
+	video?.removeEventListener('playing', onPlaying);
+	video?.removeEventListener('pause', onPause);
+
+	for (const [event, handler] of Object.entries(socketHandlers)) socket.off(event, handler);
+
 	clearSource();
 	if (freezeCheckInterval) clearInterval(freezeCheckInterval);
 	window.removeEventListener('keypress', handleKeyPress);
@@ -274,28 +321,30 @@ const onFallbackEnded = async () => {
 	else playFallback();
 };
 
-socket.on('set_video_time', value => {
-	// Setting currentTime directly stalls dash.js: it keeps loading audio from the old position
-	if (dash) dash.seek(value);
-	else if (videoRef.value) videoRef.value.currentTime = value;
-});
+// Named, so they can be removed again; otherwise every visit to the player adds another set
+const socketHandlers = {
+	set_video_time: value => {
+		// Setting currentTime directly stalls dash.js: it keeps loading audio from the old position
+		if (dash) dash.seek(value);
+		else if (videoRef.value) videoRef.value.currentTime = value;
+	},
+	skip_video: () => {
+		fetchVideo(true);
+	},
+	update_playing_state: requestedIsPlaying => {
+		const video = videoRef.value;
+		if (!video || isLoading) return;
 
-socket.on('skip_video', () => {
-	fetchVideo(true);
-});
+		if (requestedIsPlaying && video.paused) startPlayback();
+		else if (!requestedIsPlaying && !video.paused) video.pause();
+	},
+	refresh_video: () => {
+		if (videoRef.value && !isLoading) resumeTime = videoRef.value.currentTime;
+		fetchVideo();
+	},
+};
 
-socket.on('update_playing_state', requestedIsPlaying => {
-	const video = videoRef.value;
-	if (!video || isLoading) return;
-
-	if (requestedIsPlaying && video.paused) startPlayback();
-	else if (!requestedIsPlaying && !video.paused) video.pause();
-});
-
-socket.on('refresh_video', () => {
-	if (videoRef.value && !isLoading) resumeTime = videoRef.value.currentTime;
-	fetchVideo();
-});
+for (const [event, handler] of Object.entries(socketHandlers)) socket.on(event, handler);
 
 const startFreezeCheck = () => {
 	if (freezeCheckInterval) clearInterval(freezeCheckInterval);
