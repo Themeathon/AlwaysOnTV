@@ -1,16 +1,28 @@
 import AbstractEndpoint from '../AbstractEndpoint.js';
-import { consumeState, getRedirectURI } from './ConnectTwitch.js';
+import { consumeState, getRedirectURI } from './OAuthState.js';
 
 import Twitch from '#utils/Twitch.js';
+import YouTube from '#utils/YouTube.js';
 import pino from '#utils/Pino.js';
 
+const SERVICES = {
+	twitch: { name: 'Twitch', connect: (code, redirectURI) => Twitch.connectWithCode(code, redirectURI) },
+	youtube: { name: 'YouTube', connect: (code, redirectURI) => YouTube.connectWithCode(code, redirectURI) },
+};
+
 class AuthCallback extends AbstractEndpoint {
+	constructor (service) {
+		super();
+		this.service = service;
+	}
+
 	setup () {
 		this.add(this.authCallback);
 	}
 
 	async authCallback (ctx, next) {
 		const { code, state, error, error_description } = ctx.query;
+		const { name, connect } = SERVICES[this.service];
 
 		let data;
 
@@ -20,19 +32,19 @@ class AuthCallback extends AbstractEndpoint {
 				message: error_description || error,
 			};
 		}
-		else if (!code || !state || !consumeState(state)) {
+		else if (!code || !state || !consumeState(state, this.service)) {
 			data = {
 				status: 400,
-				message: 'The Twitch login expired or is invalid, please try again',
+				message: `The ${name} login expired or is invalid, please try again`,
 			};
 		}
 		else {
 			try {
-				await Twitch.connectWithCode(code, getRedirectURI(ctx));
+				await connect(code, getRedirectURI(ctx, this.service));
 
 				data = {
 					status: 200,
-					message: 'Successfully authenticated and updated Twitch information',
+					message: `Successfully authenticated and updated ${name} information`,
 				};
 			}
 			catch (err) {
@@ -41,7 +53,7 @@ class AuthCallback extends AbstractEndpoint {
 
 				data = {
 					status: err.response?.statusCode || 500,
-					message: 'There was an error trying to authenticate with Twitch',
+					message: `There was an error trying to authenticate with ${name}`,
 				};
 			}
 		}
@@ -64,4 +76,4 @@ class AuthCallback extends AbstractEndpoint {
 	}
 }
 
-export default new AuthCallback().middlewares();
+export default service => new AuthCallback(service).middlewares();

@@ -218,76 +218,212 @@
 						</v-card-text>
 					</v-tabs-window-item>
 
-					<v-tabs-window-item value="twitch">
-						<v-card-subtitle class="pt-4">
-							Channel: {{ channelNameAndLogin }}
-							<v-checkbox
-								v-model="twitchEnabled"
-								hide-details
-								label="Enabled"
-							/>
-						</v-card-subtitle>
-						<v-card-text>
-							<v-text-field
-								v-model="streamingTitle"
-								:disabled="!twitchEnabled"
-								color="dark"
-								label="Streaming Title"
-								variant="solo-filled"
-								hide-details
-								hint="If you want to use the video title in your streaming title use this: {{videoTitle}}"
-							/>
-							<template v-if="!twitchConfigured">
-								<div class="text-caption my-2">
-									Create an application in the Twitch Developer Console to get a Client ID and Client Secret.
-									Set its OAuth Redirect URL to <code>{{ twitchCallbackURL }}</code>.
-								</div>
-								<v-btn
-									color="purple"
-									variant="text"
-									prepend-icon="mdi-open-in-new"
-									href="https://dev.twitch.tv/console/apps"
-									target="_blank"
-									rel="noopener"
-									class="mb-2"
-								>
-									Open Twitch Developer Console
-								</v-btn>
-							</template>
-							<v-text-field
-								v-model="clientID"
-								:disabled="!twitchEnabled"
-								class="my-2"
-								:append-icon="showClientID ? 'mdi-eye' : 'mdi-eye-off'"
-								:type="showClientID ? 'text' : 'password'"
-								label="Client ID"
-								variant="solo-filled"
-								hide-details
-								@click:append="showClientID = !showClientID"
-							/>
-							<v-text-field
-								v-model="clientSecret"
-								:disabled="!twitchEnabled"
-								class="my-2"
-								:append-icon="showClientSecret ? 'mdi-eye' : 'mdi-eye-off'"
-								:type="showClientSecret ? 'text' : 'password'"
-								label="Client Secret"
-								variant="solo-filled"
-								hide-details
-								@click:append="showClientSecret = !showClientSecret"
-							/>
-							<v-btn
-								color="purple"
-								variant="outlined"
+					<v-tabs-window-item value="streaming">
+						<v-tabs
+							v-model="streamingTab"
+							color="primary"
+						>
+							<v-tab
+								value="twitch"
 								prepend-icon="mdi-twitch"
-								:loading="isAuthenticating"
-								:disabled="!canAuthenticate || !twitchEnabled"
-								class="my-2"
-								@click="openAuth"
-							>
-								Connect With Twitch
-							</v-btn>
-						</v-card-text>
+								text="Twitch"
+							/>
+							<v-tab
+								value="youtube"
+								prepend-icon="mdi-youtube"
+								text="YouTube"
+							/>
+						</v-tabs>
+						<v-tabs-window v-model="streamingTab">
+							<v-tabs-window-item value="twitch">
+									<v-card-subtitle class="pt-4">
+										Channel: {{ channelNameAndLogin }}
+									</v-card-subtitle>
+									<v-card-text class="pt-0">
+										<v-checkbox
+											v-model="twitchEnabled"
+											hide-details
+											label="Enabled"
+										/>
+										<v-text-field
+											v-model="streamingTitle"
+											:disabled="!twitchEnabled"
+											color="dark"
+											label="Streaming Title"
+											variant="solo-filled"
+											hide-details
+											hint="If you want to use the video title in your streaming title use this: {{videoTitle}}"
+										/>
+											<v-text-field
+											v-model="clientID"
+											:disabled="!twitchEnabled"
+											class="my-2"
+											:append-icon="showClientID ? 'mdi-eye' : 'mdi-eye-off'"
+											:type="showClientID ? 'text' : 'password'"
+											label="Client ID"
+											variant="solo-filled"
+											hide-details
+											@click:append="showClientID = !showClientID"
+										/>
+										<v-text-field
+											v-model="clientSecret"
+											:disabled="!twitchEnabled"
+											class="my-2"
+											:append-icon="showClientSecret ? 'mdi-eye' : 'mdi-eye-off'"
+											:type="showClientSecret ? 'text' : 'password'"
+											label="Client Secret"
+											variant="solo-filled"
+											hide-details
+											@click:append="showClientSecret = !showClientSecret"
+										/>
+										<v-btn
+											color="purple"
+											variant="outlined"
+											prepend-icon="mdi-twitch"
+											:loading="isAuthenticating === 'twitch'"
+											:disabled="!canAuthenticate || !twitchEnabled"
+											class="my-2"
+											@click="openAuth('twitch')"
+										>
+											Connect With Twitch
+										</v-btn>
+									<v-expansion-panels class="my-2">
+										<v-expansion-panel title="How to set up Twitch">
+											<v-expansion-panel-text>
+												<ol class="ml-4 text-body-2">
+													<li class="mb-2">
+														Open the <a
+															href="https://dev.twitch.tv/console/apps"
+															target="_blank"
+															rel="noopener"
+														>Twitch Developer Console</a> and register a new application.
+													</li>
+													<li class="mb-2">
+														Set its OAuth Redirect URL to <code>{{ twitchCallbackURL }}</code>.
+													</li>
+													<li>
+														Enter the Client ID and Client Secret, save, then click <strong>Connect With Twitch</strong>.
+													</li>
+												</ol>
+											</v-expansion-panel-text>
+										</v-expansion-panel>
+									</v-expansion-panels>
+									</v-card-text>
+							</v-tabs-window-item>
+
+							<v-tabs-window-item value="youtube">
+								<v-card-subtitle class="pt-4">
+									Channel: {{ settingsData.youtube?.connected ? (settingsData.youtube.channel?.title ?? 'Connected') : 'Not connected' }}
+								</v-card-subtitle>
+								<v-card-text class="pt-0">
+									<v-checkbox
+										v-model="youtubeEnabled"
+										hide-details
+										label="Enabled"
+									/>
+									<v-text-field
+										v-model="youtubeTitle"
+										:disabled="!youtubeEnabled"
+										maxlength="100"
+										color="dark"
+										label="Streaming Title"
+										variant="solo-filled"
+										hide-details
+										hint="If you want to use the video title in your streaming title use this: {{videoTitle}}"
+									/>
+									<v-alert
+										v-if="settingsData.youtube?.last_error"
+										color="error"
+										variant="tonal"
+										density="compact"
+										class="my-2"
+									>
+										Last title update failed: {{ settingsData.youtube.last_error }}
+									</v-alert>
+									<div class="text-caption text-medium-emphasis my-2">
+										YouTube titles can be up to 100 characters long, and YouTube allows about 190 title changes per day.
+									</div>
+									<v-text-field
+										v-model="youtubeClientID"
+										:disabled="!youtubeEnabled"
+										class="my-2"
+										:append-icon="showYouTubeClientID ? 'mdi-eye' : 'mdi-eye-off'"
+										:type="showYouTubeClientID ? 'text' : 'password'"
+										label="Client ID"
+										variant="solo-filled"
+										hide-details
+										@click:append="showYouTubeClientID = !showYouTubeClientID"
+									/>
+									<v-text-field
+										v-model="youtubeClientSecret"
+										:disabled="!youtubeEnabled"
+										class="my-2"
+										:append-icon="showYouTubeClientSecret ? 'mdi-eye' : 'mdi-eye-off'"
+										:type="showYouTubeClientSecret ? 'text' : 'password'"
+										label="Client Secret"
+										variant="solo-filled"
+										hide-details
+										@click:append="showYouTubeClientSecret = !showYouTubeClientSecret"
+									/>
+									<v-btn
+										color="red"
+										variant="outlined"
+										prepend-icon="mdi-youtube"
+										:loading="isAuthenticating === 'youtube'"
+										:disabled="!youtubeCredentialsSaved || !youtubeEnabled"
+										class="my-2"
+										@click="openAuth('youtube')"
+									>
+										Connect With YouTube
+									</v-btn>
+									<v-expansion-panels class="my-2">
+										<v-expansion-panel title="How to set up YouTube">
+											<v-expansion-panel-text>
+												<ol class="ml-4 text-body-2">
+													<li class="mb-2">
+														<a
+															href="https://console.cloud.google.com/projectcreate"
+															target="_blank"
+															rel="noopener"
+														>Create a Google Cloud project</a>.
+													</li>
+													<li class="mb-2">
+														<a
+															href="https://console.cloud.google.com/apis/library/youtube.googleapis.com"
+															target="_blank"
+															rel="noopener"
+														>Enable the YouTube Data API v3</a> for it.
+													</li>
+													<li class="mb-2">
+														Set up the <a
+															href="https://console.cloud.google.com/auth/overview"
+															target="_blank"
+															rel="noopener"
+														>OAuth consent screen</a> with the user type <strong>External</strong>, then set its publishing status to
+														<strong>In production</strong>. In "Testing", Google ends the login after 7 days.
+													</li>
+													<li class="mb-2">
+														<a
+															href="https://console.cloud.google.com/apis/credentials"
+															target="_blank"
+															rel="noopener"
+														>Create an OAuth client ID</a> of type <strong>Web application</strong> with this redirect URI:
+														<code>{{ youtubeCallbackURL }}</code>
+													</li>
+													<li>
+														Enter the Client ID and Client Secret, save, then click <strong>Connect With YouTube</strong>.
+														Google warns that the app is unverified; that is expected for your own app.
+													</li>
+												</ol>
+												<p class="text-caption mt-2">
+													Google only accepts <code>localhost</code> or https redirect URIs, so connect from the machine AlwaysOnTV runs on.
+												</p>
+											</v-expansion-panel-text>
+										</v-expansion-panel>
+									</v-expansion-panels>
+								</v-card-text>
+							</v-tabs-window-item>
+						</v-tabs-window>
 					</v-tabs-window-item>
 
 					<v-tabs-window-item value="obs">
@@ -600,7 +736,7 @@ const sections = [
 	{ value: 'general', title: 'General', icon: 'mdi-cog' },
 	{ value: 'playback', title: 'Playback', icon: 'mdi-play-circle' },
 	{ value: 'local-media', title: 'Local Media', icon: 'mdi-folder' },
-	{ value: 'twitch', title: 'Twitch', icon: 'mdi-twitch' },
+	{ value: 'streaming', title: 'Streaming Services', icon: 'mdi-access-point' },
 	{ value: 'obs', title: 'OBS / Streaming', icon: 'mdi-broadcast' },
 	{ value: 'security', title: 'Web Password', icon: 'mdi-lock' },
 	{ value: 'updates', title: 'Updates', icon: 'mdi-update' },
@@ -633,6 +769,7 @@ const passwordRequired = computed(() =>
 );
 const showClientID = ref(false);
 const showClientSecret = ref(false);
+// Name of the service whose login window is open, or false
 const isAuthenticating = ref(false);
 const useRandomPlaylist = ref(false);
 const useEntireRandomPlaylist = ref(false);
@@ -750,6 +887,13 @@ const updateYtDlp = async () => {
 	}
 };
 const twitchEnabled = ref(false);
+const streamingTab = ref('twitch');
+const youtubeEnabled = ref(false);
+const youtubeTitle = ref('');
+const youtubeClientID = ref('');
+const youtubeClientSecret = ref('');
+const showYouTubeClientID = ref(false);
+const showYouTubeClientSecret = ref(false);
 const streamingTitle = ref('');
 const clientID = ref('');
 const clientSecret = ref('');
@@ -781,10 +925,9 @@ const playbackModeOptions = [
 const prefetchOptions = Array.from({ length: 10 }, (v, i) => i + 1);
 
 const twitchCallbackURL = new URL('auth/connect/twitch/callback', new URL(API_URL, window.location.href)).href;
-const twitchConfigured = computed(() => {
-	const twitch = settingsData.value?.twitch;
-	return Boolean(twitch?.enabled && twitch?.client_id && twitch?.client_secret);
-});
+const youtubeCallbackURL = new URL('auth/connect/youtube/callback', new URL(API_URL, window.location.href)).href;
+
+const youtubeCredentialsSaved = computed(() => Boolean(settingsData.value?.youtube?.client_id && settingsData.value?.youtube?.client_secret));
 
 
 const canAuthenticate = computed(() => !!clientID.value && !!clientSecret.value);
@@ -799,6 +942,10 @@ const canSave = computed(() => {
       twitchEnabled.value !== settingsData.value?.twitch?.enabled ||
       clientID.value !== settingsData.value?.twitch?.client_id ||
       clientSecret.value !== settingsData.value?.twitch?.client_secret ||
+      youtubeEnabled.value !== (settingsData.value?.youtube?.enabled ?? false) ||
+      youtubeTitle.value !== (settingsData.value?.youtube?.title_replacement ?? '') ||
+      youtubeClientID.value !== (settingsData.value?.youtube?.client_id ?? '') ||
+      youtubeClientSecret.value !== (settingsData.value?.youtube?.client_secret ?? '') ||
       useRandomPlaylist.value !== settingsData.value?.use_random_playlist ||
       useEntireRandomPlaylist.value !== settingsData.value?.use_entire_random_playlist ||
       selectedVideoQuality.value !== settingsData.value?.max_video_quality ||
@@ -827,6 +974,10 @@ const getSettings = async () => {
 		twitchEnabled.value = settingsData.value.twitch?.enabled || false;
 		clientID.value = settingsData.value.twitch?.client_id || '';
 		clientSecret.value = settingsData.value.twitch?.client_secret || '';
+		youtubeEnabled.value = settingsData.value.youtube?.enabled ?? false;
+		youtubeTitle.value = settingsData.value.youtube?.title_replacement ?? '';
+		youtubeClientID.value = settingsData.value.youtube?.client_id ?? '';
+		youtubeClientSecret.value = settingsData.value.youtube?.client_secret ?? '';
 		useRandomPlaylist.value = settingsData.value.use_random_playlist ?? true;
 		useEntireRandomPlaylist.value = settingsData.value.use_entire_random_playlist ?? false;
 		selectedVideoQuality.value = videoQualityOptions.find(q => q.quality === settingsData.value.max_video_quality)?.quality || 1080;
@@ -871,43 +1022,33 @@ const removePath = (index) => {
 	}
 };
 
-const openAuth = async () => {
-	isAuthenticating.value = true;
+const openAuth = (service) => {
+	isAuthenticating.value = service;
 
-	const authWindow = window.open(
-		`${API_URL}auth/connect/twitch`,
-		'authWindow',
-	);
+	const authWindow = window.open(`${API_URL}auth/connect/${service}`, 'authWindow');
+
+	const onMessage = async (event) => {
+		if (event.source !== authWindow) return;
+
+		window.removeEventListener('message', onMessage);
+		authWindow.close();
+		isAuthenticating.value = false;
+
+		const { data } = event;
+		showSnackbar(data.status === 200 ? data.message : `Error ${data.status}: ${data.message}`);
+
+		if (data.status === 200) await getSettings();
+	};
 
 	const checkWindowClosed = setInterval(() => {
 		if (!authWindow || authWindow.closed) {
 			isAuthenticating.value = false;
-
+			window.removeEventListener('message', onMessage);
 			clearInterval(checkWindowClosed);
 		}
 	}, 100);
 
-	const listener = window.addEventListener('message', async (event) => {
-		if (event.source !== authWindow) return;
-
-		authWindow.close();
-
-		isAuthenticating.value = false;
-
-		window.removeEventListener('message', listener);
-
-		const { data } = event;
-		if (data.status === 200) {
-			snackbar.value = true;
-			snackbarText.value = data.message;
-
-			await getSettings();
-		}
-		else {
-			snackbar.value = true;
-			snackbarText.value = `Error ${data.status}: ${data.message}`;
-		}
-	});
+	window.addEventListener('message', onMessage);
 };
 
 const saveSettings = async () => {
@@ -920,6 +1061,10 @@ const saveSettings = async () => {
 			json: {
 				title_replacement: streamingTitle.value,
 				twitch_enabled: twitchEnabled.value,
+				youtube_enabled: youtubeEnabled.value,
+				youtube_title_replacement: youtubeTitle.value,
+				youtube_client_id: youtubeClientID.value,
+				youtube_client_secret: youtubeClientSecret.value,
 				client_id: clientID.value,
 				client_secret: clientSecret.value,
 				use_random_playlist: useRandomPlaylist.value,

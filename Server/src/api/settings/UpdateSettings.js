@@ -1,5 +1,5 @@
 import Joi from 'joi';
-import Config, {LocalMediaConfig, TwitchConfig} from '#utils/Config.js';
+import Config, {LocalMediaConfig, TwitchConfig, YouTubeConfig} from '#utils/Config.js';
 import UpdateChecker from '#utils/UpdateChecker.js';
 import AbstractEndpoint from '../AbstractEndpoint.js';
 
@@ -15,6 +15,10 @@ class UpdateSettings extends AbstractEndpoint {
 				client_id: Joi.string().allow(null, ''),
 				client_secret: Joi.string().allow(null, ''),
 				title_replacement: Joi.string(),
+				youtube_enabled: Joi.bool(),
+				youtube_client_id: Joi.string().allow(null, ''),
+				youtube_client_secret: Joi.string().allow(null, ''),
+				youtube_title_replacement: Joi.string().max(100),
 				use_random_playlist: Joi.bool(),
 				use_entire_random_playlist: Joi.bool(),
 				max_video_quality: Joi.number().allow(360, 480, 720, 1080, 1440, 2160),
@@ -30,6 +34,10 @@ class UpdateSettings extends AbstractEndpoint {
 				'client_id',
 				'client_secret',
 				'title_replacement',
+				'youtube_enabled',
+				'youtube_client_id',
+				'youtube_client_secret',
+				'youtube_title_replacement',
 				'use_random_playlist',
 				'use_entire_random_playlist',
 				'max_video_quality',
@@ -51,6 +59,10 @@ class UpdateSettings extends AbstractEndpoint {
 				client_id,
 				client_secret,
 				title_replacement,
+				youtube_enabled,
+				youtube_client_id,
+				youtube_client_secret,
+				youtube_title_replacement,
 				use_random_playlist,
 				use_entire_random_playlist,
 				max_video_quality,
@@ -69,6 +81,11 @@ class UpdateSettings extends AbstractEndpoint {
 			TwitchConfig.titleReplacement = title_replacement;
 			TwitchConfig.clientID = client_id;
 			TwitchConfig.clientSecret = client_secret;
+
+			YouTubeConfig.isEnabled = youtube_enabled;
+			YouTubeConfig.titleReplacement = youtube_title_replacement;
+			YouTubeConfig.clientID = youtube_client_id;
+			YouTubeConfig.clientSecret = youtube_client_secret;
 
 			Config.useRandomPlaylist = use_random_playlist;
 			Config.useEntireRandomPlaylist = use_entire_random_playlist;
@@ -89,6 +106,8 @@ class UpdateSettings extends AbstractEndpoint {
 					client_id,
 					client_secret,
 					title_replacement,
+					youtube_enabled,
+					youtube_title_replacement,
 					use_random_playlist,
 					use_entire_random_playlist,
 					max_video_quality,

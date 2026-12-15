@@ -3,6 +3,7 @@ import checkPassword from '../PasswordMiddleware.js';
 
 import AuthCallback from './AuthCallback.js';
 import ConnectTwitch from './ConnectTwitch.js';
+import ConnectYouTube from './ConnectYouTube.js';
 import TestAuth from './TestAuth.js';
 
 class GameRouter extends AbstractRouter {
@@ -15,7 +16,9 @@ class GameRouter extends AbstractRouter {
 
 		router.post('/', ...TestAuth);
 		router.get('/connect/twitch', checkPassword, ...ConnectTwitch);
-		router.get('/connect/twitch/callback', checkPassword, ...AuthCallback);
+		router.get('/connect/twitch/callback', checkPassword, ...AuthCallback('twitch'));
+		router.get('/connect/youtube', checkPassword, ...ConnectYouTube);
+		router.get('/connect/youtube/callback', checkPassword, ...AuthCallback('youtube'));
 	}
 }
 
