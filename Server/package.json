@@ -17,7 +17,7 @@
 		"@koa/etag": "^5.0.2",
 		"@koa/router": "^15.7.0",
 		"better-sqlite3": "^13.0.3",
-		"chokidar": "^5.0.0",
+		"chokidar": "^6.0.1",
 		"got": "^16.0.0",
 		"joi": "^18.2.9",
 		"knex": "^3.3.0",
@@ -50,6 +50,6 @@
 		]
 	},
 	"allowScripts": {
-		"better-sqlite3@13.0.3": true
+		"better-sqlite3@13.2.0": true
 	}
 }
