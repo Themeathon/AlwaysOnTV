@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 
+import PlaybackHealth from '#utils/ytdl/PlaybackHealth.js';
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export const COOKIES_PATH = path.resolve(__dirname, '..', '..', '..', 'cookies.txt');
@@ -20,10 +22,33 @@ function loadCookies () {
 
 	if (stat.mtimeMs === cached.mtime) return cached.cookies;
 
-	const cookies = parseCookies(fs.readFileSync(COOKIES_PATH, 'utf8'));
+	const text = fs.readFileSync(COOKIES_PATH, 'utf8');
+	const fixed = withTabs(text);
+
+	// yt-dlp reads the file itself and only understands tabs, so repair it in place
+	if (fixed !== text) {
+		fs.writeFileSync(COOKIES_PATH, fixed, { mode: 0o600 });
+		stat = fs.statSync(COOKIES_PATH);
+	}
+
+	const cookies = parseCookies(fixed);
+
+	// New cookies deserve a fresh attempt before the bot-check banner comes back
+	if (cached.mtime) PlaybackHealth.reset();
 
 	cached = { mtime: stat.mtimeMs, cookies };
 	return cookies;
+}
+
+// Editors often turn the tabs of a hand-edited cookies.txt into spaces. Cookie names and values
+// contain no whitespace, so a line with 7 space-separated fields converts back safely.
+function withTabs (text) {
+	return text.split(/\r?\n/).map(line => {
+		if (!line || line.includes('\t') || (line.startsWith('#') && !line.startsWith('#HttpOnly_'))) return line;
+
+		const fields = line.trim().split(/\s+/);
+		return fields.length === 7 ? fields.join('\t') : line;
+	}).join('\n');
 }
 
 function parseCookies (text) {
@@ -96,6 +121,7 @@ export function getCookieStatus () {
 }
 
 export function writeCookies (text) {
+	text = withTabs(text);
 	const cookies = parseCookies(text);
 
 	if (cookies.length === 0) throw new Error('No cookies found. Paste the whole cookies.txt in Netscape format.');
