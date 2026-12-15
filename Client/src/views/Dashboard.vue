@@ -492,7 +492,7 @@ import QueueVideoItem from '@/composables/QueueVideoItem.vue';
 import AddRandomVideosDialog from '@/composables/AddRandomVideosDialog.vue';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
-import { Duration } from 'luxon';
+import { formatClock, formatLong } from '@/duration';
 
 const videoProgress = ref(0);
 const videoLength = ref(0);
@@ -503,31 +503,21 @@ const currentVideo = computed(() => {
 });
 
 const videoThumb = computed(() => {
-	const progress = Duration.fromObject({ seconds: sliderValue.value });
-
-	return progress.toFormat('hh:mm:ss');
+	return formatClock(sliderValue.value);
 });
 
 const videoProgressString = computed(() => {
-	const total = Duration.fromObject({ seconds: videoLength.value });
-
-	return `${videoThumb.value} / ${total.toFormat('hh:mm:ss')}`;
+	return `${videoThumb.value} / ${formatClock(videoLength.value)}`;
 });
 
 const queueLength = computed(() => {
-	let progress = Duration.fromMillis(0);
+	let total = 0;
 
 	for (const video of queueData.value.items) {
-		progress = progress.plus({ seconds: video.length });
+		total += video.length;
 	}
 
-	if (progress.as('days') >= 1) {
-		const progressWithoutDays = progress.minus({ days: Math.floor(progress.as('days')) });
-		return `${progress.toFormat('d \'days\'')}, ${progressWithoutDays.toFormat('h \'hours\', m \'minutes\', s \'seconds\'')}`;
-	}
-	else {
-		return progress.toFormat('h \'hours\', m \'minutes\', s \'seconds\'');
-	}
+	return formatLong(total);
 });
 
 const sliderValue = ref(0);
@@ -622,9 +612,7 @@ const confirmPlaylist = () => {
 };
 
 const selectedPlaylistLength = computed(() => {
-	const progress = Duration.fromObject({ seconds: selectedPlaylist.value?.playlistLength || 0 });
-
-	return progress.toFormat('hh:mm:ss');
+	return formatClock(selectedPlaylist.value?.playlistLength || 0);
 });
 
 const addRandomVideosDialog = ref(null);

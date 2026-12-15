@@ -146,7 +146,7 @@ import ky from '@/ky';
 import { ref, computed } from 'vue';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
-import { Duration } from 'luxon';
+import { formatClock } from '@/duration';
 
 const loading = ref(false);
 const dialog = ref(false);
@@ -192,9 +192,7 @@ const emitSelected = () => {
 };
 
 const formatVideoLength = length => {
-	const progress = Duration.fromObject({ seconds: length });
-
-	return progress.toFormat('hh:mm:ss');
+	return formatClock(length);
 };
 
 const open = async () => {

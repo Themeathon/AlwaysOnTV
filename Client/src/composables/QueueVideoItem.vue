@@ -212,7 +212,7 @@
 
 <script setup>
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
-import { Duration } from 'luxon';
+import { formatClock } from '@/duration';
 import { useDisplay } from 'vuetify';
 
 const props = defineProps(['item', 'index', 'isLoading', 'isDragSource', 'isDragTarget']);
@@ -258,9 +258,7 @@ const editPosEnd = index => {
 };
 
 const formatVideoLength = length => {
-	const progress = Duration.fromObject({ seconds: length });
-
-	return progress.toFormat('hh:mm:ss');
+	return formatClock(length);
 };
 </script>
 

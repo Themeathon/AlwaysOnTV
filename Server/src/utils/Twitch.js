@@ -8,6 +8,17 @@ import pino from '#utils/Pino.js';
 export const TWITCH_CREDENTIALS_MISSING = 'Searching and adding games requires the Twitch integration. Set your Twitch Client ID and Client Secret in Settings.';
 
 
+// Expiry dates are ISO strings; luxon saved them with an offset, which Instant also reads.
+// A fresh config holds 0 there, and anything unreadable counts as expired so the token is renewed.
+function isStillValid (expiresAt) {
+	try {
+		return Temporal.Instant.compare(Temporal.Now.instant(), Temporal.Instant.from(expiresAt)) < 0;
+	}
+	catch {
+		return false;
+	}
+}
+
 class Twitch {
 	async getTwitchInfo (access_token) {
 		try {
@@ -44,7 +55,7 @@ class Twitch {
 	}
 
 	async updateTwitchData (access_token, refresh_token, expires_in) {
-		const expires_at = Temporal.Now.instant().plus({ seconds: expires_in });
+		const expires_at = Temporal.Now.instant().add({ seconds: expires_in });
 
 		TwitchConfig.accessToken = access_token;
 		TwitchConfig.refreshToken = refresh_token;
@@ -89,10 +100,8 @@ class Twitch {
 		)
 			return null;
 
-		const expires_at = Temporal.Instant.from(TwitchConfig.expiresAt);
-
 		if (
-			Temporal.Instant.compare(Temporal.Now.instant(), expires_at) < 0 &&
+			isStillValid(TwitchConfig.expiresAt) &&
 			TwitchConfig.accessToken &&
 			!force_renew
 		)
@@ -126,10 +135,8 @@ class Twitch {
 	}
 
 	async getAppAccessToken (force_renew = false) {
-		const expires_at = Temporal.Instant.from(TwitchConfig.appExpiresAt);
-
 		if (
-			Temporal.Instant.compare(Temporal.Now.instant(), expires_at) < 0 &&
+			isStillValid(TwitchConfig.appExpiresAt) &&
 			TwitchConfig.appAccessToken &&
 			!force_renew
 		)
@@ -150,7 +157,7 @@ class Twitch {
 
 			if (!access_token || !expires_in) return;
 
-			const expires_at = Temporal.Now.instant().plus({ seconds: expires_in });
+			const expires_at = Temporal.Now.instant().add({ seconds: expires_in });
 
 			TwitchConfig.appAccessToken = access_token;
 			TwitchConfig.appExpiresAt = expires_at.toString();

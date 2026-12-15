@@ -1040,7 +1040,7 @@ import SelectGameDialog from '@/composables/SelectGameDialog.vue';
 import SelectPlaylistDialog from '@/composables/SelectPlaylistDialog.vue';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
-import { Duration } from 'luxon';
+import { formatClock } from '@/duration';
 
 const videos = ref([]);
 const videoSearch = ref('');
@@ -1114,8 +1114,7 @@ const selectionMode = ref(false);
 const selectedVideoIds = ref([]);
 
 const formatVideoLength = (length) => {
-	const progress = Duration.fromObject({ seconds: length || 0 });
-	return progress.toFormat('hh:mm:ss');
+	return formatClock(length || 0);
 };
 
 const toggleSelectionMode = () => {
