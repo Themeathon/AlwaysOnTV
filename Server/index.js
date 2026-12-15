@@ -1,21 +1,28 @@
-import { initializeDatabase } from './src/db/index.js';
-import setupKoa from './src/Koa.js';
-import Config from './src/utils/Config.js';
-import UpdateChecker from './src/utils/UpdateChecker.js';
+import { fork } from 'node:child_process';
+import process from 'node:process';
+import { URL } from 'node:url';
 
-async function start () {
-	// Initialize config
-	Config.load();
+import { RESTART_EXIT_CODE } from './src/utils/Restart.js';
 
-	await initializeDatabase();
+// Runs the server as a child, so an in-app update can restart it with the new packages
+let child;
 
-	await setupKoa();
+function run () {
+	child = fork(new URL('./src/main.js', import.meta.url), process.argv.slice(2), { stdio: 'inherit' });
 
-	UpdateChecker.start();
+	child.on('exit', (code, signal) => {
+		if (code === RESTART_EXIT_CODE) {
+			process.stdout.write('Restarting AlwaysOnTV...\n');
+			return run();
+		}
 
-	// Initialize queue and history
-	await import('./src/queue/VideoQueue.js');
-	await import('./src/queue/HistoryQueue.js');
+		process.exit(code ?? (signal ? 1 : 0));
+	});
 }
 
-start();
+// Docker and systemd only signal the launcher, so pass it on
+for (const signal of ['SIGINT', 'SIGTERM']) {
+	process.on(signal, () => child?.kill(signal));
+}
+
+run();

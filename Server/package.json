@@ -50,6 +50,6 @@
 		]
 	},
 	"allowScripts": {
-		"better-sqlite3@13.2.0": true
+		"better-sqlite3": true
 	}
 }

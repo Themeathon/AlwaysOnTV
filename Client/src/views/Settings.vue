@@ -155,18 +155,18 @@
 									Keep it current with your package manager, since YouTube changes often break older versions.
 								</template>
 								<template v-else>
-									Installed by AlwaysOnTV into <code>Server/bin</code>. Update it here when YouTube playback stops working.
+									Updates together with AlwaysOnTV under Updates.
 								</template>
 							</div>
 							<v-btn
-								v-if="ytdlp?.source !== 'system' && ytdlp?.supported"
+								v-if="ytdlp?.source === 'missing' && ytdlp.supported"
 								:loading="isUpdatingYtDlp"
 								variant="outlined"
 								size="small"
 								prepend-icon="mdi-download"
 								@click="updateYtDlp"
 							>
-								{{ ytdlp.source === 'missing' ? 'Install yt-dlp' : 'Update yt-dlp' }}
+								Install yt-dlp
 							</v-btn>
 						</v-card-text>
 					</v-tabs-window-item>
@@ -400,6 +400,42 @@
 								label="Notify me when a new AlwaysOnTV version is released"
 							/>
 
+							<v-divider class="my-4" />
+							<div class="text-subtitle-1 mb-1">
+								Update packages
+							</div>
+							<div class="text-caption text-medium-emphasis mb-2">
+								Updates the server and web interface packages{{ ytdlp?.source === 'managed' ? ' and yt-dlp' : '' }}, then restarts AlwaysOnTV.
+								Try this first when YouTube playback stops working. New AlwaysOnTV versions still come through the release banner.
+							</div>
+							<v-btn
+								:loading="selfUpdate.isUpdating.value"
+								variant="outlined"
+								size="small"
+								prepend-icon="mdi-update"
+								@click="selfUpdate.startSelfUpdate"
+							>
+								Update AlwaysOnTV now
+							</v-btn>
+							<div
+								v-if="selfUpdate.isUpdating.value && selfUpdate.status.value?.step"
+								class="text-caption mt-2"
+							>
+								{{ selfUpdate.status.value.step }}...
+							</div>
+							<div
+								v-for="note in selfUpdate.status.value?.notes ?? []"
+								:key="note"
+								class="text-caption mt-2"
+							>
+								{{ note }}
+							</div>
+							<div
+								v-if="selfUpdate.error.value"
+								class="text-caption text-error mt-2"
+							>
+								Update failed, nothing was changed: {{ selfUpdate.error.value }}
+							</div>
 						</v-card-text>
 					</v-tabs-window-item>
 				</v-tabs-window>
@@ -554,6 +590,9 @@ import _ from 'lodash';
 import emitter from '@/event-bus';
 import { useCookies } from 'vue3-cookies';
 import { useDisplay } from 'vuetify';
+import { useSelfUpdate } from '@/selfUpdate';
+
+const selfUpdate = useSelfUpdate();
 
 const { mdAndUp } = useDisplay();
 

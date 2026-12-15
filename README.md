@@ -16,7 +16,7 @@ Always On TV is a powerful tool that allows you to manage YouTube videos and pla
 ### Prerequisites
 - [Node.js](https://nodejs.org/) (Version 26.3 or higher recommended)
 - [NPM](https://www.npmjs.com/) (usually included with Node.js)
-- [yt-dlp](https://github.com/yt-dlp/yt-dlp) for YouTube playback. If it is installed on your system, Always On TV uses that copy; keep it current with your package manager. If not, `npm run setup` downloads the official build into `Server/bin` (Windows, macOS and Linux on x64 or ARM64); update that copy under Settings > Playback.
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) for YouTube playback. If it is installed on your system, Always On TV uses that copy; keep it current with your package manager. If not, `npm run setup` downloads the official build into `Server/bin` (Windows, macOS and Linux on x64 or ARM64), and Always On TV keeps it updated.
 
 ### Quick Start (Automated)
 
@@ -99,7 +99,7 @@ Settings > Playback shows how many cookies are loaded and when the login cookies
 YouTube changes often, and older versions of yt-dlp and youtubei.js stop working when it does. Always On TV watches for this:
 
 - **Red banner, bot check:** YouTube asked to confirm the server is not a bot. Add or refresh your cookies (see above).
-- **Yellow banner, playback failing:** several videos in a row failed to load. An outdated yt-dlp is the usual cause: update it under Settings > Playback, or with your package manager if your system installed it.
+- **Yellow banner, playback failing:** several videos in a row failed to load. Click **Update AlwaysOnTV** in the banner, or under Settings > Updates. It updates the server and web interface packages (and the yt-dlp copy in `Server/bin`, if Always On TV installed it), rebuilds the web interface and restarts. If anything fails, it restores the previous packages. A yt-dlp installed by your system is not touched; update it with your package manager.
 - **Still broken?** Ask on [GitHub Discussions](https://github.com/Themeathon/AlwaysOnTV/discussions). Fixes that need a newer major version of a library arrive with the next Always On TV release.
 
 While YouTube playback is broken, the player retries the current video every 30 seconds instead of skipping through your queue. To keep the stream running in the meantime, turn on Settings > Playback > **Play local videos while YouTube playback is broken**. It plays random videos from your local media until the problem is fixed or you skip to the next video. Your YouTube queue stays as it was.
