@@ -1,7 +1,6 @@
 import { URL } from 'node:url';
 
 import NodeCache from 'node-cache';
-import { Duration } from 'luxon';
 import { Innertube, UniversalCache } from 'youtubei.js';
 import pino from '#utils/Pino.js';
 
@@ -115,15 +114,9 @@ export default class YTDL {
 		return await ytClient.getPlaylist(playlistId);
 	}
 
+	// "1:02:03" → 3723
 	static durationStringToSeconds(durationString) {
-		const split = durationString.split(':').reverse();
-		const duration = Temporal.Duration.from({
-			hours: split[2] || 0,
-			minutes: split[1] || 0,
-			seconds: split[0] || 0,
-		});
-		
-		return duration.total('seconds');
+		return durationString.split(':').reduce((total, part) => total * 60 + Number(part), 0);
 	}
 
 	static async getPlaylist(playlistID, withVideos = true) {

@@ -659,7 +659,7 @@ import { useDisplay } from 'vuetify';
 import SelectGameDialog from '@/composables/SelectGameDialog.vue';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
-import { Duration } from 'luxon';
+import { formatClock } from '@/duration';
 
 const snackbar = ref(false);
 const snackbarText = ref('');
@@ -689,9 +689,7 @@ const sortOptions = [
 ];
 
 const getPlaylistLengthFormatted = length => {
-	const progress = Duration.fromObject({ seconds: length });
-
-	return progress.toFormat('hh:mm:ss');
+	return formatClock(length);
 };
 
 const selectGameDialog = ref(null);

@@ -602,7 +602,7 @@ import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
 import SelectGameDialog from '@/composables/SelectGameDialog.vue';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
-import { Duration } from 'luxon';
+import { formatClock, formatLong } from '@/duration';
 
 const draggedItem = ref(null);
 const dragOverIndex = ref(null);
@@ -663,23 +663,17 @@ const moveVideo = async (oldIndex, newIndex) => {
 };
 
 const queueLength = computed(() => {
-	let progress = Duration.fromMillis(0);
+	let total = 0;
 
 	if (!playlistData.value?.videos?.length) {
 		return '0 seconds';
 	}
 
 	for (const video of playlistData.value.videos) {
-		progress = progress.plus({ seconds: getVideoLength(video.id, false) });
+		total += getVideoLength(video.id, false);
 	}
 
-	if (progress.as('days') >= 1) {
-		const progressWithoutDays = progress.minus({ days: Math.floor(progress.as('days')) });
-		return `${progress.toFormat('d \'days\'')}, ${progressWithoutDays.toFormat('h \'hours\', m \'minutes\', s \'seconds\'')}`;
-	}
-	else {
-		return progress.toFormat('h \'hours\', m \'minutes\', s \'seconds\'');
-	}
+	return formatLong(total);
 });
 
 const getGameByVideoID = videoId => {
@@ -691,9 +685,7 @@ const getGameByVideoID = videoId => {
 const getVideoLength = (videoId, asString = true) => {
 	const videoInfo = playlistData.value.videoInfo[videoId];
 
-	const progress = Duration.fromObject({ seconds: videoInfo.length });
-
-	return asString ? progress.toFormat('hh:mm:ss') : videoInfo.length;
+	return asString ? formatClock(videoInfo.length) : videoInfo.length;
 };
 
 const editVideoDialog = ref(false);
