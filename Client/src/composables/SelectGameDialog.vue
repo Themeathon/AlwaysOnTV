@@ -123,18 +123,6 @@
 						hide-details="auto"
 					/>
 				</v-row>
-				<v-row class="mt-2">
-					<v-col class="text-caption">
-						To find the correct Twitch Category ID, you can use this page:
-						<a
-							href="https://aquillium.com/get-twitch-category-id/"
-							target="_blank"
-							rel="noopener"
-						>
-							aquillium.com/get-twitch-category-id
-						</a>
-					</v-col>
-				</v-row>
 			</v-card-text>
 
 			<v-card-text
@@ -158,7 +146,7 @@
 
 							<template #prepend>
 								<v-img
-									:src="bigThumbnail(item.cover.url)"
+									:src="item.box_art_url"
 									:lazy-src="placeholderImage"
 									cover
 									:aspect-ratio="3 / 4"
@@ -250,7 +238,7 @@ const filteredSearchedGames = computed(() => {
 	const filtered = [];
 
 	for (const game of searchedGames.value) {
-		if (games.value.some(otherGame => otherGame.id === findTwitchGameID(game)))
+		if (games.value.some(otherGame => otherGame.id === game.id))
 			continue;
 
 		filtered.push(game);
@@ -285,9 +273,6 @@ watch(searchInput, (newValue) => {
 	searchForGameOnTwitch();
 });
 
-const bigThumbnail = url => {
-	return url.replace('t_thumb', 't_cover_big');
-};
 
 const searchForGameOnTwitch = _.debounce(async () => {
 	searchErrorMessages.value = '';
@@ -317,16 +302,13 @@ const searchForGameOnTwitch = _.debounce(async () => {
 	}
 }, 500);
 
-const findTwitchGameID = igdbGame => {
-	return igdbGame.external_games?.find(external => external.external_game_source === 14)?.uid;
-};
 
-const addNewGame = async (igdbGame) => {
-	const twitchGameID = findTwitchGameID(igdbGame);
+const addNewGame = async (category) => {
+	const twitchGameID = category.id;
 
 	// Check if the game already exists in the list
 	const isDuplicate = games.value.some(
-		(game) => game.title === igdbGame.name || game.id === twitchGameID,
+		(game) => game.title === category.name || game.id === twitchGameID,
 	);
 
 	if (isDuplicate) {
@@ -338,7 +320,7 @@ const addNewGame = async (igdbGame) => {
 		await ky
 			.put('games', {
 				json: {
-					igdbGameId: `${igdbGame.id}`,
+					twitchGameId: category.id,
 				},
 			})
 			.json();

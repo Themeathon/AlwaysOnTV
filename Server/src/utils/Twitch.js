@@ -8,7 +8,6 @@ import pino from '#utils/Pino.js';
 
 export const TWITCH_CREDENTIALS_MISSING = 'Searching and adding games requires the Twitch integration. Set your Twitch Client ID and Client Secret in Settings.';
 
-const TWITCH_SOURCE = 14;
 
 class Twitch {
 	async getTwitchInfo (access_token) {
@@ -162,65 +161,25 @@ class Twitch {
 		}
 	}
 
-	async searchGamesOnIGDB (name, offset = 0) {
+	// Covers every Twitch category, including ones that are no game (Just Chatting, Music)
+	async searchCategories (query) {
 		try {
 			const client_id = this.getClientID();
 			const access_token = await this.getAppAccessToken();
 
-			// external_games.uid is the ID on the specific service (GiantBomb, YouTube, Twitch, etc.)
-			// external_games.external_game_source is the service (14 = Twitch)
-			const query = name.replace(/["\\]/g, '\\$&');
-			const body = `fields id, name, cover.url, external_games.uid, external_games.external_game_source; limit 500; offset ${offset}; search "${query}";`;
+			const queryString = new URLSearchParams({ query, first: 100 });
 
-			const result = await Utils.postAsJSON('https://api.igdb.com/v4/games', {
-				headers: {
-					'Authorization': `Bearer ${access_token}`,
-					'Client-ID': client_id,
-				},
-				body,
-			});
-
-			const byTwitchID = new Map();
-			for (const game of result) {
-				const twitchID = game.external_games?.find(external => external.external_game_source === TWITCH_SOURCE)?.uid;
-				if (!twitchID) continue;
-
-				const existing = byTwitchID.get(twitchID);
-				if (!existing || (!existing.cover && game.cover))
-					byTwitchID.set(twitchID, game);
-			}
-
-			return [...byTwitchID.values()];
-		}
-		catch (error) {
-			pino.error('Error in Twitch.searchGamesOnIGDB');
-			pino.error(error);
-			throw error;
-		}
-	}
-
-	async getGameByIGDBID (igdb_id) {
-		try {
-			const client_id = this.getClientID();
-			const access_token = await this.getAppAccessToken();
-
-			const searchObject = {
-				igdb_id,
-			};
-
-			const queryString = new URLSearchParams(searchObject);
-
-			const json = await Utils.getAsJSON(`https://api.twitch.tv/helix/games?${queryString}`, {
+			const json = await Utils.getAsJSON(`https://api.twitch.tv/helix/search/categories?${queryString}`, {
 				headers: {
 					'Authorization': `Bearer ${access_token}`,
 					'Client-ID': client_id,
 				},
 			});
 
-			return json.data?.[0];
+			return json.data || [];
 		}
 		catch (error) {
-			pino.error('Error in Twitch.getGameByIGDBID');
+			pino.error('Error in Twitch.searchCategories');
 			pino.error(error);
 			throw error;
 		}
