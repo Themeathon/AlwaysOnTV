@@ -1,4 +1,4 @@
-import { exec } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,8 +6,10 @@ import util from 'node:util';
 
 import pino from '#utils/Pino.js';
 import { COOKIES_PATH, hasCookies } from '#utils/ytdl/Cookies.js';
+import PlaybackHealth, { BOT_CHECK_PATTERN } from '#utils/ytdl/PlaybackHealth.js';
+import YtDlpBinary from '#utils/ytdl/YtDlpBinary.js';
 
-const execPromise = util.promisify(exec);
+const execFilePromise = util.promisify(execFile);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const cacheDir = path.resolve(__dirname, '..', '..', '..', 'cache_downloads');
@@ -76,15 +78,23 @@ class DownloadManager {
 
 		try {
 			const url = `https://www.youtube.com/watch?v=${videoId}`;
-			const cookieFlag = hasCookies() ? `--cookies "${COOKIES_PATH}"` : '';
-			
 			const outputTemplate = path.join(cacheDir, videoId);
-			const command = `yt-dlp -f "bestvideo[height<=${quality}]+bestaudio/best/best" --merge-output-format mp4 ${cookieFlag} --no-warnings -o "${outputTemplate}.%(ext)s" "${url}"`;
+			const args = [
+				'-f', `bestvideo[height<=${Number(quality)}]+bestaudio/best/best`,
+				'--merge-output-format', 'mp4',
+				...(hasCookies() ? ['--cookies', COOKIES_PATH] : []),
+				'--no-warnings',
+				'-o', `${outputTemplate}.%(ext)s`,
+				url,
+			];
 
-			await execPromise(command, { maxBuffer: 1024 * 1024 * 20 });
+			await execFilePromise(YtDlpBinary.path, args, { maxBuffer: 1024 * 1024 * 20 });
+			PlaybackHealth.recordSuccess();
 			// pino.info(`[DownloadManager] Successfully downloaded and merged video to: ${this.getFilePath(videoId)}`);
 		} catch (error) {
 			pino.error(`[DownloadManager] Failed downloading video ${videoId}: ${error.message}`);
+			if (BOT_CHECK_PATTERN.test(error.stderr || error.message)) PlaybackHealth.recordBotCheck(hasCookies());
+			else PlaybackHealth.recordFailure(error.stderr?.trim().split('\n').at(-1) || error.message);
 			this.deleteDownloadedVideo(videoId);
 		} finally {
 			this.activeDownloads.delete(videoId);

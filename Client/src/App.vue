@@ -7,7 +7,10 @@
 		<template v-else>
 			<Navbar />
 			<v-main>
-				<UpdateBanner v-if="route.name !== 'video-player'" />
+				<template v-if="route.name !== 'video-player'">
+					<PlaybackHealthBanner />
+					<UpdateBanner />
+				</template>
 				<router-view />
 			</v-main>
 			<Footer v-if="route.name !== 'video-player'" />
@@ -24,6 +27,7 @@ import Authorization from '@/components/Authorization.vue';
 import Navbar from '@/components/Navbar.vue';
 import Footer from '@/components/Footer.vue';
 import UpdateBanner from '@/components/UpdateBanner.vue';
+import PlaybackHealthBanner from '@/components/PlaybackHealthBanner.vue';
 
 const route = useRoute();
 

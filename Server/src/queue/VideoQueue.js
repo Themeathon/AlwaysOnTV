@@ -7,6 +7,8 @@ import ytdl from '#utils/ytdl/index.js';
 import Socket from '../Socket.js';
 import pino from '#utils/Pino.js';
 import { fetchPlaylist, formatVideos} from '../api/queue/AddRandomPlaylistToQueue.js';
+import { hasCookies } from '#utils/ytdl/Cookies.js';
+import PlaybackHealth, { BOT_CHECK_PATTERN } from '#utils/ytdl/PlaybackHealth.js';
 import DownloadManager from '#utils/ytdl/DownloadManager.js';
 
 class VideoQueue extends AbstractQueue {
@@ -200,8 +202,12 @@ class VideoQueue extends AbstractQueue {
 
 			return true;
 		} catch(error) {
-			pino.error({ err: error }, `isVideoValid: ytdl check failed for video ID ${video.id}`);
-			return false;
+			// A failed lookup says nothing about the video itself. Treating it as invalid made
+			// advanceQueue drop every video in a row whenever youtubei.js broke or YouTube bot-checked us.
+			pino.error({ err: error }, `isVideoValid: ytdl check failed for video ID ${video.id}, letting the player try it`);
+			if (BOT_CHECK_PATTERN.test(error.message)) PlaybackHealth.recordBotCheck(hasCookies());
+			else PlaybackHealth.recordFailure(`Video lookup failed: ${error.message}`);
+			return true;
 		}
 	}
 

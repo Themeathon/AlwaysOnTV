@@ -5,6 +5,8 @@ import util from 'node:util';
 
 import pino from '#utils/Pino.js';
 import { COOKIES_PATH, hasCookies } from '#utils/ytdl/Cookies.js';
+import PlaybackHealth, { BOT_CHECK_PATTERN } from '#utils/ytdl/PlaybackHealth.js';
+import YtDlpBinary from '#utils/ytdl/YtDlpBinary.js';
 
 const execFilePromise = util.promisify(execFile);
 
@@ -54,8 +56,9 @@ export default class YTDlpParser extends AbstractParser {
 
 			args.push(`https://www.youtube.com/watch?v=${youtubeID}`);
 
-			const { stdout } = await execFilePromise('yt-dlp', args, { maxBuffer: 1024 * 1024 * 50 });
+			const { stdout } = await execFilePromise(YtDlpBinary.path, args, { maxBuffer: 1024 * 1024 * 50 });
 			const data = JSON.parse(stdout);
+			PlaybackHealth.recordSuccess();
 
 			const formats = (data.formats || [])
 				.filter(f => f.protocol === 'https' && f.url && CONTAINERS[f.ext])
@@ -89,11 +92,13 @@ export default class YTDlpParser extends AbstractParser {
 		catch (error) {
 			pino.error(`[YTDlpParser] yt-dlp failed for ${youtubeID}: ${error.message}`);
 
-			if (/confirm you.?re not a bot/i.test(error.stderr || error.message)) {
+			if (BOT_CHECK_PATTERN.test(error.stderr || error.message)) {
+				PlaybackHealth.recordBotCheck(hasCookies());
 				pino.warn(`[YTDlpParser] YouTube bot check hit. ${hasCookies() ? `Cookies in ${COOKIES_PATH} were rejected or expired, export fresh ones.` : `Export YouTube cookies to ${COOKIES_PATH}.`}`);
 				return { error: 'YOUTUBE_BOT_CHECK' };
 			}
 
+			PlaybackHealth.recordFailure(error.stderr?.trim().split('\n').at(-1) || error.message);
 			return { error: 'YTDLP_EXECUTION_FAILED' };
 		}
 	}

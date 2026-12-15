@@ -16,6 +16,7 @@ Always On TV is a powerful tool that allows you to manage YouTube videos and pla
 ### Prerequisites
 - [Node.js](https://nodejs.org/) (Version 26.3 or higher recommended)
 - [NPM](https://www.npmjs.com/) (usually included with Node.js)
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) for YouTube playback. If it is installed on your system, Always On TV uses that copy; keep it current with your package manager. If not, `npm run setup` downloads the official build into `Server/bin` (Windows, macOS and Linux on x64 or ARM64); update that copy under Settings > Playback.
 
 ### Quick Start (Automated)
 
@@ -87,10 +88,21 @@ YouTube sometimes answers requests from servers with "Sign in to confirm you're 
 
 1. Install a browser extension that allows exporting cookies in Netscape format (e.g., "Get cookies.txt LOCALLY").
 2. Log into your YouTube account in that browser and export your active cookies.
-3. Name the exported file exactly as `cookies.txt`.
-4. Place this file directly inside your server component directory at: `/Server/cookies.txt`.
+3. In Always On TV, open Settings > Playback and click **Add cookies**. Choose the exported file or paste its contents, then click **Save cookies**.
 
-The file is picked up on the next request, so no restart is needed. If the bot check comes back later, your cookies have expired; export them again.
+Alternatively, name the exported file `cookies.txt` and place it at `Server/cookies.txt`. Either way the file is picked up on the next request, so no restart is needed.
+
+Settings > Playback shows how many cookies are loaded and when the login cookies expire. Cookie values are never sent to the web interface; it only shows names and expiry dates. When the login cookies expire, or YouTube rejects them, a banner asks you to export fresh ones.
+
+### When YouTube playback stops working
+
+YouTube changes often, and older versions of yt-dlp and youtubei.js stop working when it does. Always On TV watches for this:
+
+- **Red banner, bot check:** YouTube asked to confirm the server is not a bot. Add or refresh your cookies (see above).
+- **Yellow banner, playback failing:** several videos in a row failed to load. An outdated yt-dlp is the usual cause: update it under Settings > Playback, or with your package manager if your system installed it.
+- **Still broken?** Ask on [GitHub Discussions](https://github.com/Themeathon/AlwaysOnTV/discussions). Fixes that need a newer major version of a library arrive with the next Always On TV release.
+
+While YouTube playback is broken, the player retries the current video every 30 seconds instead of skipping through your queue.
 
 ### Twitch Integration
 

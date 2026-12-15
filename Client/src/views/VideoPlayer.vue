@@ -6,6 +6,12 @@
 			controls
 			muted
 		/>
+		<div
+			v-if="playbackProblem"
+			class="playback-problem"
+		>
+			{{ playbackProblem }}
+		</div>
 	</div>
 </template>
 
@@ -32,6 +38,17 @@ const bodyShowScrollbar = ref('auto');
 let freezeCheckInterval = null;
 let freezeCounter = 0;
 let retryAttempts = 0;
+
+// Every video fails the same way during a bot check, so skipping would only empty the queue
+const PROBLEM_RETRY_DELAY = 30 * 1000;
+const MAX_PROBLEM_RETRIES = 3;
+const playbackProblem = ref('');
+let problemRetries = 0;
+
+const clearPlaybackProblem = () => {
+	playbackProblem.value = '';
+	problemRetries = 0;
+};
 
 watch(currentVideo, (newVideo, oldVideo) => {
 	if (newVideo?.id !== oldVideo?.id) {
@@ -188,7 +205,21 @@ const playVideo = async () => {
 	} catch (error) {
 		console.error('Error during playVideo execution:', error);
 		videoLoading.value = false;
-		
+
+		const health = await ky.get('youtube/health').json().catch(() => null);
+		const state = health?.playback?.state;
+
+		// "failing" can also mean a few broken videos in a row, so those still get skipped after a few tries
+		if (state === 'bot_check' || (state === 'failing' && problemRetries < MAX_PROBLEM_RETRIES)) {
+			problemRetries++;
+			playbackProblem.value = state === 'bot_check'
+				? 'YouTube is blocking playback with its bot check. Retrying in 30 seconds.'
+				: 'YouTube playback is failing. Retrying in 30 seconds.';
+			setTimeout(() => fetchVideo(false), PROBLEM_RETRY_DELAY);
+			return;
+		}
+
+		problemRetries = 0;
 		setTimeout(() => {
 			fetchVideo(true);
 		}, 5000);
@@ -196,6 +227,7 @@ const playVideo = async () => {
 };
 
 const setupPlyrForLocal = (videoElement) => {
+	clearPlaybackProblem();
 	if (plyrPlayer.value) {
 		try { plyrPlayer.value.destroy(); } catch(e) { console.warn('Error destroying previous Plyr instance:', e); }
 	}
@@ -311,6 +343,7 @@ const setupDashPlayer = async (videoElement, mpdUrl) => {
 				if (isPlayingLocal.value) return;
 				// console.log('Dash stream initialized');
 				videoLoading.value = false;
+				clearPlaybackProblem();
 
 				if (plyrPlayer.value) { try { plyrPlayer.value.destroy(); } catch(e) {} }
 				const defaultOptions = {
@@ -504,6 +537,20 @@ html, body {
 </style>
 
 <style scoped>
+.playback-problem {
+	position: fixed;
+	left: 50%;
+	bottom: 10%;
+	transform: translateX(-50%);
+	padding: 8px 16px;
+	border-radius: 4px;
+	background: rgba(0, 0, 0, 0.7);
+	color: white;
+	font-size: 1.25rem;
+	text-align: center;
+	z-index: 10;
+}
+
 #videoPlayer {
   width: 100vw;
   height: 100vh;
