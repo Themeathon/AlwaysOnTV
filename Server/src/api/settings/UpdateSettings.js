@@ -20,6 +20,7 @@ class UpdateSettings extends AbstractEndpoint {
 				max_video_quality: Joi.number().allow(360, 480, 720, 1080, 1440, 2160),
 				prefetch_queue_amount: Joi.number().min(1).max(10),
 				youtube_playback_mode: Joi.string().valid('stream', 'download'),
+				local_media_fallback: Joi.bool(),
 				local_base_paths: Joi.array().items(Joi.string().allow('')).optional(),
 				password_enabled: Joi.bool(),
 				password: Joi.string().min(1),
@@ -34,6 +35,7 @@ class UpdateSettings extends AbstractEndpoint {
 				'max_video_quality',
 				'prefetch_queue_amount',
 				'youtube_playback_mode',
+				'local_media_fallback',
 				'local_base_paths',
 				'password_enabled',
 				'password',
@@ -54,6 +56,7 @@ class UpdateSettings extends AbstractEndpoint {
 				max_video_quality,
 				prefetch_queue_amount,
 				youtube_playback_mode,
+				local_media_fallback,
 				local_base_paths,
 				password_enabled,
 				password,
@@ -72,6 +75,7 @@ class UpdateSettings extends AbstractEndpoint {
 			Config.maxVideoQuality = max_video_quality;
 			Config.prefetchQueueAmount = prefetch_queue_amount;
 			Config.youtubePlaybackMode = youtube_playback_mode;
+			Config.localMediaFallback = local_media_fallback;
 			LocalMediaConfig.localBasePaths = local_base_paths;
 			Config.password = password;
 			Config.passwordEnabled = password_enabled;
@@ -90,6 +94,7 @@ class UpdateSettings extends AbstractEndpoint {
 					max_video_quality,
 					prefetch_queue_amount,
 					youtube_playback_mode,
+					local_media_fallback,
 					local_base_paths,
 					password_enabled,
 					password_changed: Boolean(password),

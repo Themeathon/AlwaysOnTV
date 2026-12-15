@@ -102,7 +102,7 @@ YouTube changes often, and older versions of yt-dlp and youtubei.js stop working
 - **Yellow banner, playback failing:** several videos in a row failed to load. An outdated yt-dlp is the usual cause: update it under Settings > Playback, or with your package manager if your system installed it.
 - **Still broken?** Ask on [GitHub Discussions](https://github.com/Themeathon/AlwaysOnTV/discussions). Fixes that need a newer major version of a library arrive with the next Always On TV release.
 
-While YouTube playback is broken, the player retries the current video every 30 seconds instead of skipping through your queue.
+While YouTube playback is broken, the player retries the current video every 30 seconds instead of skipping through your queue. To keep the stream running in the meantime, turn on Settings > Playback > **Play local videos while YouTube playback is broken**. It plays random videos from your local media until the problem is fixed or you skip to the next video. Your YouTube queue stays as it was.
 
 ### Twitch Integration
 

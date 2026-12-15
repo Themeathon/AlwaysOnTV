@@ -6,6 +6,7 @@ import AddVideoToQueue from './AddVideoToQueue.js';
 import ClearQueue from './ClearQueue.js';
 import DeleteVideoFromQueue from './DeleteVideoFromQueue.js';
 import GetCurrentVideo from './GetCurrentVideo.js';
+import GetFallbackVideo from './GetFallbackVideo.js';
 import GetNextVideo from './GetNextVideo.js';
 import GetQueue from './GetQueue.js';
 import UpdateQueue from './UpdateQueue.js';
@@ -32,6 +33,7 @@ class QueueRouter extends AbstractRouter {
 		router.put('/randomPlaylist', ...AddRandomPlaylistToQueue);
 
 		router.get('/current', ...GetCurrentVideo);
+		router.get('/fallback', ...GetFallbackVideo);
 		router.post('/next', ...GetNextVideo);
 	}
 }

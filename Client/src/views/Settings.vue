@@ -83,6 +83,23 @@
 								label="Queue Caching Look-Ahead Amount"
 							/>
 
+							<v-switch
+								v-model="localMediaFallback"
+								:disabled="!settingsData.local_video_count"
+								color="primary"
+								hide-details
+								class="mt-2"
+								label="Play local videos while YouTube playback is broken"
+							/>
+							<div class="text-caption text-medium-emphasis">
+								<template v-if="settingsData.local_video_count">
+									Plays random videos from your {{ settingsData.local_video_count }} local videos until you fix the problem or skip to the next video.
+								</template>
+								<template v-else>
+									Add videos under Local Media first.
+								</template>
+							</div>
+
 							<v-divider class="my-4" />
 							<div class="text-subtitle-1 mb-2">
 								YouTube cookies
@@ -583,6 +600,7 @@ const useEntireRandomPlaylist = ref(false);
 const selectedVideoQuality = ref(null);
 const prefetchQueueAmount = ref(1);
 const youtubePlaybackMode = ref('stream');
+const localMediaFallback = ref(false);
 const cookiesDialog = ref(false);
 const cookieStatus = ref(null);
 const cookieText = ref('');
@@ -747,6 +765,7 @@ const canSave = computed(() => {
       selectedVideoQuality.value !== settingsData.value?.max_video_quality ||
       prefetchQueueAmount.value !== settingsData.value?.prefetch_queue_amount ||
       youtubePlaybackMode.value !== (settingsData.value?.youtube_playback_mode ?? 'stream') ||
+      localMediaFallback.value !== (settingsData.value?.local_media_fallback ?? false) ||
       passwordEnabled.value !== (settingsData.value?.password_enabled ?? true) ||
       updateCheckEnabled.value !== (settingsData.value?.update_check_enabled ?? true) ||
       newPassword.value !== '' ||
@@ -774,6 +793,7 @@ const getSettings = async () => {
 		selectedVideoQuality.value = videoQualityOptions.find(q => q.quality === settingsData.value.max_video_quality)?.quality || 1080;
 		prefetchQueueAmount.value = settingsData.value.prefetch_queue_amount ?? 1;
 		youtubePlaybackMode.value = settingsData.value.youtube_playback_mode ?? 'stream';
+		localMediaFallback.value = settingsData.value.local_media_fallback ?? false;
 		passwordEnabled.value = settingsData.value.password_enabled ?? true;
 		updateCheckEnabled.value = settingsData.value.update_check_enabled ?? true;
 		newPassword.value = '';
@@ -868,6 +888,7 @@ const saveSettings = async () => {
 				max_video_quality: selectedVideoQuality.value,
 				prefetch_queue_amount: prefetchQueueAmount.value,
 				youtube_playback_mode: youtubePlaybackMode.value,
+				local_media_fallback: localMediaFallback.value,
 				local_base_paths: pathsToSave,
 				password_enabled: passwordEnabled.value,
 				update_check_enabled: updateCheckEnabled.value,
