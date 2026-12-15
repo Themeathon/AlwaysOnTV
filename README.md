@@ -10,13 +10,14 @@ Always On TV is a powerful tool that allows you to manage YouTube videos and pla
 - **Queue System:** Queue videos and playlists that will play continuously. Once the queue is empty, Always On TV can randomly select videos from a default playlist.
 - **Local File Support:** Scan and add video files directly from your server's local storage. The system automatically detects video duration and generates thumbnails using FFmpeg.
 - **Twitch Integration:** Always On TV automatically updates your Twitch streaming title and game based on the currently playing video. This feature requires a Twitch connection to be set up.
+- **YouTube Integration:** Always On TV updates the title of your YouTube live stream to match the currently playing video. This feature requires a YouTube connection to be set up.
 
 ## Installation
 
 ### Prerequisites
 - [Node.js](https://nodejs.org/) (Version 26.3 or higher recommended)
 - [NPM](https://www.npmjs.com/) (usually included with Node.js)
-- [yt-dlp](https://github.com/yt-dlp/yt-dlp) for YouTube playback. If it is installed on your system, Always On TV uses that copy; keep it current with your package manager. If not, `npm run setup` downloads the official build into `Server/bin` (Windows, macOS and Linux on x64 or ARM64), and Always On TV keeps it updated.
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) for YouTube playback (`npm run setup` downloads it if it is not installed)
 
 ### Quick Start (Automated)
 
@@ -41,7 +42,10 @@ To start Always On TV, follow these steps:
    ```
    By default, Always On TV starts a web server on port **8085**. You can configure the port in the `Server/config.json` file.
 
-The first time you launch Always On TV, a default configuration will be created. The default password to access the web interface is "AlwaysOnTV". You can change it, or turn the password off for local use, under Settings > Web Password.
+The first time you launch Always On TV, a default configuration will be created.
+
+> [!IMPORTANT]
+> The default password for the web interface is **`AlwaysOnTV`**. Change it, or turn it off for local use, under Settings > Web Password.
 
 ### Opening the web UI
 
@@ -73,15 +77,6 @@ To show only the video, hide the navigation bar and the player controls:
 
 OBS remembers this, so the player stays clean after the source reloads or OBS restarts. Press `c` in Interact mode to show or hide only the player controls.
 
-If you run Always On TV only on your own machine, you can skip the login step by turning the password off under Settings > Web Password.
-
-**Troubleshooting**
-
-- *The source is black or shows the login prompt again:* the login cookie was cleared. Log in again through **Interact**.
-- *The navigation bar is back:* the OBS browser cache was cleared, which also resets the `k` setting. Press `k` in **Interact** again.
-- *The video is frozen or the page looks outdated:* open the source's properties and click **Refresh cache of current page**.
-- *No audio in the mixer:* make sure **Control audio via OBS** is ticked and the source is not muted in the mixer.
-
 ### Use your own Cookies (Optional)
 
 YouTube sometimes answers requests from servers with "Sign in to confirm you're not a bot", which stops videos from being added or played. Providing cookies from a logged-in YouTube account avoids this. They are used for video and playlist lookups, DASH streaming and downloads.
@@ -90,19 +85,7 @@ YouTube sometimes answers requests from servers with "Sign in to confirm you're 
 2. Log into your YouTube account in that browser and export your active cookies.
 3. In Always On TV, open Settings > Playback and click **Add cookies**. Choose the exported file or paste its contents, then click **Save cookies**.
 
-Alternatively, name the exported file `cookies.txt` and place it at `Server/cookies.txt`. Either way the file is picked up on the next request, so no restart is needed.
-
-Settings > Playback shows how many cookies are loaded and when the login cookies expire. Cookie values are never sent to the web interface; it only shows names and expiry dates. When the login cookies expire, or YouTube rejects them, a banner asks you to export fresh ones.
-
-### When YouTube playback stops working
-
-YouTube changes often, and older versions of yt-dlp and youtubei.js stop working when it does. Always On TV watches for this:
-
-- **Red banner, bot check:** YouTube asked to confirm the server is not a bot. Add or refresh your cookies (see above).
-- **Yellow banner, playback failing:** several videos in a row failed to load. Click **Update AlwaysOnTV** in the banner, or under Settings > Updates. It updates the server and web interface packages (and the yt-dlp copy in `Server/bin`, if Always On TV installed it), rebuilds the web interface and restarts. If anything fails, it restores the previous packages. A yt-dlp installed by your system is not touched; update it with your package manager.
-- **Still broken?** Ask on [GitHub Discussions](https://github.com/Themeathon/AlwaysOnTV/discussions). Fixes that need a newer major version of a library arrive with the next Always On TV release.
-
-While YouTube playback is broken, the player retries the current video every 30 seconds instead of skipping through your queue. To keep the stream running in the meantime, turn on Settings > Playback > **Play local videos while YouTube playback is broken**. It plays random videos from your local media until the problem is fixed or you skip to the next video. Your YouTube queue stays as it was.
+Alternatively, save the exported file as `Server/cookies.txt`. No restart is needed. When the cookies expire, a banner asks you to export fresh ones.
 
 ### Twitch Integration
 
@@ -118,7 +101,7 @@ To enable Twitch integration, follow these steps:
 
 ### YouTube Integration
 
-Always On TV can also update the title of your YouTube live stream when the video changes. Only the title follows the video, because the YouTube API cannot set the game. Titles only change while you are live, and each change uses about 52 of the 10,000 API units Google allows per day, so very short videos can use up the quota.
+Only the title follows the video, since the YouTube API cannot set the game. Titles change only while you are live, and YouTube allows about 190 title changes per day.
 
 1. Create a project in the [Google Cloud Console](https://console.cloud.google.com/projectcreate).
 2. Enable the [YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com) for it.
@@ -138,3 +121,17 @@ Contributions to Always On TV are welcome! If you encounter any issues or have i
 ## License
 
 Always On TV is released under the [MIT License](LICENSE).
+
+## Troubleshooting
+
+**YouTube videos stop playing**
+- *Red banner (bot check):* add or refresh your YouTube cookies under Settings > Playback.
+- *Yellow banner (playback failing):* click **Update AlwaysOnTV** in the banner or under Settings > Updates. If your system installed yt-dlp, update it with your package manager too.
+- To keep the stream running meanwhile, turn on Settings > Playback > **Play local videos while YouTube playback is broken**.
+- Still broken? Ask on [GitHub Discussions](https://github.com/Themeathon/AlwaysOnTV/discussions).
+
+**OBS browser source**
+- *Black screen or login prompt again:* log in again through **Interact**.
+- *Navigation bar is back:* press `k` in **Interact** again.
+- *Video frozen or page outdated:* click **Refresh cache of current page** in the source's properties.
+- *No audio in the mixer:* tick **Control audio via OBS** and check that the source is not muted.

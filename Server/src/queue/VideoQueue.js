@@ -63,7 +63,8 @@ class VideoQueue extends AbstractQueue {
 
 		await HistoryQueue.addFirst(video);
 
-		await this.updateChannelInformation(video);
+		// Not awaited: title updates take up to a few seconds and the player waits for this response
+		this.updateChannelInformation(video);
 	}
 
 	async add (elements, skipUpdate = false) {
@@ -152,6 +153,12 @@ class VideoQueue extends AbstractQueue {
 			.map(video => video.id);
 
 		DownloadManager.cleanStaleCache(youtubeIds);
+
+		// Warms isVideoValid's lookup, which otherwise runs while the player waits for the next video
+		for (const video of upcomingVideos) {
+			if (video?.id && video.source_type !== 'local')
+				await ytdl.getVideoInfo(video.id).catch(error => pino.warn(`[VideoQueue] Could not look up ${video.id}: ${error.message}`));
+		}
 
 		if (Config.youtubePlaybackMode !== 'download') {
 			for (const id of youtubeIds) {
