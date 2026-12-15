@@ -18,7 +18,7 @@ class AddVideo extends AbstractEndpoint {
 		return Joi.object({
 			body: Joi.object({
 				videoId: Joi.string().required(),
-				gameId: Joi.number().required(),
+				gameId: Joi.string().required(),
 				addToRandomPlaylist: Joi.bool().optional().default(false),
 			}),
 		});
