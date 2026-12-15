@@ -1,5 +1,6 @@
-import { URL, URLSearchParams } from 'node:url';
+import { URLSearchParams } from 'node:url';
 
+import got from 'got';
 import { DateTime } from 'luxon';
 import { TwitchConfig } from '#utils/Config.js';
 import Utils from '#utils/index.js';
@@ -54,18 +55,29 @@ class Twitch {
 		TwitchConfig.data = await this.getTwitchInfo(access_token);
 	}
 
-	async connectWithCode (code, redirect_uri) {
-		const url = new URL('https://id.twitch.tv/oauth2/token');
-		url.searchParams.set('grant_type', 'authorization_code');
-		url.searchParams.set('code', code);
-		url.searchParams.set('redirect_uri', redirect_uri);
-		url.searchParams.set('client_id', TwitchConfig.clientID);
-		url.searchParams.set('client_secret', TwitchConfig.clientSecret);
+	// Credentials go in the form body: in the query string they ended up in error messages and logs
+	async requestToken (params) {
+		try {
+			return await got.post('https://id.twitch.tv/oauth2/token', {
+				form: {
+					client_id: TwitchConfig.clientID,
+					client_secret: TwitchConfig.clientSecret,
+					...params,
+				},
+			}).json();
+		}
+		catch (error) {
+			// No `cause`: got's error keeps the request options, client_secret included, and the logger would print them
+			// eslint-disable-next-line preserve-caught-error
+			throw new Error(`Twitch rejected the token request (${error.response?.statusCode ?? error.code}): ${error.response?.body || error.message}`);
+		}
+	}
 
-		const { access_token, refresh_token, expires_in } = await Utils.postAsJSON(url, {
-			headers: {
-				'Client-ID': TwitchConfig.clientID,
-			},
+	async connectWithCode (code, redirect_uri) {
+		const { access_token, refresh_token, expires_in } = await this.requestToken({
+			grant_type: 'authorization_code',
+			code,
+			redirect_uri,
 		});
 
 		await this.updateTwitchData(access_token, refresh_token, expires_in);
@@ -89,16 +101,9 @@ class Twitch {
 		pino.info('Renewing access token because it expired...');
 
 		try {
-			const url = new URL('https://id.twitch.tv/oauth2/token');
-			url.searchParams.set('grant_type', 'refresh_token');
-			url.searchParams.set('refresh_token', TwitchConfig.refreshToken);
-			url.searchParams.set('client_id', TwitchConfig.clientID);
-			url.searchParams.set('client_secret', TwitchConfig.clientSecret);
-
-			const json = await Utils.postAsJSON(url, {
-				headers: {
-					'Client-ID': TwitchConfig.clientID,
-				},
+			const json = await this.requestToken({
+				grant_type: 'refresh_token',
+				refresh_token: TwitchConfig.refreshToken,
 			});
 
 			const {
@@ -134,16 +139,7 @@ class Twitch {
 		pino.info('Renewing app access token because it expired...');
 
 		try {
-			const url = new URL('https://id.twitch.tv/oauth2/token');
-			url.searchParams.set('grant_type', 'client_credentials');
-			url.searchParams.set('client_id', TwitchConfig.clientID);
-			url.searchParams.set('client_secret', TwitchConfig.clientSecret);
-
-			const json = await Utils.postAsJSON(url, {
-				headers: {
-					'Client-ID': TwitchConfig.clientID,
-				},
-			});
+			const json = await this.requestToken({ grant_type: 'client_credentials' });
 
 			const {
 				access_token,
