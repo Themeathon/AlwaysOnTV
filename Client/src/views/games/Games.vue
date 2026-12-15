@@ -310,15 +310,6 @@
 						hide-details="auto"
 					/>
 				</v-row>
-				<v-row class="mt-2">
-					<v-col class="text-caption">
-						To find the correct Twitch Category ID, you can use this page: <a
-							href="https://aquillium.com/get-twitch-category-id/"
-							target="_blank"
-							rel="noopener"
-						>aquillium.com/get-twitch-category-id</a>
-					</v-col>
-				</v-row>
 			</v-card-text>
 			<v-card-text
 				class="mt-4"
@@ -343,7 +334,7 @@
 							</v-list-item-subtitle>
 							<template #prepend>
 								<v-img
-									:src="bigThumbnail(item.cover.url)"
+									:src="item.box_art_url"
 									:lazy-src="placeholderImage"
 									cover
 									:aspect-ratio="3 / 4"
@@ -549,7 +540,7 @@ const filteredSearchedGames = computed(() => {
 	const filtered = [];
 	for (const game of searchedGames.value) {
 		let isAdded = false;
-		if (games.value.some(otherGame => otherGame.id === findTwitchGameID(game))) isAdded = true;
+		if (games.value.some(otherGame => otherGame.id === game.id)) isAdded = true;
 		filtered.push({ ...game, isAdded });
 	}
 	return filtered;
@@ -559,9 +550,6 @@ const checkboxBasedSearchedGames = computed(() => {
 	return filteredSearchedGames.value.filter(game => !game.isAdded || checkboxShowAdded.value);
 });
 
-const findTwitchGameID = igdbGame => {
-	return igdbGame.external_games?.find(external => external.external_game_source === 14)?.uid;
-};
 
 const deleteDialog = ref(false);
 const deletingGame = ref(false);
@@ -622,9 +610,9 @@ const openCreateGameDialog = () => {
 	createGameDialog.value = true;
 };
 
-const addNewGame = async (igdbGame) => {
-	const twitchGameID = findTwitchGameID(igdbGame);
-	const isDuplicate = games.value.some((game) => game.title === igdbGame.name || game.id === twitchGameID);
+const addNewGame = async (category) => {
+	const twitchGameID = category.id;
+	const isDuplicate = games.value.some((game) => game.title === category.name || game.id === twitchGameID);
 
 	if (isDuplicate) {
 		console.error('Game already exists.');
@@ -632,7 +620,7 @@ const addNewGame = async (igdbGame) => {
 	}
 
 	try {
-		await ky.put('games', { json: { igdbGameId: `${igdbGame.id}` } }).json();
+		await ky.put('games', { json: { twitchGameId: category.id } }).json();
 		await fetchGames();
 		if (!addMultipleGames.value) createGameDialog.value = false;
 		snackbarText.value = 'Successfully added game.';
@@ -663,7 +651,6 @@ const deleteGame = async (game) => {
 const searchInput = ref('');
 watch(searchInput, (newValue) => { if (newValue) searchForGameOnTwitch(); });
 
-const bigThumbnail = url => url.replace('t_thumb', 't_cover_big');
 
 const searchForGameOnTwitch = _.debounce(async () => {
 	searchErrorMessages.value = '';
