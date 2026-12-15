@@ -5,264 +5,354 @@
 	>
 		<v-card
 			class="mx-auto mt-2"
-			min-width="400"
-			width="30%"
-			height="auto"
+			min-width="360"
+			width="60%"
+			max-width="1000"
 		>
 			<v-card-title>
-				Setup
+				Settings
 			</v-card-title>
-			<v-card-text class="py-0">
-				<v-card variant="flat">
-					<v-card-title>
-						Generic Settings
-					</v-card-title>
-					<v-card-text>
-						<v-checkbox
-							v-model="useRandomPlaylist"
-							hide-details
-							label="Uses a random video from the Random Playlist"
-							@change="toggleCheckbox('useRandomPlaylist')"
-						/>
-						<v-checkbox
-							v-model="useEntireRandomPlaylist"
-							hide-details
-							label="Uses an entire random playlist"
-							@change="toggleCheckbox('useEntireRandomPlaylist')"
-						/>
-						<v-select
-							v-model="selectedVideoQuality"
-							:items="videoQualityOptions"
-							item-title="name"
-							item-value="quality"
-							persistent-hint
-							hint="Will be applied to the next video"
-							label="Max. Video Quality"
-							class="mb-2"
-						/>
-						<v-select
-							v-model="youtubePlaybackMode"
-							:items="playbackModeOptions"
-							item-title="name"
-							item-value="mode"
-							persistent-hint
-							hint="Streaming starts instantly; downloading fetches videos to disk before they play"
-							label="YouTube Playback"
-							class="mb-2"
-						/>
-						<v-alert
-							v-if="youtubePlaybackMode === 'stream' && !settingsData.youtube_cookies"
-							color="error"
-							variant="outlined"
-							:icon="false"
-							class="mb-4"
-						>
-							<div class="text-subtitle-1 font-weight-medium mb-1">
-								cookies.txt is highly recommended
+
+			<div :class="mdAndUp ? 'd-flex' : ''">
+				<v-tabs
+					v-model="tab"
+					:direction="mdAndUp ? 'vertical' : 'horizontal'"
+					:show-arrows="!mdAndUp"
+					color="primary"
+				>
+					<v-tab
+						v-for="section in sections"
+						:key="section.value"
+						:value="section.value"
+						:prepend-icon="section.icon"
+						:text="section.title"
+					/>
+				</v-tabs>
+
+				<v-tabs-window
+					v-model="tab"
+					class="flex-grow-1"
+				>
+					<v-tabs-window-item value="general">
+						<v-card-text>
+							<div class="text-subtitle-1 mb-1">
+								When the queue is empty
 							</div>
-							<p class="text-body-2 text-medium-emphasis">
-								Without YouTube cookies the server can run into YouTube's bot detection
-								("Sign in to confirm you're not a bot") and videos won't play.
-								To avoid this, add a <code>cookies.txt</code> as described in the README.
-							</p>
-							<v-btn
+							<v-checkbox
+								v-model="useRandomPlaylist"
+								hide-details
+								label="Uses a random video from the Random Playlist"
+								@change="toggleCheckbox('useRandomPlaylist')"
+							/>
+							<v-checkbox
+								v-model="useEntireRandomPlaylist"
+								hide-details
+								label="Uses an entire random playlist"
+								@change="toggleCheckbox('useEntireRandomPlaylist')"
+							/>
+						</v-card-text>
+					</v-tabs-window-item>
+
+					<v-tabs-window-item value="playback">
+						<v-card-text>
+							<v-select
+								v-model="selectedVideoQuality"
+								:items="videoQualityOptions"
+								item-title="name"
+								item-value="quality"
+								persistent-hint
+								hint="Will be applied to the next video"
+								label="Max. Video Quality"
+								class="mb-2"
+							/>
+							<v-select
+								v-model="youtubePlaybackMode"
+								:items="playbackModeOptions"
+								item-title="name"
+								item-value="mode"
+								persistent-hint
+								hint="Streaming starts instantly; downloading fetches videos to disk before they play"
+								label="YouTube Playback"
+								class="mb-2"
+							/>
+							<v-alert
+								v-if="youtubePlaybackMode === 'stream' && !settingsData.youtube_cookies"
+								color="error"
 								variant="outlined"
-								size="small"
-								class="mt-3 text-high-emphasis"
-								@click="cookiesHelpDialog = true"
+								:icon="false"
+								class="mb-4"
 							>
-								How to get the cookies
-							</v-btn>
-						</v-alert>
-						<v-select
-							v-model="prefetchQueueAmount"
-							:items="prefetchOptions"
-							persistent-hint
-							:hint="youtubePlaybackMode === 'download' ? 'How many upcoming videos to pre-download in advance' : 'How many upcoming videos to prepare streams for in advance'"
-							label="Queue Caching Look-Ahead Amount"
-						/>
-					</v-card-text>
-				</v-card>
-
-				<v-divider thickness="3" />
-
-				<v-card variant="flat">
-					<v-card-title>
-						Local Media
-					</v-card-title>
-					<v-card-subtitle>
-						Paths the server will scan for local video files.
-					</v-card-subtitle>
-					<v-card-text>
-						<v-row
-							v-for="(path, index) in localBasePaths"
-							:key="index"
-							density="compact"
-							align="center"
-						>
-							<v-col cols="10">
-								<v-text-field
-									v-model="localBasePaths[index]"
-									:label="`Path ${index + 1}`"
-									variant="solo-filled"
-									density="compact"
-									hide-details="auto"
-									placeholder="/path/to/your/videos"
-								/>
-							</v-col>
-							<v-col cols="2">
+								<div class="text-subtitle-1 font-weight-medium mb-1">
+									cookies.txt is highly recommended
+								</div>
+								<p class="text-body-2 text-medium-emphasis">
+									Without YouTube cookies the server can run into YouTube's bot detection
+									("Sign in to confirm you're not a bot") and videos won't play.
+									To avoid this, add a <code>cookies.txt</code> as described in the README.
+								</p>
 								<v-btn
-									icon="mdi-delete"
-									variant="text"
-									color="red"
-									size="small"
-									title="Remove Path"
-									@click="removePath(index)"
-								/>
-							</v-col>
-						</v-row>
-						<v-row density="compact">
-							<v-col class="d-flex justify-center">
-								<v-btn
-									icon="mdi-plus"
 									variant="outlined"
-									color="green"
 									size="small"
-									title="Add New Path"
-									@click="addPath"
-								/>
-							</v-col>
-						</v-row>
-					</v-card-text>
-				</v-card>
-				<v-divider thickness="3" />
+									class="mt-3 text-high-emphasis"
+									@click="cookiesHelpDialog = true"
+								>
+									How to get the cookies
+								</v-btn>
+							</v-alert>
+							<v-select
+								v-model="prefetchQueueAmount"
+								:items="prefetchOptions"
+								persistent-hint
+								:hint="youtubePlaybackMode === 'download' ? 'How many upcoming videos to pre-download in advance' : 'How many upcoming videos to prepare streams for in advance'"
+								label="Queue Caching Look-Ahead Amount"
+							/>
+						</v-card-text>
+					</v-tabs-window-item>
 
-				<v-card variant="flat">
-					<v-card-title>
-						Twitch Connection
-					</v-card-title>
-					<v-card-subtitle>
-						Channel: {{ channelNameAndLogin }}
-						<v-checkbox
-							v-model="twitchEnabled"
-							hide-details
-							label="Enabled"
-						/>
-					</v-card-subtitle>
-					<v-card-text>
-						<v-text-field
-							v-model="streamingTitle"
-							:disabled="!twitchEnabled"
-							color="dark"
-							label="Streaming Title"
-							variant="solo-filled"
-							hide-details
-							hint="If you want to use the video title in your streaming title use this: {{videoTitle}}"
-						/>
-						<template v-if="!twitchConfigured">
-							<div class="text-caption my-2">
-								Create an application in the Twitch Developer Console to get a Client ID and Client Secret.
-								Set its OAuth Redirect URL to <code>{{ twitchCallbackURL }}</code>.
-							</div>
+					<v-tabs-window-item value="local-media">
+						<v-card-subtitle class="pt-4">
+							Paths the server will scan for local video files.
+						</v-card-subtitle>
+						<v-card-text>
+							<v-row
+								v-for="(path, index) in localBasePaths"
+								:key="index"
+								density="compact"
+								align="center"
+							>
+								<v-col cols="10">
+									<v-text-field
+										v-model="localBasePaths[index]"
+										:label="`Path ${index + 1}`"
+										variant="solo-filled"
+										density="compact"
+										hide-details="auto"
+										placeholder="/path/to/your/videos"
+									/>
+								</v-col>
+								<v-col cols="2">
+									<v-btn
+										icon="mdi-delete"
+										variant="text"
+										color="red"
+										size="small"
+										title="Remove Path"
+										@click="removePath(index)"
+									/>
+								</v-col>
+							</v-row>
+							<v-row density="compact">
+								<v-col class="d-flex justify-center">
+									<v-btn
+										icon="mdi-plus"
+										variant="outlined"
+										color="green"
+										size="small"
+										title="Add New Path"
+										@click="addPath"
+									/>
+								</v-col>
+							</v-row>
+						</v-card-text>
+					</v-tabs-window-item>
+
+					<v-tabs-window-item value="twitch">
+						<v-card-subtitle class="pt-4">
+							Channel: {{ channelNameAndLogin }}
+							<v-checkbox
+								v-model="twitchEnabled"
+								hide-details
+								label="Enabled"
+							/>
+						</v-card-subtitle>
+						<v-card-text>
+							<v-text-field
+								v-model="streamingTitle"
+								:disabled="!twitchEnabled"
+								color="dark"
+								label="Streaming Title"
+								variant="solo-filled"
+								hide-details
+								hint="If you want to use the video title in your streaming title use this: {{videoTitle}}"
+							/>
+							<template v-if="!twitchConfigured">
+								<div class="text-caption my-2">
+									Create an application in the Twitch Developer Console to get a Client ID and Client Secret.
+									Set its OAuth Redirect URL to <code>{{ twitchCallbackURL }}</code>.
+								</div>
+								<v-btn
+									color="purple"
+									variant="text"
+									prepend-icon="mdi-open-in-new"
+									href="https://dev.twitch.tv/console/apps"
+									target="_blank"
+									rel="noopener"
+									class="mb-2"
+								>
+									Open Twitch Developer Console
+								</v-btn>
+							</template>
+							<v-text-field
+								v-model="clientID"
+								:disabled="!twitchEnabled"
+								class="my-2"
+								:append-icon="showClientID ? 'mdi-eye' : 'mdi-eye-off'"
+								:type="showClientID ? 'text' : 'password'"
+								label="Client ID"
+								variant="solo-filled"
+								hide-details
+								@click:append="showClientID = !showClientID"
+							/>
+							<v-text-field
+								v-model="clientSecret"
+								:disabled="!twitchEnabled"
+								class="my-2"
+								:append-icon="showClientSecret ? 'mdi-eye' : 'mdi-eye-off'"
+								:type="showClientSecret ? 'text' : 'password'"
+								label="Client Secret"
+								variant="solo-filled"
+								hide-details
+								@click:append="showClientSecret = !showClientSecret"
+							/>
 							<v-btn
 								color="purple"
+								variant="outlined"
+								prepend-icon="mdi-twitch"
+								:loading="isAuthenticating"
+								:disabled="!canAuthenticate || !twitchEnabled"
+								class="my-2"
+								@click="openAuth"
+							>
+								Connect With Twitch
+							</v-btn>
+						</v-card-text>
+					</v-tabs-window-item>
+
+					<v-tabs-window-item value="obs">
+						<v-card-subtitle class="pt-4">
+							Add this URL as a Browser source in OBS or other streaming software.
+						</v-card-subtitle>
+						<v-card-text>
+							<v-text-field
+								:model-value="obsURL"
+								readonly
+								label="Player URL"
+								variant="solo-filled"
+								hint="If OBS runs on another machine, replace localhost with this machine's IP address"
+								persistent-hint
+								append-inner-icon="mdi-content-copy"
+								@click:append-inner="copyOBSURL"
+							/>
+							<div class="text-subtitle-1 mt-6 mb-2">
+								Quick setup
+							</div>
+							<ol class="ml-5 text-body-2">
+								<li class="mb-3">
+									Copy the Player URL above.
+								</li>
+								<li class="mb-3">
+									In OBS, add a <strong>Browser</strong> source. Paste the URL, set the size to {{ obsSize }} (your Max. Video Quality)
+									and tick <strong>Control audio via OBS</strong>.
+								</li>
+								<li
+									v-if="settingsData.password_enabled"
+									class="mb-3"
+								>
+									Select the source, click <strong>Interact</strong> and enter your web password. OBS remembers it for a year.
+									<div>
+										<v-btn
+											variant="text"
+											size="small"
+											prepend-icon="mdi-lock-open"
+											class="px-1 step-btn"
+											@click="tab = 'security'"
+										>
+											Turn off the password
+										</v-btn>
+									</div>
+								</li>
+								<li>
+									In <strong>Interact</strong>, click the player and press <kbd>k</kbd> to hide the navigation bar and controls.
+									OBS remembers this too.
+									<div>
+										<v-btn
+											variant="text"
+											size="small"
+											prepend-icon="mdi-play"
+											:href="obsURL"
+											target="_blank"
+											class="px-1 step-btn"
+										>
+											Try it in your browser
+										</v-btn>
+									</div>
+								</li>
+							</ol>
+							<v-btn
 								variant="text"
 								prepend-icon="mdi-open-in-new"
-								href="https://dev.twitch.tv/console/apps"
+								href="https://github.com/Themeathon/AlwaysOnTV#adding-the-player-to-obs"
 								target="_blank"
 								rel="noopener"
-								class="mb-2"
+								class="mt-4"
 							>
-								Open Twitch Developer Console
+								Full guide &amp; troubleshooting
 							</v-btn>
-						</template>
-						<v-text-field
-							v-model="clientID"
-							:disabled="!twitchEnabled"
-							class="my-2"
-							:append-icon="showClientID ? 'mdi-eye' : 'mdi-eye-off'"
-							:type="showClientID ? 'text' : 'password'"
-							label="Client ID"
-							variant="solo-filled"
-							hide-details
-							@click:append="showClientID = !showClientID"
-						/>
-						<v-text-field
-							v-model="clientSecret"
-							:disabled="!twitchEnabled"
-							class="my-2"
-							:append-icon="showClientSecret ? 'mdi-eye' : 'mdi-eye-off'"
-							:type="showClientSecret ? 'text' : 'password'"
-							label="Client Secret"
-							variant="solo-filled"
-							hide-details
-							@click:append="showClientSecret = !showClientSecret"
-						/>
-						<v-btn
-							color="purple"
-							variant="outlined"
-							prepend-icon="mdi-twitch"
-							:loading="isAuthenticating"
-							:disabled="!canAuthenticate || !twitchEnabled"
-							class="my-2"
-							@click="openAuth"
-						>
-							Connect With Twitch
-						</v-btn>
-					</v-card-text>
-				</v-card>
+						</v-card-text>
+					</v-tabs-window-item>
 
-				<v-divider thickness="3" />
+					<v-tabs-window-item value="security">
+						<v-card-text>
+							<v-switch
+								v-model="passwordEnabled"
+								color="primary"
+								hide-details
+								label="Require a password to open the web interface"
+							/>
+							<v-text-field
+								v-model="newPassword"
+								:disabled="!passwordEnabled"
+								:append-icon="showNewPassword ? 'mdi-eye' : 'mdi-eye-off'"
+								:type="showNewPassword ? 'text' : 'password'"
+								:hint="passwordRequired ? 'Set a password to turn protection on' : 'Leave empty to keep the current password'"
+								:error="passwordRequired"
+								persistent-hint
+								autocomplete="new-password"
+								label="New Password"
+								variant="solo-filled"
+								class="my-2"
+								@click:append="showNewPassword = !showNewPassword"
+							/>
+						</v-card-text>
+					</v-tabs-window-item>
 
-				<v-card variant="flat">
-					<v-card-title>
-						Web Password
-					</v-card-title>
-					<v-card-text>
-						<v-switch
-							v-model="passwordEnabled"
-							color="primary"
-							hide-details
-							label="Require a password to open the web interface"
-						/>
-						<v-text-field
-							v-model="newPassword"
-							:disabled="!passwordEnabled"
-							:append-icon="showNewPassword ? 'mdi-eye' : 'mdi-eye-off'"
-							:type="showNewPassword ? 'text' : 'password'"
-							:hint="passwordRequired ? 'Set a password to turn protection on' : 'Leave empty to keep the current password'"
-							:error="passwordRequired"
-							persistent-hint
-							autocomplete="new-password"
-							label="New Password"
-							variant="solo-filled"
-							class="my-2"
-							@click:append="showNewPassword = !showNewPassword"
-						/>
-					</v-card-text>
-				</v-card>
-				<v-divider thickness="3" />
+					<v-tabs-window-item value="updates">
+						<v-card-subtitle class="pt-4">
+							Installed version: v{{ settingsData.version }}
+						</v-card-subtitle>
+						<v-card-text>
+							<v-switch
+								v-model="updateCheckEnabled"
+								color="primary"
+								hide-details
+								label="Notify me when a new AlwaysOnTV version is released"
+							/>
 
-				<v-card variant="flat">
-					<v-card-title>
-						Updates
-					</v-card-title>
-					<v-card-subtitle>
-						Installed version: v{{ settingsData.version }}
-					</v-card-subtitle>
-					<v-card-text>
-						<v-switch
-							v-model="updateCheckEnabled"
-							color="primary"
-							hide-details
-							label="Notify me when a new AlwaysOnTV version is released"
-						/>
-					</v-card-text>
-				</v-card>
-			</v-card-text>
+						</v-card-text>
+					</v-tabs-window-item>
+				</v-tabs-window>
+			</div>
+
+			<v-divider />
 
 			<v-card-actions>
 				<v-spacer />
+				<span
+					v-if="canSave"
+					class="text-caption text-warning mr-2"
+				>
+					Unsaved changes
+				</span>
 				<v-btn
 					class="px-4"
 					color="green"
@@ -338,9 +428,37 @@
 <script setup>
 import ky, { isLoading, API_URL } from '@/ky';
 import { onMounted, ref, computed } from 'vue';
+import { useRoute } from 'vue-router';
 import _ from 'lodash';
 import emitter from '@/event-bus';
 import { useCookies } from 'vue3-cookies';
+import { useDisplay } from 'vuetify';
+
+const { mdAndUp } = useDisplay();
+
+const sections = [
+	{ value: 'general', title: 'General', icon: 'mdi-cog' },
+	{ value: 'playback', title: 'Playback', icon: 'mdi-play-circle' },
+	{ value: 'local-media', title: 'Local Media', icon: 'mdi-folder' },
+	{ value: 'twitch', title: 'Twitch', icon: 'mdi-twitch' },
+	{ value: 'obs', title: 'OBS / Streaming', icon: 'mdi-broadcast' },
+	{ value: 'security', title: 'Web Password', icon: 'mdi-lock' },
+	{ value: 'updates', title: 'Updates', icon: 'mdi-update' },
+];
+const route = useRoute();
+const tab = ref(sections.some(section => section.value === route.query.tab) ? route.query.tab : 'general');
+
+const obsURL = new URL('video', window.location.origin + '/').href;
+
+const copyOBSURL = async () => {
+	try {
+		// navigator.clipboard is undefined on plain http from a non-localhost host
+		await navigator.clipboard.writeText(obsURL);
+		showSnackbar('Player URL copied.');
+	} catch {
+		showSnackbar('Could not copy. Select the URL and copy it manually.');
+	}
+};
 
 const settingsData = ref({});
 const passwordEnabled = ref(true);
@@ -373,13 +491,18 @@ const localBasePaths = ref(['']);
 const originalLocalBasePaths = ref([]);
 
 const videoQualityOptions = [
-	{ quality: 360, name: '360p' },
-	{ quality: 480, name: '480p' },
-	{ quality: 720, name: '720p' },
-	{ quality: 1080, name: '1080p' },
-	{ quality: 1440, name: '1440p' },
-	{ quality: 2160, name: '2160p' },
+	{ quality: 360, name: '360p', width: 640 },
+	{ quality: 480, name: '480p', width: 854 },
+	{ quality: 720, name: '720p', width: 1280 },
+	{ quality: 1080, name: '1080p', width: 1920 },
+	{ quality: 1440, name: '1440p', width: 2560 },
+	{ quality: 2160, name: '2160p', width: 3840 },
 ];
+
+const obsSize = computed(() => {
+	const option = videoQualityOptions.find(q => q.quality === selectedVideoQuality.value) ?? videoQualityOptions[3];
+	return `${option.width}×${option.quality}`;
+});
 
 const playbackModeOptions = [
 	{ mode: 'stream', name: 'Stream (DASH)' },
@@ -389,11 +512,11 @@ const playbackModeOptions = [
 const prefetchOptions = Array.from({ length: 10 }, (v, i) => i + 1);
 
 const twitchCallbackURL = new URL('auth/connect/twitch/callback', new URL(API_URL, window.location.href)).href;
-
 const twitchConfigured = computed(() => {
 	const twitch = settingsData.value?.twitch;
 	return Boolean(twitch?.enabled && twitch?.client_id && twitch?.client_secret);
 });
+
 
 const canAuthenticate = computed(() => !!clientID.value && !!clientSecret.value);
 
@@ -563,5 +686,17 @@ const toggleCheckbox = (changedCheckbox) => {
 <style scoped>
 .v-row + .v-row {
   margin-top: 8px;
+}
+
+.v-btn.step-btn {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+kbd {
+  padding: 0 6px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.4);
+  border-radius: 4px;
+  font-family: monospace;
 }
 </style>

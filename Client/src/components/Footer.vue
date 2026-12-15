@@ -4,9 +4,24 @@
 		class="justify-space-between"
 	>
 		<div>
-			{{ new Date().getFullYear() }} — <strong>Always On TV</strong>
+			{{ new Date().getFullYear() }} <v-icon
+				icon="mdi-heart"
+				color="red"
+				size="small"
+				class="mx-1"
+			/> <strong>Always On TV</strong>
 		</div>
 		<div>
+			<v-btn
+				prepend-icon="mdi-github"
+				variant="outlined"
+				size="small"
+				href="https://github.com/Themeathon/AlwaysOnTV/discussions"
+				target="_blank"
+				rel="noopener"
+			>
+				Help &amp; Discussions
+			</v-btn>
 			<v-btn
 				prepend-icon="mdi-coffee"
 				variant="outlined"
