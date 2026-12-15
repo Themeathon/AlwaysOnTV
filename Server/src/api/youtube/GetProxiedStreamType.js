@@ -4,6 +4,7 @@ import AbstractEndpoint from '../AbstractEndpoint.js';
 import YTDL from '#utils/ytdl/index.js';
 import pino from '#utils/Pino.js';
 import { withCookies } from '#utils/ytdl/Cookies.js';
+import SegmentCache from '#utils/ytdl/SegmentCache.js';
 
 const FORWARDED_HEADERS = ['content-type', 'content-length', 'content-range', 'accept-ranges'];
 
@@ -37,6 +38,16 @@ class GetProxiedStreamType extends AbstractEndpoint {
 		const { videoId, formatId } = ctx.params;
 		const { range } = ctx.headers;
 
+		const cached = SegmentCache.get(videoId, formatId, range);
+		if (cached) {
+			// Written directly: koa-json would turn a Buffer body into JSON
+			ctx.status = 206;
+			ctx.set(cached.headers);
+			ctx.respond = false;
+			ctx.res.end(cached.body);
+			return;
+		}
+
 		try {
 			let upstream = await this.openUpstream(videoId, formatId, range, false);
 
@@ -53,7 +64,7 @@ class GetProxiedStreamType extends AbstractEndpoint {
 
 			if (response.statusCode >= 400) {
 				stream.destroy();
-				pino.warn(`[GetProxiedStreamType] Upstream returned ${response.statusCode} for ${videoId}/${formatId}`);
+				pino.warn(`[GetProxiedStreamType] Upstream returned ${response.statusCode} for ${videoId}/${formatId} (range ${range ?? "none"})`);
 				return super.error(ctx, `Upstream returned ${response.statusCode}`, 502);
 			}
 
