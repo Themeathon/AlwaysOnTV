@@ -9,6 +9,7 @@ import { getCookieHeader } from '#utils/ytdl/Cookies.js';
 
 import { buildManifest, probeRanges } from '#utils/ytdl/DashManifest.js';
 import YTDlpParser from '#utils/ytdl/YTDlpParser.js';
+import SegmentCache from '#utils/ytdl/SegmentCache.js';
 
 const ERROR_MESSAGES = {
 	YOUTUBE_BOT_CHECK: 'YouTube asked to confirm this server is not a bot. Add YouTube cookies as Server/cookies.txt (see README).',
@@ -22,6 +23,8 @@ export default class YTDL {
 		this.info_cache = new NodeCache({ stdTTL: 60 * 60 * 3 }); // 3 hours 
 		this.stream_cache = new NodeCache({ stdTTL: 60 * 60 * 3 }); // 3 hours 
 		this.manifest_cache = new NodeCache({ stdTTL: 60 * 60 * 3 }); // 3 hours 
+		// The formats each manifest uses, so their first segments can be cached ahead
+		this.manifest_formats = new NodeCache({ stdTTL: 60 * 60 * 3 });
 		this.pending_streams = new Map();
 
 		this.parser = new YTDlpParser();
@@ -252,7 +255,18 @@ export default class YTDL {
 		], streams.duration);
 
 		this.manifest_cache.set(cacheKey, mpd);
+		this.manifest_formats.set(cacheKey, [video, audio]);
 		return mpd;
+	}
+
+	// Loads the manifest and the first seconds of both formats, so the switch to this video is instant
+	static async warmVideo(youtubeID, videoQuality = 1080) {
+		const id = this.extractID(youtubeID);
+		await this.getDashMPD(id, videoQuality);
+
+		for (const format of this.manifest_formats.get(`${id}:${videoQuality}`) ?? []) {
+			await SegmentCache.warm(id, format);
+		}
 	}
 
 	static async getStreamFormat(youtubeID, formatId, force = false) {

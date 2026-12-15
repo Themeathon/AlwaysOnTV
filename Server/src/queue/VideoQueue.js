@@ -163,7 +163,9 @@ class VideoQueue extends AbstractQueue {
 		if (Config.youtubePlaybackMode !== 'download') {
 			for (const id of youtubeIds) {
 				try {
-					await ytdl.getDashMPD(id, quality);
+					// The current video is already loading in the player; only upcoming ones need their first segments
+					if (id === currentVideo?.id) await ytdl.getDashMPD(id, quality);
+					else await ytdl.warmVideo(id, quality);
 				}
 				catch (error) {
 					pino.warn(`[VideoQueue] Could not prepare DASH stream for ${id}: ${error.message}`);
