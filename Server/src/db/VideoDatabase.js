@@ -215,6 +215,19 @@ class VideoDatabase extends AbstractDatabase {
 		return length;
 	}
 
+	async countLocalVideos () {
+		const { count } = await this.getKnex().where('source_type', 'local').count({ count: '*' }).first();
+		return Number(count);
+	}
+
+	async getRandomLocalVideo () {
+		return this.getKnex()
+			.select('id', 'title', 'thumbnail_url', 'length', 'source_type')
+			.where('source_type', 'local')
+			.orderByRaw('RANDOM()')
+			.first();
+	}
+
 	async getMaxLocalVideoId () {
 		const sql_query = this.getKnex()
 			.select(this.knex.raw('MAX(CAST(SUBSTR(id, 7) AS INTEGER)) AS max_id_num'))

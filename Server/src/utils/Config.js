@@ -54,6 +54,7 @@ export default class Config {
 			use_entire_random_playlist: false,
 			prefetch_queue_amount: 1,
 			youtube_playback_mode: 'stream',
+			local_media_fallback: false,
 			update_check: {
 				enabled: true,
 				dismissed_version: '',
@@ -169,6 +170,19 @@ export default class Config {
 		if (youtube_playback_mode === undefined) return;
 
 		this.data.youtube_playback_mode = youtube_playback_mode;
+
+		this.save();
+	}
+
+	// localMediaFallback
+	static get localMediaFallback () {
+		return this.data.local_media_fallback ?? false;
+	}
+
+	static set localMediaFallback (local_media_fallback) {
+		if (local_media_fallback === undefined) return;
+
+		this.data.local_media_fallback = local_media_fallback;
 
 		this.save();
 	}

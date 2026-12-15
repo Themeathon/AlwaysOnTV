@@ -44,6 +44,8 @@ const PROBLEM_RETRY_DELAY = 30 * 1000;
 const MAX_PROBLEM_RETRIES = 3;
 const playbackProblem = ref('');
 let problemRetries = 0;
+// True while a local video stands in for a YouTube video that cannot play
+let isFallback = false;
 
 const clearPlaybackProblem = () => {
 	playbackProblem.value = '';
@@ -129,6 +131,7 @@ const fetchVideo = async (nextVideo = false) => {
 	// console.log(`Fetching video (nextVideo: ${nextVideo})...`);
 	destroyPlayers();
 	currentVideo.value = {};
+	isFallback = false;
 	freezeCounter = 0;
 	retryAttempts = 0;
 	lengthUpdateSent.value = false;
@@ -210,6 +213,11 @@ const playVideo = async () => {
 		const state = health?.playback?.state;
 
 		// "failing" can also mean a few broken videos in a row, so those still get skipped after a few tries
+		if ((state === 'bot_check' || state === 'failing') && health.local_media_fallback) {
+			playFallback();
+			return;
+		}
+
 		if (state === 'bot_check' || (state === 'failing' && problemRetries < MAX_PROBLEM_RETRIES)) {
 			problemRetries++;
 			playbackProblem.value = state === 'bot_check'
@@ -224,6 +232,28 @@ const playVideo = async () => {
 			fetchVideo(true);
 		}, 5000);
 	}
+};
+
+// Stays on local videos until the problem is fixed (new cookies, an update) or someone skips;
+// the YouTube video stays first in the queue.
+const playFallback = async () => {
+	try {
+		const response = await queue('fallback');
+		destroyPlayers();
+		isFallback = true;
+		currentVideo.value = await response.json();
+		await playVideo();
+	} catch {
+		playbackProblem.value = 'YouTube playback is broken and no local video could be played. Retrying in 30 seconds.';
+		setTimeout(() => fetchVideo(false), PROBLEM_RETRY_DELAY);
+	}
+};
+
+const onFallbackEnded = async () => {
+	const health = await ky.get('youtube/health').json().catch(() => null);
+
+	if (health?.playback?.state === 'ok') fetchVideo(false);
+	else playFallback();
 };
 
 const setupPlyrForLocal = (videoElement) => {
@@ -259,16 +289,20 @@ const setupPlyrForLocal = (videoElement) => {
 			lengthUpdateSent.value = true;
 		}
 
-		socket.emit('playback_update', {
-			time: player.currentTime,
-			length: currentDuration || currentVideo.value?.length || 0,
-			isPlaying: player.playing,
-		});
+		// The server keeps this time as the resume point of the YouTube video waiting in the queue
+		if (!isFallback) {
+			socket.emit('playback_update', {
+				time: player.currentTime,
+				length: currentDuration || currentVideo.value?.length || 0,
+				isPlaying: player.playing,
+			});
+		}
 		freezeCounter = 0;
 	});
 
 	plyrPlayer.value.on('ended', () => {
 		if (!isPlayingLocal.value) return;
+		if (isFallback) return onFallbackEnded();
 		// console.log('Local video ended, fetching next.');
 		fetchVideo(true);
 	});

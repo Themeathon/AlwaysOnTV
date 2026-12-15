@@ -2,6 +2,7 @@ import AbstractEndpoint from '../AbstractEndpoint.js';
 
 import Config from '#utils/Config.js';
 import UpdateChecker from '#utils/UpdateChecker.js';
+import VideoDatabase from '#db/VideoDatabase.js';
 
 class GetSettings extends AbstractEndpoint {
 	setup () {
@@ -17,6 +18,7 @@ class GetSettings extends AbstractEndpoint {
 			password_set: Boolean(password),
 			update_check_enabled: Config.updateCheckEnabled,
 			version: UpdateChecker.currentVersion,
+			local_video_count: await VideoDatabase.countLocalVideos(),
 		});
 	}
 }
