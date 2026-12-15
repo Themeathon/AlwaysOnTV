@@ -14,7 +14,9 @@ async function start () {
 	UpdateChecker.start();
 
 	// Initialize queue and history
-	await import('./queue/VideoQueue.js');
+	const { default: VideoQueue } = await import('./queue/VideoQueue.js');
+	// Caches are empty after a restart; without this the first video waits for yt-dlp
+	VideoQueue.prefetchUpcomingVideos();
 	await import('./queue/HistoryQueue.js');
 }
 

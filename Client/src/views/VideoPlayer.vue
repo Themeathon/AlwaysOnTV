@@ -2,9 +2,9 @@
 	<div>
 		<video
 			id="videoPlayer"
-			autoplay
-			controls
-			muted
+			ref="videoRef"
+			:controls="showControls"
+			playsinline
 		/>
 		<div
 			v-if="playbackProblem"
@@ -16,24 +16,24 @@
 </template>
 
 <script setup>
-import Plyr from 'plyr';
 import ky, { queue, API_URL } from '@/ky';
 import emitter from '@/event-bus';
-import { onMounted, ref, onUnmounted, watch } from 'vue';
+import { onMounted, ref, onUnmounted } from 'vue';
 import { MediaPlayer } from 'dashjs';
 import { socket, asyncEmit } from '@/socket';
 
-const dashjsPlayer = ref(null);
-const plyrPlayer = ref(null);
+// One <video> plays everything: local files and downloads natively, YouTube DASH streams through dash.js
+const videoRef = ref(null);
+let dash = null;
+
 const currentVideo = ref({});
-const currentVideoTime = ref(0);
-const videoLoading = ref(true);
-const isPlayingLocal = ref(false);
-const lengthUpdateSent = ref(false);
+// Where to start the next load: the server's position after a page reload, or ours after a refresh
+let resumeTime = 0;
+let isLoading = true;
+let lengthUpdateSent = false;
 
 const hideControls = ref(false);
-const plyrShowControls = ref('flex');
-const bodyShowScrollbar = ref('auto');
+const showControls = ref(true);
 
 let freezeCheckInterval = null;
 let freezeCounter = 0;
@@ -52,40 +52,83 @@ const clearPlaybackProblem = () => {
 	problemRetries = 0;
 };
 
-watch(currentVideo, (newVideo, oldVideo) => {
-	if (newVideo?.id !== oldVideo?.id) {
-		// console.log(`Video changed from ${oldVideo?.id} to ${newVideo?.id}. Resetting lengthUpdateSent.`);
-		lengthUpdateSent.value = false;
-	}
-});
-
 const handleKeyPress = (event) => {
 	if (event.key === 'k') {
 		hideControls.value = !hideControls.value;
-		plyrShowControls.value = hideControls.value ? 'none' : 'flex';
-		bodyShowScrollbar.value = hideControls.value ? 'hidden' : 'auto';
+		showControls.value = !hideControls.value;
 		emitter.$emit('navbar_update', hideControls.value);
 		localStorage.setItem('navbar_hidden', JSON.stringify(hideControls.value));
 	}
 	if (event.key === 'c') {
-		plyrShowControls.value = plyrShowControls.value === 'flex' ? 'none' : 'flex';
+		showControls.value = !showControls.value;
+	}
+};
+
+const onTimeUpdate = () => {
+	const video = videoRef.value;
+	const duration = Number.isFinite(video.duration) ? video.duration : 0;
+
+	if (!lengthUpdateSent && currentVideo.value?.id && !currentVideo.value.length && duration > 1) {
+		socket.emit('update_video_length', { id: currentVideo.value.id, length: Math.round(duration) });
+		lengthUpdateSent = true;
+	}
+
+	// The server keeps this time as the resume point of the YouTube video waiting in the queue
+	if (!isFallback) {
+		socket.emit('playback_update', {
+			time: video.currentTime,
+			length: duration || currentVideo.value?.length || 0,
+			isPlaying: !video.paused,
+		});
+	}
+	freezeCounter = 0;
+};
+
+const onEnded = () => {
+	if (isFallback) onFallbackEnded();
+	else fetchVideo(true);
+};
+
+const onPlaying = () => {
+	isLoading = false;
+	clearPlaybackProblem();
+	socket.emit('update_playing_state', true);
+	freezeCounter = 0;
+};
+
+const onPause = () => socket.emit('update_playing_state', false);
+
+// Browsers block autoplay with sound until the page was clicked once; OBS does not.
+// Muted playback beats a frozen first frame there, and the controls can unmute.
+const startPlayback = async () => {
+	const video = videoRef.value;
+	try {
+		await video.play();
+	}
+	catch (error) {
+		if (error.name !== 'NotAllowedError') return;
+		video.muted = true;
+		await video.play().catch(() => socket.emit('update_playing_state', false));
 	}
 };
 
 onMounted(async () => {
 	const storedHidden = localStorage.getItem('navbar_hidden');
 	hideControls.value = storedHidden ? JSON.parse(storedHidden) : false;
-	plyrShowControls.value = hideControls.value ? 'none' : 'flex';
-	bodyShowScrollbar.value = hideControls.value ? 'hidden' : 'auto';
+	showControls.value = !hideControls.value;
 	emitter.$emit('navbar_update', hideControls.value);
+
+	const video = videoRef.value;
+	video.addEventListener('timeupdate', onTimeUpdate);
+	video.addEventListener('ended', onEnded);
+	video.addEventListener('playing', onPlaying);
+	video.addEventListener('pause', onPause);
 
 	try {
 		const { progress } = await asyncEmit('request_video_time');
-		currentVideoTime.value = progress || 0;
-		// console.log('Initial video time from server:', currentVideoTime.value);
-	} catch (e) {
-		// console.warn('Could not get initial video time from server.');
-		currentVideoTime.value = 0;
+		resumeTime = progress || 0;
+	} catch {
+		resumeTime = 0;
 	}
 
 	window.addEventListener('keypress', handleKeyPress);
@@ -95,129 +138,106 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
-	destroyPlayers();
+	clearSource();
 	if (freezeCheckInterval) clearInterval(freezeCheckInterval);
 	window.removeEventListener('keypress', handleKeyPress);
 });
 
-const destroyPlayers = () => {
-	// console.log('Destroying players...');
-	if (plyrPlayer.value) {
-		try {
-			plyrPlayer.value.destroy();
-			// console.log('Plyr instance destroyed.');
-		} catch (e) { // console.warn('Error destroying Plyr:', e);
-		}
-		plyrPlayer.value = null;
+const clearSource = () => {
+	if (dash) {
+		dash.reset();
+		dash = null;
 	}
-	if (dashjsPlayer.value) {
-		dashjsPlayer.value.reset();
-		// console.log('Dash.js instance reset.');
-		dashjsPlayer.value = null;
+
+	const video = videoRef.value;
+	if (video) {
+		video.pause();
+		video.removeAttribute('src');
+		video.load();
 	}
-	const videoElement = document.getElementById('videoPlayer');
-	if (videoElement) {
-		videoElement.pause();
-		videoElement.removeAttribute('src');
-		videoElement.load();
-		// console.log('Video element source cleared and loaded.');
-	}
-	isPlayingLocal.value = false;
-	videoLoading.value = true;
-	lengthUpdateSent.value = false;
+
+	isLoading = true;
+	lengthUpdateSent = false;
 };
 
 const fetchVideo = async (nextVideo = false) => {
-	// console.log(`Fetching video (nextVideo: ${nextVideo})...`);
-	destroyPlayers();
+	clearSource();
 	currentVideo.value = {};
 	isFallback = false;
 	freezeCounter = 0;
 	retryAttempts = 0;
-	lengthUpdateSent.value = false;
 
 	try {
-		videoLoading.value = true;
 		const response = await queue(
 			nextVideo ? 'next' : 'current',
 			{ method: nextVideo ? 'POST' : 'GET' },
 		);
 
 		if (response.status !== 200) {
-			// console.error('Failed to fetch video:', await response.text());
 			setTimeout(() => fetchVideo(nextVideo), 5000);
 			return;
 		}
 
 		currentVideo.value = await response.json();
-		// console.log('Fetched video:', currentVideo.value);
 		playVideo();
-
-	} catch (error) {
-		// console.error('Error fetching video:', await error?.response?.text() || error.message);
+	} catch {
 		setTimeout(() => fetchVideo(nextVideo), 5000);
-	} finally {
-		// Loading state
 	}
 };
 
+const playFile = (url) => {
+	const video = videoRef.value;
+	// A media fragment makes the browser start at the resume point without a separate seek
+	video.src = resumeTime > 0 ? `${url}#t=${resumeTime}` : url;
+	resumeTime = 0;
+	startPlayback();
+};
+
+const playDash = (mpdUrl) => new Promise((resolve, reject) => {
+	dash = MediaPlayer().create();
+
+	dash.on(MediaPlayer.events.STREAM_INITIALIZED, () => {
+		resumeTime = 0;
+		resolve();
+	});
+	dash.on(MediaPlayer.events.PLAYBACK_NOT_ALLOWED, () => startPlayback());
+	// Only errors before the stream starts reject; later ones are left to the freeze check
+	dash.on(MediaPlayer.events.ERROR, reject);
+
+	dash.initialize(videoRef.value, mpdUrl, true, resumeTime > 0 ? resumeTime : undefined);
+});
+
 const playVideo = async () => {
-	const videoElement = document.getElementById('videoPlayer');
-	if (!videoElement) {
-		videoLoading.value = false;
-		return;
-	}
+	if (!videoRef.value) return;
 
 	try {
 		if (currentVideo.value.source_type === 'local' && currentVideo.value.stream_url) {
-			isPlayingLocal.value = true;
-
-			let streamUrl = '';
-			const streamPath = currentVideo.value.stream_url;
 			const viteApiUrl = import.meta.env.VITE_API_URL;
-			if (viteApiUrl && viteApiUrl.startsWith('http')) {
-				try {
-					const apiUrlObject = new URL(viteApiUrl);
-					streamUrl = `${apiUrlObject.origin}${streamPath}`;
-				} catch(e) {
-					streamUrl = streamPath;
-				}
-			} else {
-				streamUrl = streamPath;
-			}
-
-			videoElement.src = streamUrl;
-			setupPlyrForLocal(videoElement);
-
-		} else if (currentVideo.value.source_type === 'youtube' && currentVideo.value.id) {
+			const origin = viteApiUrl?.startsWith('http') ? new URL(viteApiUrl).origin : '';
+			playFile(`${origin}${currentVideo.value.stream_url}`);
+		}
+		else if (currentVideo.value.source_type === 'youtube' && currentVideo.value.id) {
 			const videoQuality = currentVideo.value.video_quality || 1080;
 			const source = await ky.get('youtube/get-source', {
 				searchParams: { videoId: currentVideo.value.id, videoQuality },
 			}).json();
 
-			if (source.type === 'file') {
-				isPlayingLocal.value = true;
-				videoElement.src = `${API_URL}api/${source.path}`;
-				setupPlyrForLocal(videoElement);
-			} else {
-				isPlayingLocal.value = false;
-				await setupDashPlayer(videoElement, `${API_URL}api/${source.path}`);
-			}
+			if (source.type === 'file') playFile(`${API_URL}api/${source.path}`);
+			else await playDash(`${API_URL}api/${source.path}`);
 		}
-
 	} catch (error) {
 		console.error('Error during playVideo execution:', error);
-		videoLoading.value = false;
+		isLoading = false;
 
 		const health = await ky.get('youtube/health').json().catch(() => null);
 		const state = health?.playback?.state;
 
-		// "failing" can also mean a few broken videos in a row, so those still get skipped after a few tries
 		if ((state === 'bot_check' || state === 'failing') && health.local_media_fallback) {
 			playFallback();
 			return;
 		}
 
+		// "failing" can also mean a few broken videos in a row, so those still get skipped after a few tries
 		if (state === 'bot_check' || (state === 'failing' && problemRetries < MAX_PROBLEM_RETRIES)) {
 			problemRetries++;
 			playbackProblem.value = state === 'bot_check'
@@ -228,9 +248,7 @@ const playVideo = async () => {
 		}
 
 		problemRetries = 0;
-		setTimeout(() => {
-			fetchVideo(true);
-		}, 5000);
+		setTimeout(() => fetchVideo(true), 5000);
 	}
 };
 
@@ -239,7 +257,7 @@ const playVideo = async () => {
 const playFallback = async () => {
 	try {
 		const response = await queue('fallback');
-		destroyPlayers();
+		clearSource();
 		isFallback = true;
 		currentVideo.value = await response.json();
 		await playVideo();
@@ -256,274 +274,26 @@ const onFallbackEnded = async () => {
 	else playFallback();
 };
 
-const setupPlyrForLocal = (videoElement) => {
-	clearPlaybackProblem();
-	if (plyrPlayer.value) {
-		try { plyrPlayer.value.destroy(); } catch(e) { console.warn('Error destroying previous Plyr instance:', e); }
-	}
-
-	const defaultOptions = {
-		controls: [
-			'play-large', 'play', 'progress', 'current-time',
-			'mute', 'volume', 'fullscreen',
-		],
-		keyboard: { focused: false, global: false },
-		muted: false,
-	};
-	plyrPlayer.value = new Plyr(videoElement, defaultOptions);
-
-	plyrPlayer.value.on('timeupdate', (event) => {
-		if (!isPlayingLocal.value || !plyrPlayer.value) return;
-		const player = event.detail.plyr;
-		const currentDuration = player.duration;
-
-		if (
-			!lengthUpdateSent.value &&
-        currentVideo.value?.id &&
-        (!currentVideo.value.length || currentVideo.value.length === 0) &&
-        currentDuration && isFinite(currentDuration) && currentDuration > 0
-		) {
-			const roundedLength = Math.round(currentDuration);
-			// console.log(`Sending length update for ${currentVideo.value.id}: ${roundedLength}`);
-			socket.emit('update_video_length', { id: currentVideo.value.id, length: roundedLength });
-			lengthUpdateSent.value = true;
-		}
-
-		// The server keeps this time as the resume point of the YouTube video waiting in the queue
-		if (!isFallback) {
-			socket.emit('playback_update', {
-				time: player.currentTime,
-				length: currentDuration || currentVideo.value?.length || 0,
-				isPlaying: player.playing,
-			});
-		}
-		freezeCounter = 0;
-	});
-
-	plyrPlayer.value.on('ended', () => {
-		if (!isPlayingLocal.value) return;
-		if (isFallback) return onFallbackEnded();
-		// console.log('Local video ended, fetching next.');
-		fetchVideo(true);
-	});
-
-	plyrPlayer.value.on('playing', () => {
-		if (!isPlayingLocal.value || !plyrPlayer.value) return;
-		videoLoading.value = false;
-		socket.emit('update_playing_state', true);
-		freezeCounter = 0;
-	});
-	plyrPlayer.value.on('pause', () => {
-		if (!isPlayingLocal.value || !plyrPlayer.value) return;
-		socket.emit('update_playing_state', false);
-	});
-	plyrPlayer.value.on('error', (event) => {
-		// console.error('Plyr Error (Local):', event.detail?.error || event.detail);
-		if (event.detail?.plyr?.media?.error) {
-			// console.warn('MediaError detected, fetching next video.');
-			//fetchVideo(true);
-		}
-	});
-
-	plyrPlayer.value.once('ready', () => {
-		if (!plyrPlayer.value) return;
-		if (currentVideoTime.value > 0 && isPlayingLocal.value) {
-			// console.log('Setting local start time:', currentVideoTime.value);
-			setTimeout(() => {
-				if(plyrPlayer.value && isPlayingLocal.value) {
-					try {
-						plyrPlayer.value.currentTime = currentVideoTime.value;
-						currentVideoTime.value = 0;
-					} catch(e) {
-						// console.warn('Error setting current time:', e);
-					}
-				}
-			}, 100);
-		}
-	});
-
-	plyrPlayer.value.once('canplay', () => {
-		if (!plyrPlayer.value) return;
-		if (isPlayingLocal.value) {
-			videoLoading.value = false;
-			// console.log('Attempting programmatic play...');
-			const playPromise = plyrPlayer.value.play();
-			if (playPromise !== undefined) {
-				playPromise.then(() => {
-					// console.log('Programmatic play successful or already playing.');
-					if(plyrPlayer.value?.playing) {
-						socket.emit('update_playing_state', true);
-					}
-				}).catch(error => {
-					// console.warn('Programmatic play failed/blocked by browser:', error);
-					socket.emit('update_playing_state', false);
-				});
-			} else {
-				if (!plyrPlayer.value.playing) {
-					// console.warn('Autoplay might be blocked (no promise returned, player not playing).');
-					socket.emit('update_playing_state', false);
-				}
-			}
-		}
-	});
-};
-
-const setupDashPlayer = async (videoElement, mpdUrl) => {
-	return new Promise((resolve, reject) => {
-		if (!dashjsPlayer.value) {
-			dashjsPlayer.value = MediaPlayer().create();
-
-			dashjsPlayer.value.on(MediaPlayer.events.STREAM_INITIALIZED, () => {
-				if (isPlayingLocal.value) return;
-				// console.log('Dash stream initialized');
-				videoLoading.value = false;
-				clearPlaybackProblem();
-
-				if (plyrPlayer.value) { try { plyrPlayer.value.destroy(); } catch(e) {} }
-				const defaultOptions = {
-					controls: [],
-					keyboard: { focused: false, global: false },
-					muted: false,
-				};
-				plyrPlayer.value = new Plyr(videoElement, defaultOptions);
-
-				plyrPlayer.value.once('ready', () => {
-					if (!plyrPlayer.value) return;
-					if (currentVideoTime.value > 0 && !isPlayingLocal.value) {
-						// console.log('Setting Dash start time:', currentVideoTime.value);
-						setTimeout(() => {
-							if(plyrPlayer.value && !isPlayingLocal.value) {
-								try {
-									plyrPlayer.value.currentTime = currentVideoTime.value;
-									currentVideoTime.value = 0;
-								} catch(e) {
-									// console.warn('Error setting dash current time:', e);
-								}
-							}
-						}, 100);
-					}
-					// console.log('Attempting programmatic play for Dash stream...');
-					const playPromise = plyrPlayer.value.play();
-					if (playPromise !== undefined) {
-						playPromise.then(() => {
-							// console.log('Dash programmatic play successful or already playing.');
-							if(plyrPlayer.value?.playing) {
-								socket.emit('update_playing_state', true);
-							}
-						}).catch(error => {
-							// console.warn('Dash programmatic play failed/blocked:', error);
-							socket.emit('update_playing_state', false);
-						});
-					} else {
-						if (!plyrPlayer.value.playing) {
-							// console.warn('Dash autoplay might be blocked (no promise).');
-							socket.emit('update_playing_state', false);
-						}
-					}
-				});
-				resolve();
-			});
-
-			dashjsPlayer.value.on(MediaPlayer.events.PLAYBACK_ENDED, () => {
-				if (isPlayingLocal.value) return;
-				// console.log('Dash stream ended, fetching next.');
-				fetchVideo(true);
-			});
-
-			dashjsPlayer.value.on(MediaPlayer.events.PLAYBACK_TIME_UPDATED, (e) => {
-				if (isPlayingLocal.value || !plyrPlayer.value) return;
-				const currentLength = Math.round(e.time) + Math.round(e.timeToEnd);
-
-				if (
-					!lengthUpdateSent.value &&
-            currentVideo.value?.id &&
-            (!currentVideo.value.length || currentVideo.value.length === 0) &&
-            currentLength && isFinite(currentLength) && currentLength > 1
-				) {
-					const roundedLength = Math.round(currentLength);
-					// console.log(`Sending length update for YT ${currentVideo.value.id}: ${roundedLength}`);
-					socket.emit('update_video_length', { id: currentVideo.value.id, length: roundedLength });
-					lengthUpdateSent.value = true;
-				}
-
-				socket.emit('playback_update', {
-					time: e.time,
-					length: currentLength > 1 ? currentLength : (currentVideo.value?.length || 0),
-					isPlaying: plyrPlayer.value.playing,
-				});
-				freezeCounter = 0;
-			});
-
-			dashjsPlayer.value.on(MediaPlayer.events.PLAYBACK_PLAYING, () => {
-				if (isPlayingLocal.value) return;
-				videoLoading.value = false;
-				socket.emit('update_playing_state', true);
-				freezeCounter = 0;
-			});
-			dashjsPlayer.value.on(MediaPlayer.events.PLAYBACK_PAUSED, () => {
-				if (isPlayingLocal.value) return;
-				socket.emit('update_playing_state', false);
-			});
-			dashjsPlayer.value.on(MediaPlayer.events.ERROR, (e) => {
-				// console.error('Dash.js Error:', e);
-				videoLoading.value = false;
-
-				const timeSyncCode = MediaPlayer?.dependencies?.ErrorHandler?.prototype?.TIME_SYNC_FAILED_ERROR_CODE;
-
-				if (e.error?.code && e.error.code !== timeSyncCode) {
-					//fetchVideo(true);
-				}
-				reject(e);
-			});
-
-		} else {
-			dashjsPlayer.value.reset();
-			// console.log('Dash.js instance reset.');
-			resolve();
-		}
-
-		// console.log('Initializing Dash.js with MPD (inside setup):', mpdUrl);
-		dashjsPlayer.value.initialize(videoElement, mpdUrl, false);
-	});
-};
-
 socket.on('set_video_time', value => {
-	// console.log('Socket: set_video_time', value);
-	if (plyrPlayer.value) {
-		if (plyrPlayer.value.ready) {
-			plyrPlayer.value.currentTime = value;
-		} else {
-			// console.warn('Plyr not ready, delaying set_video_time slightly.');
-			plyrPlayer.value.once('ready', () => {
-				if (plyrPlayer.value) plyrPlayer.value.currentTime = value;
-			});
-		}
-	}
+	// Setting currentTime directly stalls dash.js: it keeps loading audio from the old position
+	if (dash) dash.seek(value);
+	else if (videoRef.value) videoRef.value.currentTime = value;
 });
 
 socket.on('skip_video', () => {
-	// console.log('Socket: skip_video');
 	fetchVideo(true);
 });
 
 socket.on('update_playing_state', requestedIsPlaying => {
-	// console.log('Socket: update_playing_state', requestedIsPlaying);
-	if (plyrPlayer.value && plyrPlayer.value.ready) {
-		if (requestedIsPlaying && !plyrPlayer.value.playing) {
-			plyrPlayer.value.play();
-		} else if (!requestedIsPlaying && plyrPlayer.value.playing) {
-			plyrPlayer.value.pause();
-		}
-	} else if (plyrPlayer.value) {
-		// console.warn('Received update_playing_state while Plyr not ready.');
-	}
+	const video = videoRef.value;
+	if (!video || isLoading) return;
+
+	if (requestedIsPlaying && video.paused) startPlayback();
+	else if (!requestedIsPlaying && !video.paused) video.pause();
 });
 
 socket.on('refresh_video', () => {
-	// console.log('Socket: refresh_video');
-	if(plyrPlayer.value && plyrPlayer.value.ready) {
-		currentVideoTime.value = plyrPlayer.value.currentTime;
-	}
+	if (videoRef.value && !isLoading) resumeTime = videoRef.value.currentTime;
 	fetchVideo();
 });
 
@@ -533,38 +303,28 @@ const startFreezeCheck = () => {
 	retryAttempts = 0;
 
 	freezeCheckInterval = setInterval(async () => {
-		if (!plyrPlayer.value || !plyrPlayer.value.playing || videoLoading.value) {
+		const video = videoRef.value;
+		if (!video || video.paused || video.ended || isLoading) {
 			freezeCounter = 0;
 			return;
 		}
+
 		freezeCounter++;
 		if (freezeCounter > 20) {
-			// console.warn(`Video seems frozen (counter: ${freezeCounter}). Attempting recovery.`);
 			if (retryAttempts >= 3) {
-				// console.error('Video frozen after 3 retries, skipping...');
 				await fetchVideo(true);
 			} else {
 				retryAttempts++;
-				// console.warn(`Attempting reload (${retryAttempts}/3)...`);
-				if(plyrPlayer.value) {
-					currentVideoTime.value = plyrPlayer.value.currentTime;
-				}
+				resumeTime = video.currentTime;
 				await fetchVideo();
 			}
 			freezeCounter = 0;
 		}
 	}, 3000);
 };
-
 </script>
 
 <style>
-@import 'plyr/dist/plyr.css';
-
-.plyr__controls {
-  display: flex !important;
-}
-
 html, body {
   overflow-y: auto;
 }
@@ -586,14 +346,10 @@ html, body {
 }
 
 #videoPlayer {
+  display: block;
   width: 100vw;
   height: 100vh;
   object-fit: contain;
   background-color: #000;
-  pointer-events: none;
-}
-
-:deep(.plyr--video) {
-  pointer-events: auto;
 }
 </style>
