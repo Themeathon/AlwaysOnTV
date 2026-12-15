@@ -112,9 +112,20 @@ To enable Twitch integration, follow these steps:
 2. Create a new application and obtain the client ID and client secret.
 3. Set the callback URL to `<your server address here>/auth/connect/twitch/callback` in the Twitch application settings. For example, when running with default settings locally, the callback URL should be `http://localhost:8085/auth/connect/twitch/callback`.
 4. Copy the client ID and client secret from the Twitch developer console.
-5. Open the Always On TV web interface and navigate to the Settings tab.
+5. Open the Always On TV web interface and navigate to Settings > Streaming Services > Twitch.
 6. Paste the client ID and client secret into the corresponding fields and click save.
 7. The "Connect With Twitch" button will now be clickable, allowing you to establish the Twitch connection.
+
+### YouTube Integration
+
+Always On TV can also update the title of your YouTube live stream when the video changes. Only the title follows the video, because the YouTube API cannot set the game. Titles only change while you are live, and each change uses about 52 of the 10,000 API units Google allows per day, so very short videos can use up the quota.
+
+1. Create a project in the [Google Cloud Console](https://console.cloud.google.com/projectcreate).
+2. Enable the [YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com) for it.
+3. Set up the [OAuth consent screen](https://console.cloud.google.com/auth/overview) with the user type **External**, then set its publishing status to **In production**. While it stays in "Testing", Google ends the login after 7 days.
+4. [Create an OAuth client ID](https://console.cloud.google.com/apis/credentials) of type **Web application** and add the redirect URI `<your server address here>/auth/connect/youtube/callback`, for example `http://localhost:8085/auth/connect/youtube/callback`. Google only accepts `localhost` or https here, so connect from the machine Always On TV runs on.
+5. In Always On TV, open Settings > Streaming Services > YouTube, tick **Enabled**, paste the Client ID and Client Secret and click save.
+6. Click **Connect With YouTube**. Google warns that the app is unverified; that is expected, since it is your own app.
 
 ### Update Notifications
 

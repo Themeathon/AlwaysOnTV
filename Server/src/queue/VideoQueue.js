@@ -1,6 +1,7 @@
 import AbstractQueue from './AbstractQueue.js';
 import RandomPlaylistDatabase from '#db/RandomPlaylistDatabase.js';
 import Twitch from '#utils/Twitch.js';
+import YouTube from '#utils/YouTube.js';
 import Config from '#utils/Config.js';
 import HistoryQueue from './HistoryQueue.js';
 import ytdl from '#utils/ytdl/index.js';
@@ -27,17 +28,24 @@ class VideoQueue extends AbstractQueue {
 		Socket.broadcastQueueHistoryUpdate();
 	}
 
+	// Each service on its own, so one failing (expired login, used-up quota) does not stop the other
 	async updateChannelInformation (video) {
-		try {
-			await Twitch.updateChannelInformation({
+		const updates = {
+			Twitch: () => Twitch.updateChannelInformation({
 				title: video.title,
 				game_id: video.game?.id || video.gameId,
-			});
-		}
-		catch (error) {
-			pino.error('Error in VideoQueue.updateChannelInformation');
-			pino.error(error);
-		}
+			}),
+			YouTube: () => YouTube.updateTitle(video.title),
+		};
+
+		await Promise.all(Object.entries(updates).map(async ([service, update]) => {
+			try {
+				await update();
+			}
+			catch (error) {
+				pino.error({ err: error }, `Error in VideoQueue.updateChannelInformation (${service})`);
+			}
+		}));
 	}
 
 	getCurrentVideo () {

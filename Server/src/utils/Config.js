@@ -5,6 +5,21 @@ import chokidar from 'chokidar';
 import { LowSync } from 'lowdb';
 import { JSONFileSync } from 'lowdb/node';
 
+// A function, not YouTubeConfig.getDefaultData: Config's static block runs before YouTubeConfig is defined
+const youtubeDefaults = () => ({
+	enabled: false,
+	title_replacement: '[24/7 AlwaysOnTV] {{videoTitle}}',
+
+	client_id: '',
+	client_secret: '',
+	access_token: '',
+	refresh_token: '',
+	expires_at: 0,
+
+	// { id, title } of the connected channel
+	channel: null,
+});
+
 export default class Config {
 	static {
 		this.savedManually = false;
@@ -49,6 +64,7 @@ export default class Config {
 				app_access_token: '',
 				app_expires_at: 0,
 			},
+			youtube: youtubeDefaults(),
 			max_video_quality: 1080,
 			use_random_playlist: true,
 			use_entire_random_playlist: false,
@@ -408,4 +424,47 @@ export class TwitchConfig {
 
 		this.save();
 	}
+}
+export class YouTubeConfig {
+	static getDefaultData () {
+		return youtubeDefaults();
+	}
+
+	// Configs from before 2.2.0 have no youtube block
+	static get config () {
+		Config.data.youtube ??= this.getDefaultData();
+		return Config.data.youtube;
+	}
+
+	static set (key, value) {
+		if (value === undefined) return;
+
+		this.config[key] = value;
+
+		Config.save();
+	}
+
+	static get isEnabled () { return this.config.enabled; }
+	static set isEnabled (value) { this.set('enabled', value); }
+
+	static get titleReplacement () { return this.config.title_replacement; }
+	static set titleReplacement (value) { this.set('title_replacement', value); }
+
+	static get clientID () { return this.config.client_id; }
+	static set clientID (value) { this.set('client_id', value); }
+
+	static get clientSecret () { return this.config.client_secret; }
+	static set clientSecret (value) { this.set('client_secret', value); }
+
+	static get accessToken () { return this.config.access_token; }
+	static set accessToken (value) { this.set('access_token', value); }
+
+	static get refreshToken () { return this.config.refresh_token; }
+	static set refreshToken (value) { this.set('refresh_token', value); }
+
+	static get expiresAt () { return this.config.expires_at; }
+	static set expiresAt (value) { this.set('expires_at', value); }
+
+	static get channel () { return this.config.channel; }
+	static set channel (value) { this.set('channel', value); }
 }
