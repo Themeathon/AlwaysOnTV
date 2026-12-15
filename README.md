@@ -49,6 +49,38 @@ To access the Always On TV web interface, follow these steps:
 1. Ensure Always On TV is running. (`npm start`).
 2. Open your web browser and navigate to `localhost:8085` (or the port set in the `config.json` file).
 
+### Adding the player to OBS
+
+The video player lives at `/video`. Add it to OBS (or any streaming software with a browser source, such as Streamlabs or Meld) like this:
+
+1. In OBS, add a new **Browser** source to your scene.
+2. Set the URL to `http://localhost:8085/video`. If Always On TV runs on another machine, use that machine's IP address instead of `localhost`, for example `http://192.168.1.50:8085/video`.
+3. Set the width to `1920` and the height to `1080`, or to your canvas size.
+4. Tick **Control audio via OBS** so the video's audio shows up in the OBS audio mixer.
+5. Click **OK**.
+
+If the web password is enabled, the source first shows the login prompt:
+
+1. Select the browser source and click **Interact** below the preview.
+2. Type your password into the prompt and confirm. OBS keeps it in a cookie for one year, so you only do this once.
+
+To show only the video, hide the navigation bar and the player controls:
+
+1. Open **Interact** again and click once on the player.
+2. Press `k`. This hides the navigation bar and the controls and makes the player fill the source. Press `k` again to bring them back.
+3. Close the Interact window.
+
+OBS remembers this, so the player stays clean after the source reloads or OBS restarts. Press `c` in Interact mode to show or hide only the player controls.
+
+If you run Always On TV only on your own machine, you can skip the login step by turning the password off under Settings > Web Password.
+
+**Troubleshooting**
+
+- *The source is black or shows the login prompt again:* the login cookie was cleared. Log in again through **Interact**.
+- *The navigation bar is back:* the OBS browser cache was cleared, which also resets the `k` setting. Press `k` in **Interact** again.
+- *The video is frozen or the page looks outdated:* open the source's properties and click **Refresh cache of current page**.
+- *No audio in the mixer:* make sure **Control audio via OBS** is ticked and the source is not muted in the mixer.
+
 ### Use your own Cookies (Optional)
 
 YouTube sometimes answers requests from servers with "Sign in to confirm you're not a bot", which stops videos from being added or played. Providing cookies from a logged-in YouTube account avoids this. They are used for video and playlist lookups, DASH streaming and downloads.
