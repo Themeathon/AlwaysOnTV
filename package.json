@@ -1,6 +1,6 @@
 {
   "name": "alwaysontv-root",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Installer script for Always On TV",
   "scripts": {
     "install-all": "npm run install:client && npm run install:server",
