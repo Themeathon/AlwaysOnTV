@@ -149,3 +149,5 @@ queue.json
 history.json
 cache_downloads/
 cookies*.txt
+# yt-dlp binary managed by AOTV
+/bin/

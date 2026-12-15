@@ -75,30 +75,6 @@
 								label="YouTube Playback"
 								class="mb-2"
 							/>
-							<v-alert
-								v-if="youtubePlaybackMode === 'stream' && !settingsData.youtube_cookies"
-								color="error"
-								variant="outlined"
-								:icon="false"
-								class="mb-4"
-							>
-								<div class="text-subtitle-1 font-weight-medium mb-1">
-									cookies.txt is highly recommended
-								</div>
-								<p class="text-body-2 text-medium-emphasis">
-									Without YouTube cookies the server can run into YouTube's bot detection
-									("Sign in to confirm you're not a bot") and videos won't play.
-									To avoid this, add a <code>cookies.txt</code> as described in the README.
-								</p>
-								<v-btn
-									variant="outlined"
-									size="small"
-									class="mt-3 text-high-emphasis"
-									@click="cookiesHelpDialog = true"
-								>
-									How to get the cookies
-								</v-btn>
-							</v-alert>
 							<v-select
 								v-model="prefetchQueueAmount"
 								:items="prefetchOptions"
@@ -106,6 +82,75 @@
 								:hint="youtubePlaybackMode === 'download' ? 'How many upcoming videos to pre-download in advance' : 'How many upcoming videos to prepare streams for in advance'"
 								label="Queue Caching Look-Ahead Amount"
 							/>
+
+							<v-divider class="my-4" />
+							<div class="text-subtitle-1 mb-2">
+								YouTube cookies
+							</div>
+							<v-alert
+								v-if="cookieAlert"
+								:color="cookieAlert.color"
+								:icon="cookieAlert.icon"
+								variant="tonal"
+								density="compact"
+							>
+								{{ cookieAlert.text }}
+								<div class="d-flex flex-wrap ga-2 mt-2">
+									<v-btn
+										variant="outlined"
+										size="small"
+										prepend-icon="mdi-cookie-edit"
+										@click="openCookiesDialog"
+									>
+										{{ cookieStatus.state === 'missing' ? 'Add cookies' : 'Manage cookies' }}
+									</v-btn>
+									<v-btn
+										v-if="cookieStatus.file_exists"
+										:loading="isDeletingCookies"
+										variant="text"
+										size="small"
+										color="error"
+										prepend-icon="mdi-delete"
+										@click="deleteCookies"
+									>
+										Delete cookies.txt
+									</v-btn>
+								</div>
+							</v-alert>
+
+							<v-divider class="my-4" />
+							<div class="text-subtitle-1 mb-1">
+								yt-dlp
+							</div>
+							<div class="text-body-2 mb-2">
+								<template v-if="ytdlp?.version">
+									Version {{ ytdlp.version }}, {{ ytdlp.source === 'system' ? 'installed by your system' : 'installed by AOTV' }}
+								</template>
+								<span
+									v-else-if="ytdlp"
+									class="text-error"
+								>
+									yt-dlp was not found.{{ ytdlp.supported ? '' : ' Install it with your package manager.' }}
+								</span>
+							</div>
+							<div class="text-caption text-medium-emphasis mb-2">
+								<template v-if="ytdlp?.source === 'system'">
+									Keep it current with your package manager, since YouTube changes often break older versions.
+								</template>
+								<template v-else>
+									Installed by AlwaysOnTV into <code>Server/bin</code>. Update it here when YouTube playback stops working.
+								</template>
+							</div>
+							<v-btn
+								v-if="ytdlp?.source !== 'system' && ytdlp?.supported"
+								:loading="isUpdatingYtDlp"
+								variant="outlined"
+								size="small"
+								prepend-icon="mdi-download"
+								@click="updateYtDlp"
+							>
+								{{ ytdlp.source === 'missing' ? 'Install yt-dlp' : 'Update yt-dlp' }}
+							</v-btn>
 						</v-card-text>
 					</v-tabs-window-item>
 
@@ -370,10 +415,10 @@
 	</v-row>
 
 	<v-dialog
-		v-model="cookiesHelpDialog"
-		max-width="640"
+		v-model="cookiesDialog"
+		max-width="720"
 	>
-		<v-card title="How to get the cookies">
+		<v-card title="YouTube cookies">
 			<v-card-text>
 				<ol class="ml-4">
 					<li class="mb-2">
@@ -385,24 +430,83 @@
 					<li class="mb-2">
 						Open youtube.com and export the cookies with the extension.
 					</li>
-					<li class="mb-2">
-						Name the file <code>cookies.txt</code> and put it in the server folder: <code>Server/cookies.txt</code>.
-					</li>
 					<li>
-						Reload this page. The server picks up the file without a restart.
+						Choose the exported file below, or paste its contents. It replaces <code>Server/cookies.txt</code>.
 					</li>
 				</ol>
-				<p class="mt-4 text-medium-emphasis">
-					If the bot check comes back later, the cookies have expired. Export them again.
-				</p>
+
+				<v-expansion-panels
+					v-if="cookieStatus?.count"
+					class="mt-4"
+				>
+					<v-expansion-panel :title="`Current cookies (${cookieStatus.count}), values hidden`">
+						<v-expansion-panel-text>
+							<v-table density="compact">
+								<thead>
+									<tr>
+										<th>Name</th>
+										<th>Value</th>
+										<th>Expires</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr
+										v-for="cookie in cookieStatus.cookies"
+										:key="`${cookie.domain}/${cookie.name}`"
+									>
+										<td>{{ cookie.name }}</td>
+										<td class="text-medium-emphasis">
+											••••••••
+										</td>
+										<td :class="cookie.expired ? 'text-error' : ''">
+											{{ cookie.expires ? formatDate(cookie.expires) : 'Session' }}{{ cookie.expired ? ' (expired)' : '' }}
+										</td>
+									</tr>
+								</tbody>
+							</v-table>
+						</v-expansion-panel-text>
+					</v-expansion-panel>
+				</v-expansion-panels>
+
+				<v-file-input
+					accept=".txt"
+					label="Exported cookies.txt"
+					prepend-icon="mdi-file-upload"
+					variant="solo-filled"
+					density="compact"
+					hide-details
+					class="mt-4"
+					@update:model-value="readCookieFile"
+				/>
+				<v-textarea
+					v-model="cookieText"
+					:error-messages="cookieError"
+					label="Or paste the contents here"
+					placeholder="# Netscape HTTP Cookie File"
+					variant="solo-filled"
+					rows="5"
+					class="mt-2 cookie-input"
+					autocomplete="off"
+					spellcheck="false"
+				/>
 			</v-card-text>
 			<v-card-actions>
 				<v-spacer />
 				<v-btn
 					variant="text"
-					@click="cookiesHelpDialog = false"
+					@click="cookiesDialog = false"
 				>
-					Close
+					Cancel
+				</v-btn>
+				<v-btn
+					:disabled="!cookieText.trim()"
+					:loading="isSavingCookies"
+					color="green"
+					variant="outlined"
+					prepend-icon="mdi-content-save"
+					@click="saveCookies"
+				>
+					Save cookies
 				</v-btn>
 			</v-card-actions>
 		</v-card>
@@ -479,7 +583,115 @@ const useEntireRandomPlaylist = ref(false);
 const selectedVideoQuality = ref(null);
 const prefetchQueueAmount = ref(1);
 const youtubePlaybackMode = ref('stream');
-const cookiesHelpDialog = ref(false);
+const cookiesDialog = ref(false);
+const cookieStatus = ref(null);
+const cookieText = ref('');
+const cookieError = ref('');
+const isSavingCookies = ref(false);
+const isDeletingCookies = ref(false);
+const ytdlp = ref(null);
+const isUpdatingYtDlp = ref(false);
+
+const formatDate = seconds => new Date(seconds * 1000).toLocaleDateString();
+
+const cookieAlert = computed(() => {
+	const status = cookieStatus.value;
+	if (!status) return null;
+
+	if (status.state === 'missing') return {
+		color: 'error', icon: 'mdi-cookie-off',
+		text: 'No YouTube cookies. Without them YouTube\'s bot detection ("Sign in to confirm you\'re not a bot") can stop videos from playing, in both playback modes.',
+	};
+	if (status.rejected) return {
+		color: 'error', icon: 'mdi-cookie-alert',
+		text: 'YouTube rejected these cookies at its last bot check. Export fresh ones.',
+	};
+	if (status.state === 'expired') return {
+		color: 'warning', icon: 'mdi-cookie-alert',
+		text: `Your YouTube login cookies expired${status.expires_at ? ` on ${formatDate(status.expires_at)}` : ''}. Export fresh ones.`,
+	};
+	if (status.state === 'logged_out') return {
+		color: 'warning', icon: 'mdi-cookie-alert',
+		text: 'cookies.txt has YouTube cookies but no login cookies. Log into YouTube before you export them.',
+	};
+	return {
+		color: 'success', icon: 'mdi-cookie-check',
+		text: `${status.count} YouTube cookies${status.expires_at ? `, login valid until ${formatDate(status.expires_at)}` : ''}.`,
+	};
+});
+
+const fetchCookies = async () => {
+	try {
+		cookieStatus.value = await ky.get('youtube/cookies').json();
+	} catch (error) {
+		showSnackbar(`Error loading cookies: ${error.message}`);
+	}
+};
+
+const fetchYtDlp = async () => {
+	try {
+		ytdlp.value = await ky.get('youtube/yt-dlp').json();
+	} catch (error) {
+		showSnackbar(`Error loading yt-dlp info: ${error.message}`);
+	}
+};
+
+const openCookiesDialog = () => {
+	cookieText.value = '';
+	cookieError.value = '';
+	cookiesDialog.value = true;
+};
+
+const readCookieFile = async (file) => {
+	const selected = Array.isArray(file) ? file[0] : file;
+	if (selected) cookieText.value = await selected.text();
+};
+
+const saveCookies = async () => {
+	try {
+		isSavingCookies.value = true;
+		cookieError.value = '';
+		await ky.put('youtube/cookies', { json: { content: cookieText.value } }).json();
+		cookieText.value = '';
+		cookiesDialog.value = false;
+		await fetchCookies();
+		emitter.$emit('playback_health_changed');
+		showSnackbar('Cookies saved.');
+	} catch (error) {
+		cookieError.value = error.message;
+	} finally {
+		isSavingCookies.value = false;
+	}
+};
+
+const deleteCookies = async () => {
+	if (!window.confirm('Delete Server/cookies.txt? You need to export the cookies again to restore it.')) return;
+
+	try {
+		isDeletingCookies.value = true;
+		await ky.delete('youtube/cookies').json();
+		await fetchCookies();
+		emitter.$emit('playback_health_changed');
+		showSnackbar('cookies.txt deleted.');
+	} catch (error) {
+		showSnackbar(`Error deleting cookies: ${error.message}`);
+	} finally {
+		isDeletingCookies.value = false;
+	}
+};
+
+const updateYtDlp = async () => {
+	try {
+		isUpdatingYtDlp.value = true;
+		ytdlp.value = await ky.post('youtube/yt-dlp/update', { timeout: 6 * 60 * 1000 }).json();
+		emitter.$emit('playback_health_changed');
+		showSnackbar(`yt-dlp ${ytdlp.value.version} is ready.`);
+	} catch (error) {
+		showSnackbar(`yt-dlp update failed: ${error.message}`);
+	} finally {
+		isUpdatingYtDlp.value = false;
+	}
+};
 const twitchEnabled = ref(false);
 const streamingTitle = ref('');
 const clientID = ref('');
@@ -577,7 +789,11 @@ const getSettings = async () => {
 	}
 };
 
-onMounted(getSettings);
+onMounted(() => {
+	getSettings();
+	fetchCookies();
+	fetchYtDlp();
+});
 
 const showSnackbar = (text) => {
 	snackbarText.value = text;
@@ -691,6 +907,11 @@ const toggleCheckbox = (changedCheckbox) => {
 .v-btn.step-btn {
   font-size: 0.875rem;
   font-weight: 500;
+}
+
+.cookie-input :deep(textarea) {
+  font-family: monospace;
+  font-size: 0.8rem;
 }
 
 kbd {

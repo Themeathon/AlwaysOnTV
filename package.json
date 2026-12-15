@@ -8,9 +8,10 @@
     "install:server": "cd Server && npm install",
     "build:client": "cd Client && npm run build",
     "deploy:client": "npm run build:client && node scripts/deploy-client.js",
-    "setup": "npm run install-all && npm run deploy:client",
+    "setup": "npm run install-all && npm run deploy:client && npm run install:yt-dlp",
     "start": "cd Server && npm start",
-    "set-version": "node scripts/set-version.js"
+    "set-version": "node scripts/set-version.js",
+    "install:yt-dlp": "cd Server && node scripts/install-yt-dlp.js"
   },
   "author": "AlwaysOnTV",
   "license": "MIT"

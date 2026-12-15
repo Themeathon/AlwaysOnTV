@@ -20,7 +20,14 @@ function loadCookies () {
 
 	if (stat.mtimeMs === cached.mtime) return cached.cookies;
 
-	const cookies = fs.readFileSync(COOKIES_PATH, 'utf8')
+	const cookies = parseCookies(fs.readFileSync(COOKIES_PATH, 'utf8'));
+
+	cached = { mtime: stat.mtimeMs, cookies };
+	return cookies;
+}
+
+function parseCookies (text) {
+	return text
 		.split(/\r?\n/)
 		.map(line => line.startsWith('#HttpOnly_') ? line.slice('#HttpOnly_'.length) : line)
 		.filter(line => line && !line.startsWith('#'))
@@ -33,9 +40,6 @@ function loadCookies () {
 			name,
 			value,
 		}));
-
-	cached = { mtime: stat.mtimeMs, cookies };
-	return cookies;
 }
 
 export function hasCookies () {
@@ -57,4 +61,54 @@ export function getCookieHeader (url) {
 		.filter(cookie => !cookie.expires || cookie.expires > now)
 		.map(cookie => `${cookie.name}=${cookie.value}`)
 		.join('; ');
+}
+
+const isYouTube = cookie => cookie.domain === 'youtube.com' || cookie.domain.endsWith('.youtube.com');
+const isExpired = (cookie, now) => cookie.expires > 0 && cookie.expires <= now;
+
+// Login cookies yt-dlp needs; once these expire YouTube treats the requests as logged out
+const AUTH_COOKIES = new Set(['SID', '__Secure-1PSID', '__Secure-3PSID', 'LOGIN_INFO']);
+
+// Never returns cookie values: the web UI only gets names, domains and expiry
+export function getCookieStatus () {
+	const now = Date.now() / 1000;
+	const cookies = loadCookies().filter(isYouTube);
+	const auth = cookies.filter(cookie => AUTH_COOKIES.has(cookie.name));
+	const expiries = auth.filter(cookie => cookie.expires > 0).map(cookie => cookie.expires);
+
+	let state = 'valid';
+	if (cookies.length === 0) state = 'missing';
+	else if (auth.length === 0) state = 'logged_out';
+	else if (auth.some(cookie => isExpired(cookie, now))) state = 'expired';
+
+	return {
+		state,
+		file_exists: fs.existsSync(COOKIES_PATH),
+		count: cookies.length,
+		expires_at: expiries.length ? Math.min(...expiries) : null,
+		cookies: cookies.map(cookie => ({
+			domain: cookie.domain,
+			name: cookie.name,
+			expires: cookie.expires || null,
+			expired: isExpired(cookie, now),
+		})),
+	};
+}
+
+export function writeCookies (text) {
+	const cookies = parseCookies(text);
+
+	if (cookies.length === 0) throw new Error('No cookies found. Paste the whole cookies.txt in Netscape format.');
+	if (!cookies.some(isYouTube)) throw new Error('No youtube.com cookies found. Export the cookies while youtube.com is open.');
+
+	// yt-dlp refuses cookie files without this header line
+	const header = '# Netscape HTTP Cookie File';
+	const content = text.trimStart().startsWith(header) ? text : `${header}\n${text}`;
+
+	fs.writeFileSync(COOKIES_PATH, content, { mode: 0o600 });
+	fs.chmodSync(COOKIES_PATH, 0o600);
+}
+
+export function deleteCookies () {
+	fs.rmSync(COOKIES_PATH, { force: true });
 }
