@@ -3,6 +3,8 @@ import checkPassword from '../PasswordMiddleware.js';
 
 import GetUpdate from './GetUpdate.js';
 import DismissUpdate from './DismissUpdate.js';
+import GetSelfUpdate from './GetSelfUpdate.js';
+import StartSelfUpdate from './StartSelfUpdate.js';
 
 class UpdateRouter extends AbstractRouter {
 	constructor () {
@@ -16,6 +18,8 @@ class UpdateRouter extends AbstractRouter {
 
 		router.get('/', ...GetUpdate);
 		router.post('/dismiss', ...DismissUpdate);
+		router.get('/self', ...GetSelfUpdate);
+		router.post('/self', ...StartSelfUpdate);
 	}
 }
 
