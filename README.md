@@ -15,32 +15,46 @@ Always On TV is a powerful tool that allows you to manage YouTube videos and pla
 ## Installation
 
 ### Prerequisites
-- [Node.js](https://nodejs.org/) (Version 26.3 or higher recommended)
+- [Node.js](https://nodejs.org/) (Version 26.3 or higher **required**)
 - [NPM](https://www.npmjs.com/) (usually included with Node.js)
-- [yt-dlp](https://github.com/yt-dlp/yt-dlp) for YouTube playback (`npm run setup` downloads it if it is not installed)
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) for YouTube playback (`npm run setup` downloads a standalone copy automatically if it is not already installed)
 
-### Quick Start (Automated)
+### From a Release (Recommended)
 
-To make installation as easy as possible, we have provided an automated script that handles the installation of dependencies for both the Client and Server, builds the frontend, and copies the necessary files to the server.
+Release archives already include the pre-built web interface, so you do not need to build the frontend yourself.
 
-1. Download the [latest release](https://github.com/Themeathon/AlwaysOnTV/releases/latest) or clone the repository.
-2. Open a terminal or command prompt in the **project root directory** (where the `Client` and `Server` folders are located).
-3. Run the following command:
+1. Download and extract the [latest release](https://github.com/Themeathon/AlwaysOnTV/releases/latest) `.zip` archive.
+2. Open a terminal or command prompt in the **extracted release folder** (where `index.js` and `package.json` are located).
+3. Run:
    ```bash
    npm run setup
    ```
-*This command will install all dependencies, build the frontend, and copy the necessary files to the server.*
+   *This installs the dependencies and downloads `yt-dlp` into `bin/` if it is not already installed on your system.*
+
+### From Source
+
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/Themeathon/AlwaysOnTV.git
+   cd AlwaysOnTV
+   ```
+2. Open a terminal or command prompt in the **repository root directory** (where the `Client` and `Server` folders are located).
+3. Run:
+   ```bash
+   npm run setup
+   ```
+   *This installs dependencies for both the Client and Server, builds the frontend, copies it to `Server/public`, and downloads `yt-dlp` into `Server/bin` if it is not already installed on your system.*
    
 ## Usage
 
 To start Always On TV, follow these steps:
 
 1. Ensure you have completed the installation procedure above.
-2. In the terminal (in the project root directory), run:
-   ```
+2. In the terminal (in the extracted release folder, or the repository root if installed from source), run:
+   ```bash
    npm start
    ```
-   By default, Always On TV starts a web server on port **8085**. You can configure the port in the `Server/config.json` file.
+   By default, Always On TV starts a web server on port **8085**. You can configure the port in `config.json` (`Server/config.json` when installed from source).
 
 The first time you launch Always On TV, a default configuration will be created.
 
@@ -85,7 +99,7 @@ YouTube sometimes answers requests from servers with "Sign in to confirm you're 
 2. Log into your YouTube account in that browser and export your active cookies.
 3. In Always On TV, open Settings > Playback and click **Add cookies**. Choose the exported file or paste its contents, then click **Save cookies**.
 
-Alternatively, save the exported file as `Server/cookies.txt`. No restart is needed. When the cookies expire, a banner asks you to export fresh ones.
+Alternatively, save the exported file as `cookies.txt` (`Server/cookies.txt` when installed from source). No restart is needed. When the cookies expire, a banner asks you to export fresh ones.
 
 ### Twitch Integration
 

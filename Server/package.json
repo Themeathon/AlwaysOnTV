@@ -1,11 +1,13 @@
 {
 	"name": "alwaysontv-backend",
-	"version": "2.2.0",
+	"version": "2.2.1",
 	"type": "module",
 	"engines": {
 		"node": ">=26.3"
 	},
 	"scripts": {
+		"setup": "npm install && npm run install:yt-dlp",
+		"install:yt-dlp": "node scripts/install-yt-dlp.js",
 		"start": "node index.js",
 		"migrate": "knex migrate:latest"
 	},
@@ -15,13 +17,13 @@
 	"dependencies": {
 		"@koa/cors": "^5.0.0",
 		"@koa/etag": "^5.0.2",
-		"@koa/router": "^15.7.0",
+		"@koa/router": "^16.0.0",
 		"better-sqlite3": "^13.0.3",
 		"chokidar": "^6.0.1",
 		"got": "^16.0.0",
 		"joi": "^18.2.9",
 		"knex": "^3.3.0",
-		"koa": "^3.2.1",
+		"koa": "^3.3.1",
 		"koa-body": "^8.0.1",
 		"koa-conditional-get": "^3.0.0",
 		"koa-json": "^2.0.2",
@@ -38,7 +40,7 @@
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
 		"eslint": "^10.11.0",
-		"globals": "^17.15.0"
+		"globals": "^17.15.1"
 	},
 	"imports": {
 		"#db/*": "./src/db/*",

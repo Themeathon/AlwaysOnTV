@@ -112,7 +112,7 @@ export default class YtDlpBinary {
 		if (actual !== expected) throw new Error(`yt-dlp download failed the checksum check (expected ${expected}, got ${actual})`);
 
 		fs.mkdirSync(BIN_DIR, { recursive: true });
-		const tmpPath = `${MANAGED_PATH}.download`;
+		const tmpPath = path.join(BIN_DIR, process.platform === 'win32' ? 'yt-dlp.download.exe' : 'yt-dlp.download');
 		fs.writeFileSync(tmpPath, binary, { mode: 0o755 });
 
 		try {

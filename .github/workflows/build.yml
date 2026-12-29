@@ -5,7 +5,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
 
     steps:
       - uses: actions/checkout@v7
@@ -20,9 +20,10 @@ jobs:
           npm ci
           npm run build
 
-      - name: Copy build output to Server directory
+      - name: Copy build output and README to Server directory
         run: |
           cp -r Client/dist Server/public
+          cp README.md Server/README.md
 
       - name: Clean .git from Server directory
         run: |

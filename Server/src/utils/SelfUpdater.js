@@ -13,8 +13,8 @@ import YtDlpBinary from '#utils/ytdl/YtDlpBinary.js';
 const execFilePromise = util.promisify(execFile);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT_DIR = path.resolve(__dirname, '..', '..', '..');
-const SERVER_DIR = path.join(ROOT_DIR, 'Server');
+const SERVER_DIR = path.resolve(__dirname, '..', '..');
+const ROOT_DIR = path.resolve(SERVER_DIR, '..');
 const CLIENT_DIR = path.join(ROOT_DIR, 'Client');
 
 const NPM = process.platform === 'win32' ? 'npm.cmd' : 'npm';
@@ -44,7 +44,7 @@ export default class SelfUpdater {
 	}
 
 	static async run () {
-		const hasClient = fs.existsSync(path.join(CLIENT_DIR, 'package.json'));
+		const hasClient = fs.existsSync(path.join(CLIENT_DIR, 'package.json')) && fs.existsSync(path.join(ROOT_DIR, 'scripts', 'deploy-client.js'));
 		const dirs = [SERVER_DIR, ...(hasClient ? [CLIENT_DIR] : [])];
 		const lockfiles = new Map(dirs.map(dir => {
 			const lockfile = path.join(dir, 'package-lock.json');
