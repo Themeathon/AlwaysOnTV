@@ -1,0 +1,139 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-26.04
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26.x'
+          cache: 'npm'
+          cache-dependency-path: |
+            Server/package-lock.json
+            Client/package-lock.json
+
+      - name: Install Server dependencies
+        working-directory: Server
+        run: npm ci
+
+      - name: Install Client dependencies
+        working-directory: Client
+        run: npm ci
+
+      - name: Run linters
+        run: npm run lint
+
+  server-tests:
+    name: Server Tests
+    runs-on: ubuntu-26.04
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26.x'
+          cache: 'npm'
+          cache-dependency-path: Server/package-lock.json
+
+      - name: Install dependencies and run Server tests
+        working-directory: Server
+        run: |
+          npm ci
+          npm test
+
+  client-build:
+    name: Client Build
+    runs-on: ubuntu-26.04
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26.x'
+          cache: 'npm'
+          cache-dependency-path: Client/package-lock.json
+
+      - name: Install dependencies and build Client
+        working-directory: Client
+        run: |
+          npm ci
+          npm run build
+
+  client-tests:
+    name: Client Tests
+    runs-on: ubuntu-26.04
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26.x'
+          cache: 'npm'
+          cache-dependency-path: Client/package-lock.json
+
+      - name: Install dependencies and run Client tests
+        working-directory: Client
+        run: |
+          npm ci
+          npm test
+
+  packaging-smoke:
+    name: Packaging Smoke Test
+    runs-on: ubuntu-26.04
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26.x'
+          cache: 'npm'
+          cache-dependency-path: |
+            Client/package-lock.json
+            Server/package-lock.json
+
+      - name: Run root script tests
+        run: npm run test:scripts
+
+      - name: Install dependencies and build Client
+        working-directory: Client
+        run: |
+          npm ci
+          npm run build
+
+      - name: Deploy Client and copy README to Server directory
+        run: |
+          node scripts/deploy-client.js
+          cp README.md Server/README.md
+
+      - name: Package release archive and manifest
+        run: |
+          VERSION=$(node -p "require('./Server/package.json').version")
+          mkdir -p dist-release
+          (cd Server && zip -rq "../dist-release/AlwaysOnTV-v${VERSION}.zip" . -x "node_modules/*" "data/*" "backups/*" ".update-*" "test/*" "eslint.config.js")
+          node scripts/build-release-manifest.js "dist-release/AlwaysOnTV-v${VERSION}.zip"
+
+      - name: Run release package smoke test
+        run: |
+          VERSION=$(node -p "require('./Server/package.json').version")
+          node scripts/test-release-package.js "dist-release/AlwaysOnTV-v${VERSION}.zip"

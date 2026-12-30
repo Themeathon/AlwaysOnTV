@@ -22,7 +22,11 @@
     "lint:client": "cd Client && npm run lint",
     "lint:client:fix": "cd Client && npm run lint:fix",
     "lint:scripts": "node Server/scripts/lint-root-scripts.js",
-    "lint:scripts:fix": "node Server/scripts/lint-root-scripts.js --fix"
+    "lint:scripts:fix": "node Server/scripts/lint-root-scripts.js --fix",
+    "test": "npm run test:server && npm run test:client && npm run test:scripts",
+    "test:server": "cd Server && npm test",
+    "test:client": "cd Client && npm test",
+    "test:scripts": "node --test 'scripts/test/**/*.test.js'"
   },
   "author": "AlwaysOnTV",
   "license": "MIT"
