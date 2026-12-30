@@ -1,5 +1,19 @@
 <template>
 	<v-alert
+		v-if="releaseUpdate.status.value?.last_rollback && !rollbackDismissed"
+		color="warning"
+		variant="tonal"
+		icon="mdi-backup-restore"
+		density="compact"
+		class="ma-2"
+		closable
+		@click:close="rollbackDismissed = true"
+	>
+		Auto-update to <strong>{{ releaseUpdate.status.value.last_rollback.to_version }}</strong> failed and was safely rolled back to
+		<strong>v{{ releaseUpdate.status.value.last_rollback.from_version }}</strong>. Your data was restored.
+	</v-alert>
+
+	<v-alert
 		v-if="update?.update_available"
 		color="primary"
 		variant="tonal"
@@ -11,19 +25,48 @@
 			<span class="flex-grow-1">
 				A new AOTV update is available: <strong>{{ update.latest_version }}</strong>
 				(installed: v{{ update.current_version }})
+				<span
+					v-if="releaseUpdate.isUpdating.value && releaseUpdate.status.value?.step"
+					class="ml-2 text-caption"
+				>
+					— {{ releaseUpdate.status.value.step }}...
+				</span>
 			</span>
+
+			<v-tooltip
+				:disabled="update.can_auto_update"
+				:text="update.auto_update_blocked_reason || 'Auto-update unavailable'"
+				location="bottom"
+			>
+				<template #activator="{ props }">
+					<span v-bind="props">
+						<v-btn
+							:disabled="!update.can_auto_update"
+							:loading="releaseUpdate.isUpdating.value"
+							color="primary"
+							variant="flat"
+							size="small"
+							prepend-icon="mdi-cloud-download"
+							@click="confirmAutoDialog = true"
+						>
+							Auto Update
+						</v-btn>
+					</span>
+				</template>
+			</v-tooltip>
+
 			<v-btn
-				:href="update.url"
-				target="_blank"
-				rel="noopener"
 				variant="outlined"
 				size="small"
 				prepend-icon="mdi-github"
+				@click="manualDialog = true"
 			>
-				View on GitHub
+				Manual Update
 			</v-btn>
+
 			<v-btn
 				:loading="isDismissing"
+				:disabled="releaseUpdate.isUpdating.value"
 				variant="text"
 				size="small"
 				@click="dismiss"
@@ -31,19 +74,118 @@
 				Don't remind me of this update
 			</v-btn>
 		</div>
+
+		<div
+			v-if="releaseUpdate.error.value"
+			class="text-caption text-error mt-1"
+		>
+			Auto-update failed (nothing was changed): {{ releaseUpdate.error.value }}
+		</div>
 	</v-alert>
+
+	<v-dialog
+		v-model="confirmAutoDialog"
+		max-width="480"
+	>
+		<v-card>
+			<v-card-title>Auto Update to {{ update?.latest_version }}</v-card-title>
+			<v-card-text>
+				<p class="mb-2">
+					AlwaysOnTV will automatically back up your <code>data/</code> folder, download and verify
+					<strong>{{ update?.latest_version }}</strong>, migrate your database and settings if needed, and restart.
+				</p>
+				<p class="text-caption text-medium-emphasis">
+					Playback will pause briefly during the restart. If the new version fails to start, AlwaysOnTV automatically rolls back to v{{ update?.current_version }}.
+				</p>
+			</v-card-text>
+			<v-card-actions>
+				<v-spacer />
+				<v-btn
+					variant="text"
+					@click="confirmAutoDialog = false"
+				>
+					Cancel
+				</v-btn>
+				<v-btn
+					color="primary"
+					variant="flat"
+					prepend-icon="mdi-cloud-download"
+					@click="confirmAutoUpdate"
+				>
+					Start Auto Update
+				</v-btn>
+			</v-card-actions>
+		</v-card>
+	</v-dialog>
+
+	<v-dialog
+		v-model="manualDialog"
+		max-width="520"
+	>
+		<v-card>
+			<v-card-title>Manual Update to {{ update?.latest_version }}</v-card-title>
+			<v-card-text>
+				<template v-if="update?.install_type === 'source'">
+					<p class="mb-2">
+						This instance is running from a source checkout. To update while keeping all your data:
+					</p>
+					<pre class="pa-2 rounded bg-surface-variant text-caption">git pull &amp;&amp; npm run setup</pre>
+				</template>
+				<template v-else>
+					<p class="mb-2">
+						To update manually without losing your videos, playlists, thumbnails, cookies, or settings:
+					</p>
+					<ol class="pl-5 text-body-2">
+						<li class="mb-1">
+							Download and extract <strong>{{ update?.latest_version }}</strong> from GitHub.
+						</li>
+						<li class="mb-1">
+							Copy your existing <code>data/</code> folder into the new release folder.
+						</li>
+						<li>
+							Run <code>npm run setup</code> and start AlwaysOnTV with <code>npm start</code>. Any schema changes migrate automatically on startup.
+						</li>
+					</ol>
+				</template>
+			</v-card-text>
+			<v-card-actions>
+				<v-spacer />
+				<v-btn
+					variant="text"
+					@click="manualDialog = false"
+				>
+					Close
+				</v-btn>
+				<v-btn
+					:href="update?.url"
+					target="_blank"
+					rel="noopener"
+					color="primary"
+					variant="flat"
+					prepend-icon="mdi-github"
+				>
+					Open GitHub Release
+				</v-btn>
+			</v-card-actions>
+		</v-card>
+	</v-dialog>
 </template>
 
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue';
 import ky from '@/ky';
 import emitter from '@/event-bus';
+import { useReleaseUpdate } from '@/releaseUpdate';
 
 // Only asks the local server, which itself checks GitHub once a day
 const REFRESH_INTERVAL = 60 * 60 * 1000;
 
 const update = ref(null);
 const isDismissing = ref(false);
+const confirmAutoDialog = ref(false);
+const manualDialog = ref(false);
+const rollbackDismissed = ref(false);
+const releaseUpdate = useReleaseUpdate();
 let timer = null;
 
 const fetchUpdate = async () => {
@@ -52,6 +194,11 @@ const fetchUpdate = async () => {
 	} catch {
 		update.value = null;
 	}
+};
+
+const confirmAutoUpdate = () => {
+	confirmAutoDialog.value = false;
+	releaseUpdate.startReleaseUpdate();
 };
 
 const dismiss = async () => {
@@ -66,6 +213,7 @@ const dismiss = async () => {
 
 onMounted(() => {
 	fetchUpdate();
+	releaseUpdate.fetchReleaseUpdateStatus();
 	timer = setInterval(fetchUpdate, REFRESH_INTERVAL);
 	emitter.$on('update_settings_changed', fetchUpdate);
 });
