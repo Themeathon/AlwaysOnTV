@@ -1,0 +1,281 @@
+// Uses the built web interface in a real browser against the real server. Run `npm run build` first.
+import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import process from 'node:process';
+import { after, before, describe, it } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+
+import { findBrowser, launchBrowser } from './browser.js';
+
+const CLIENT_DIR = fileURLToPath(new URL('..', import.meta.url));
+const SERVER_DIR = path.resolve(CLIENT_DIR, '..', 'Server');
+// Characters that break when a cookie or header is not encoded
+const PASSWORD = 'pass; word=1 %41"+&';
+
+const browserPath = findBrowser();
+// GitHub's runners come with Chrome, so a missing one there must not pass as a skipped test
+if (!browserPath && process.env.RUNNER_ENVIRONMENT === 'github-hosted') throw new Error('No Chromium or Chrome found. Set CHROME_PATH.');
+
+describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, set CHROME_PATH' }, () => {
+	const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aotv-e2e-'));
+	const library = path.join(tmpDir, 'library');
+	let server;
+	let browser;
+	let page;
+	let url;
+
+	const api = async (method, route, body) => {
+		const res = await fetch(`${url}/api/${route}`, {
+			method,
+			headers: { 'authorization': PASSWORD, 'content-type': 'application/json' },
+			body: body && JSON.stringify(body),
+		});
+		return (await res.json()).data;
+	};
+
+	before(async () => {
+		assert.ok(fs.existsSync(path.join(CLIENT_DIR, 'dist', 'index.html')), 'Client/dist is missing, run "npm run build" first');
+
+		// A separate copy of the server, so the test never touches this checkout's data or web files
+		const serverCopy = path.join(tmpDir, 'Server');
+		for (const entry of ['index.js', 'package.json', 'src']) fs.cpSync(path.join(SERVER_DIR, entry), path.join(serverCopy, entry), { recursive: true });
+		fs.cpSync(path.join(CLIENT_DIR, 'dist'), path.join(serverCopy, 'public'), { recursive: true });
+		fs.symlinkSync(path.join(SERVER_DIR, 'node_modules'), path.join(serverCopy, 'node_modules'), 'junction');
+
+		fs.mkdirSync(library);
+		for (let i = 1; i <= 14; i++) fs.copyFileSync(path.join(CLIENT_DIR, 'e2e', 'clip.webm'), path.join(library, `Clip ${String(i).padStart(2, '0')}.webm`));
+
+		const probe = net.createServer().listen(0, '127.0.0.1');
+		await new Promise(resolve => { probe.once('listening', resolve); });
+		const { port } = probe.address();
+		await new Promise(resolve => { probe.close(resolve); });
+		url = `http://127.0.0.1:${port}`;
+
+		fs.mkdirSync(path.join(serverCopy, 'data'));
+		fs.writeFileSync(path.join(serverCopy, 'data', 'config.json'), JSON.stringify({
+			password: PASSWORD,
+			server: { port },
+			update_check: { enabled: false },
+			local_media: { base_paths: [library] },
+			twitch: { client_id: 'id', client_secret: 'secret' },
+		}));
+
+		// Stand-ins for ffmpeg and ffprobe, so the test also runs where they are not installed
+		const binDir = path.join(tmpDir, 'bin');
+		fs.mkdirSync(binDir);
+		fs.writeFileSync(path.join(binDir, 'ffprobe'), '#!/bin/sh\nsleep 0.05\necho 20\n', { mode: 0o755 });
+		fs.writeFileSync(path.join(binDir, 'ffmpeg'), '#!/bin/sh\nfor last; do :; done\n[ "$last" = -version ] || printf png > "$last"\n', { mode: 0o755 });
+
+		const env = { ...process.env, PATH: `${binDir}${path.delimiter}${process.env.PATH}`, AOTV_LOG_SILENT: '1' };
+		delete env.NODE_ENV;
+		delete env.NODE_TEST_CONTEXT;
+		server = spawn(process.execPath, ['index.js'], { cwd: serverCopy, env, stdio: 'ignore' });
+		for (let i = 0; ; i++) {
+			if (await fetch(url).then(res => res.ok, () => false)) break;
+			if (i > 200) throw new Error('The server did not start');
+			await sleep(50);
+		}
+
+		browser = await launchBrowser(browserPath, path.join(tmpDir, 'profile'));
+		page = await browser.newPage();
+	});
+
+	after(async () => {
+		await browser?.close();
+		if (server && server.exitCode === null) {
+			const exited = new Promise(resolve => { server.once('exit', resolve); });
+			server.kill();
+			await exited;
+		}
+		fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+	});
+
+	it('asks for the password, rejects a wrong one, and remembers the right one', async () => {
+		await page.goto(`${url}/`);
+		await page.see('Please authenticate with this app.');
+		await page.fill('Password', 'wrong');
+		await page.click('Authorize');
+		await page.see('Incorrect password');
+		await page.fill('Password', PASSWORD);
+		await page.click('Authorize');
+		await page.see('Queue');
+
+		await page.reload();
+		await page.see('Queue');
+		assert.equal(await page.eval(() => decodeURIComponent(document.cookie.match(/password=([^;]*)/)[1])), PASSWORD);
+	});
+
+	it('scans local videos and lists, pages, filters and switches the view', async () => {
+		await page.goto(`${url}/videos`);
+		await page.click('Add all Local Videos');
+		await page.see('Clip 01');
+		await page.waitFor('all 14 videos', () => fetch('/api/videos', { headers: { authorization: decodeURIComponent(document.cookie.split('password=')[1]) } }).then(res => res.json()).then(({ data }) => data.length === 14));
+		await page.reload();
+		await page.see('Clip 01');
+
+		const shown = () => page.eval(() => new Set([...document.querySelectorAll('body *')].filter(el => !el.childElementCount && window.e2e.visible(el)).map(window.e2e.text).filter(text => /^Clip \d+$/.test(text))).size);
+		const firstPage = await shown();
+		assert.ok(firstPage > 0 && firstPage < 14, `the first page shows ${firstPage} videos`);
+		await page.clickOn('.v-pagination__next button');
+		await page.waitFor('the second page', () => document.querySelector('.v-pagination__item--is-active')?.textContent.trim() === '2');
+
+		await page.fill('Search', 'clip 07');
+		await page.see('Clip 07');
+		await page.gone('Clip 08');
+		await page.clickOn('button.v-btn:has(.mdi-view-list)');
+		await page.see('Clip 07');
+	});
+
+	it('renames a video and uploads a thumbnail', async () => {
+		const picture = path.join(tmpDir, 'picture.png');
+		fs.writeFileSync(picture, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
+
+		await page.clickOn('.mdi-file-edit');
+		await page.see('Edit Video');
+		await page.fill('New Title', 'Clip 07 — edited ü');
+		await page.upload('Upload Custom Thumbnail', picture);
+		await page.click('Save');
+		await page.see('Successfully edited video.');
+		await page.see('Clip 07 — edited ü');
+
+		const video = (await api('GET', 'videos')).find(({ title }) => title === 'Clip 07 — edited ü');
+		const saved = Buffer.from(await (await fetch(`${url}${video.thumbnail_url}`)).arrayBuffer());
+		assert.deepEqual(saved, fs.readFileSync(picture));
+	});
+
+	it('looks up a YouTube link once per pause in typing', async () => {
+		await page.mock('/api/youtube/get-video', { id: 'dQw4w9WgXcQ', title: 'Looked up', thumbnail_url: '', length: 212, age_restricted: false });
+		await page.click('Add YouTube video');
+		for (const text of ['dQw4', 'dQw4w9', 'dQw4w9WgXcQ']) await page.fill('YouTube URL / Video ID', text);
+		await page.waitFor('the looked-up title', () => window.e2e.field('Video Title')?.value === 'Looked up');
+		assert.equal(page.requests.filter(request => request === 'POST /api/youtube/get-video').length, 1);
+		await page.click('Close');
+	});
+
+	it('creates, finds, fills, renames and queues a playlist', async () => {
+		await page.goto(`${url}/playlists`);
+		for (const name of ['Morning', 'Evening']) {
+			await page.click('Create playlist');
+			await page.fill('Playlist name', name);
+			await page.click('Add');
+			await page.see(name);
+			await page.waitFor('the dialog to close', () => window.e2e.scope() === document);
+		}
+		await page.fill('Search playlists', 'even');
+		await page.gone('Morning');
+		await page.see('Evening');
+
+		const { id } = (await api('GET', 'playlists')).find(({ title }) => title === 'Evening');
+		// Opened directly, so the server has to answer the deep link with the web interface
+		await page.goto(`${url}/playlists/${id}`);
+		await page.see('Evening');
+		await page.click('Add video to Playlist');
+		await page.see('Clip 02');
+		await page.fill('Video Name', 'Clip 02');
+		await page.gone('Clip 03');
+		await page.waitFor('the video in the list', () => { const el = [...window.e2e.scope().querySelectorAll('.v-list-item')].find(item => item.textContent.includes('Clip 02')); el?.click(); return Boolean(el); });
+		await page.waitFor('the selected video', () => window.e2e.field('Video')?.value === 'Clip 02');
+		await page.click('Add');
+		await page.waitFor('the dialog to close', () => window.e2e.scope() === document);
+		await page.see('Clip 02');
+
+		await page.clickOn('.mdi-pencil');
+		await page.fill('New Name', 'Late night');
+		await page.waitFor('the rename button', () => { const el = window.e2e.button('Rename') ?? window.e2e.button('Save'); el?.click(); return Boolean(el); });
+		await page.see('Late night');
+
+		await page.click('Queue Playlist');
+		await page.waitFor('the confirm button', () => { const el = [...window.e2e.scope().querySelectorAll('.v-card-actions button')].at(-1); if (window.e2e.scope() === document) return false; el?.click(); return Boolean(el); });
+		await page.waitFor('the queued video', () => fetch('/api/queue', { headers: { authorization: decodeURIComponent(document.cookie.split('password=')[1]) } }).then(res => res.json()).then(({ data }) => data.current_video.title === 'Clip 02'));
+	});
+
+	it('shows the random playlist', async () => {
+		await page.goto(`${url}/playlists/random`);
+		await page.see('Clip 01');
+	});
+
+	it('searches Twitch once per pause in typing and adds nothing by itself', async () => {
+		await page.goto(`${url}/games`);
+		await page.see('Retro');
+		await page.fill('Search games', 'zzz');
+		await page.gone('Retro');
+		await page.fill('Search games', 'retro');
+		await page.see('Retro');
+
+		await page.mock('/api/twitch/search-games', [{ id: '26936', name: 'Music', box_art_url: '' }]);
+		await page.click('Add game');
+		for (const text of ['m', 'mus', 'music']) await page.fill('Search by Name or ID', text);
+		await page.waitFor('the search result', () => window.e2e.scope().textContent.includes('Music'));
+		assert.equal(page.requests.filter(request => request === 'POST /api/twitch/search-games').length, 1);
+		await page.click('Close');
+	});
+
+	it('plays the queue in the player and obeys the dashboard', async () => {
+		await api('PUT', 'queue/video', { videoId: (await api('GET', 'videos')).find(({ title }) => title === 'Clip 05').id });
+		await page.goto(`${url}/`);
+		await page.see('Clip 02');
+		await page.see('Clip 05');
+		const playerButton = icon => page.waitFor(`an enabled ${icon} button`, name => { const el = document.querySelector(`.${name}`)?.closest('button'); if (!el || el.disabled || el.classList.contains('v-btn--loading')) return false; el.click(); return true; }, icon);
+
+		const player = await browser.newPage();
+		await player.goto(`${url}/video`);
+		const playing = () => player.waitFor('the video to play', () => { const video = document.querySelector('video'); return video && !video.paused && video.currentTime > 0.3; });
+		await playing();
+		await player.see('Want to show this player on your stream?');
+		await player.click('No thanks');
+
+		await playerButton('mdi-pause');
+		await player.waitFor('the player to pause', () => document.querySelector('video').paused);
+		await playerButton('mdi-play');
+		await playing();
+
+		const source = await player.eval(() => document.querySelector('video').src);
+		await playerButton('mdi-skip-next');
+		await player.waitFor('the next video', old => document.querySelector('video').src !== old, source);
+		await playing();
+		assert.equal((await api('GET', 'history')).items[0].title, 'Clip 05');
+
+		// "k" hides the player's navigation bar through the event bus
+		const barHeight = () => document.querySelector('.v-app-bar').getBoundingClientRect().height;
+		assert.ok(await player.eval(barHeight) > 0);
+		await player.eval(() => { window.dispatchEvent(new KeyboardEvent('keypress', { key: 'k' })); });
+		await player.waitFor('the navigation bar to hide', () => document.querySelector('.v-app-bar').getBoundingClientRect().height === 0);
+		assert.deepEqual(player.errors, []);
+	});
+
+	it('saves settings only when something changed, and keeps the session after a password change', async () => {
+		await page.goto(`${url}/settings`);
+		await page.see('Settings');
+		const canSave = () => page.eval(() => Boolean(window.e2e.button('Save')));
+		await page.waitFor('the settings', () => window.e2e.visible(document.querySelector('.v-tab')));
+		await sleep(300);
+		assert.equal(await canSave(), false);
+
+		await page.waitFor('the local media tab', () => { const el = [...document.querySelectorAll('.v-tab')].find(tab => /local/i.test(tab.textContent)); el?.click(); return Boolean(el); });
+		assert.equal(await page.value('Path 1'), library);
+		await page.fill('Path 1', '/somewhere/else');
+		await page.waitFor('Save to be enabled', () => window.e2e.button('Save'));
+		await page.fill('Path 1', library);
+		await page.waitFor('Save to be disabled', () => !window.e2e.button('Save'));
+
+		await page.waitFor('the security tab', () => { const el = [...document.querySelectorAll('.v-tab')].find(tab => /security|password/i.test(tab.textContent)); el?.click(); return Boolean(el); });
+		await page.fill('New Password', 'changed; too');
+		await page.click('Save');
+		await page.see('Successfully updated settings.');
+
+		await page.reload();
+		await page.see('Settings');
+		await page.gone('Please authenticate');
+		assert.equal(await page.eval(() => decodeURIComponent(document.cookie.match(/password=([^;]*)/)[1])), 'changed; too');
+	});
+
+	it('ran without errors in the page', () => {
+		assert.deepEqual(page.errors, []);
+	});
+});

@@ -50,10 +50,6 @@ function mp4Box64(type, payload) {
 
 describe('YTDL helpers', () => {
 	after(() => {
-		YTDL.info_cache.close();
-		YTDL.stream_cache.close();
-		YTDL.manifest_cache.close();
-		YTDL.manifest_formats.close();
 		fs.rmSync(tmpDir, { recursive: true, force: true });
 	});
 

@@ -43,7 +43,7 @@ class GetProxiedStreamType extends AbstractEndpoint {
 
 		const cached = SegmentCache.get(videoId, formatId, range);
 		if (cached) {
-			// Written directly: koa-json would turn a Buffer body into JSON
+			// Written directly, so no time goes into an ETag nobody asks for
 			ctx.status = 206;
 			ctx.set(cached.headers);
 			ctx.respond = false;

@@ -1030,7 +1030,6 @@
 </template>
 
 <script setup>
-import _ from 'lodash';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useDisplay } from 'vuetify';
 
@@ -1040,6 +1039,7 @@ import SelectPlaylistDialog from '@/composables/SelectPlaylistDialog.vue';
 import { formatClock } from '@/duration';
 import ky, { isLoading } from '@/ky';
 import { socket } from '@/socket';
+import { chunkItems, debounce } from '@/utils';
 
 const videos = ref([]);
 const videoSearch = ref('');
@@ -1198,7 +1198,7 @@ const chunkedVideos = computed(() => {
 		default: chunk = 12; break;
 	}
 
-	return _.chunk(sortedVideos.value, chunk);
+	return chunkItems(sortedVideos.value, chunk);
 });
 
 const disableAddVideo = computed(() => {
@@ -1345,7 +1345,7 @@ const searchForYouTubeVideos = async () => {
 	}
 };
 
-const searchForYouTubeVideosDebounced = _.debounce(searchForYouTubeVideos, 500);
+const searchForYouTubeVideosDebounced = debounce(searchForYouTubeVideos, 500);
 
 const addNewVideo = async () => {
 	if (disableAddVideo.value) return;

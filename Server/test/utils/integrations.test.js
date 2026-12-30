@@ -10,7 +10,7 @@ process.env.AOTV_DATA_DIR = path.join(tmpDir, 'data');
 process.env.AOTV_CACHE_DIR = path.join(tmpDir, 'cache');
 
 const { consumeState, createState } = await import('../../src/api/auth/OAuthState.js');
-const { default: Config, TwitchConfig, YouTubeConfig } = await import('../../src/utils/Config.js');
+const { TwitchConfig, YouTubeConfig } = await import('../../src/utils/Config.js');
 const { default: Twitch } = await import('../../src/utils/Twitch.js');
 const {
 	compareVersions,
@@ -21,8 +21,7 @@ const {
 const { default: YouTube } = await import('../../src/utils/YouTube.js');
 
 describe('Integrations and UpdateChecker', () => {
-	after(async () => {
-		await Config.closeWatcher();
+	after(() => {
 		fs.rmSync(tmpDir, { recursive: true, force: true });
 	});
 

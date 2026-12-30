@@ -192,11 +192,11 @@
 </template>
 
 <script setup>
-import _ from 'lodash';
 import { computed, ref, watch } from 'vue';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
 import ky, { getErrorMessage, isLoading } from '@/ky';
+import { debounce } from '@/utils';
 
 const emit = defineEmits(['selectGame']);
 
@@ -271,7 +271,7 @@ watch(searchInput, newValue => {
 	searchForGameOnTwitch();
 });
 
-const searchForGameOnTwitch = _.debounce(async () => {
+const searchForGameOnTwitch = debounce(async () => {
 	searchErrorMessages.value = '';
 
 	const searchTerm = searchInput.value.toLocaleLowerCase();

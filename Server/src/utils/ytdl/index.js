@@ -1,9 +1,9 @@
 import { URL } from 'node:url';
 
-import NodeCache from 'node-cache';
 import { Innertube, UniversalCache } from 'youtubei.js';
 
 import pino from '#utils/Pino.js';
+import TtlCache from '#utils/TtlCache.js';
 import { getCookieHeader } from '#utils/ytdl/Cookies.js';
 import { buildManifest, probeRanges } from '#utils/ytdl/DashManifest.js';
 import SegmentCache from '#utils/ytdl/SegmentCache.js';
@@ -13,16 +13,18 @@ const ERROR_MESSAGES = {
 	YOUTUBE_BOT_CHECK: 'YouTube asked to confirm this server is not a bot. Add YouTube cookies as Server/cookies.txt (see README).',
 };
 
+const CACHE_TTL = 3 * 60 * 60 * 1000;
+
 let ytClient;
 let ytClientCookie;
 
 export default class YTDL {
 	static {
-		this.info_cache = new NodeCache({ stdTTL: 60 * 60 * 3 }); // 3 hours
-		this.stream_cache = new NodeCache({ stdTTL: 60 * 60 * 3 }); // 3 hours
-		this.manifest_cache = new NodeCache({ stdTTL: 60 * 60 * 3 }); // 3 hours
+		this.info_cache = new TtlCache(CACHE_TTL);
+		this.stream_cache = new TtlCache(CACHE_TTL);
+		this.manifest_cache = new TtlCache(CACHE_TTL);
 		// The formats each manifest uses, so their first segments can be cached ahead
-		this.manifest_formats = new NodeCache({ stdTTL: 60 * 60 * 3 });
+		this.manifest_formats = new TtlCache(CACHE_TTL);
 		this.pending_streams = new Map();
 
 		this.parser = new YTDlpParser();

@@ -1,6 +1,7 @@
 import ky from 'ky';
 import { ref } from 'vue';
-import { useCookies } from 'vue3-cookies';
+
+import { getPassword } from '@/password';
 
 export const isLoading = ref(false);
 
@@ -20,11 +21,8 @@ export async function getErrorMessage(error) {
 }
 
 function addAuthorization({ request }) {
-	const { cookies } = useCookies();
-
-	if (!cookies.isKey('password')) return;
-
-	request.headers.set('Authorization', cookies.get('password'));
+	const password = getPassword();
+	if (password) request.headers.set('Authorization', password);
 }
 
 export function getMPDForVideo(video) {

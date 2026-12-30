@@ -421,13 +421,13 @@
 </template>
 
 <script setup>
-import _ from 'lodash';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useDisplay } from 'vuetify';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
 import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
 import ky, { getErrorMessage, isLoading } from '@/ky';
+import { chunkItems, debounce } from '@/utils';
 
 const createGameDialog = ref(false);
 const snackbar = ref(false);
@@ -560,7 +560,7 @@ watch(deletingGame, newValue => { deleteDialog.value = !!newValue; });
 const { name } = useDisplay();
 
 const sortedGames = computed(() => {
-	return _.filter(games.value, game => {
+	return games.value.filter(game => {
 		if (!gameSearch.value) return true;
 		return game.title.toLowerCase().includes(gameSearch.value.toLowerCase());
 	});
@@ -577,7 +577,7 @@ const chunkedGames = computed(() => {
 		case 'xxl': chunk = 12; break;
 		default: chunk = 12; break;
 	}
-	return _.chunk(sortedGames.value, chunk);
+	return chunkItems(sortedGames.value, chunk);
 });
 
 watch(chunkedGames, newValue => {
@@ -649,7 +649,7 @@ const deleteGame = async game => {
 const searchInput = ref('');
 watch(searchInput, newValue => { if (newValue) searchForGameOnTwitch(); });
 
-const searchForGameOnTwitch = _.debounce(async () => {
+const searchForGameOnTwitch = debounce(async () => {
 	searchErrorMessages.value = '';
 	const searchTerm = searchInput.value.toLocaleLowerCase();
 	try {

@@ -44,7 +44,7 @@ class AddVideo extends AbstractEndpoint {
 				id: data.videoDetails.videoId,
 				title: data.videoDetails.title,
 				gameId,
-				thumbnail_url: data.videoDetails.thumbnails?.reverse()[0]?.url,
+				thumbnail_url: data.videoDetails.thumbnails?.at(-1)?.url,
 				length: data.videoDetails.lengthSeconds,
 				source_type: data.videoDetails.sourceType || 'youtube',
 				file_path: '',

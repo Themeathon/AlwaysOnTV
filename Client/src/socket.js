@@ -1,6 +1,7 @@
 import { io } from 'socket.io-client';
 import { reactive } from 'vue';
-import { useCookies } from 'vue3-cookies';
+
+import { getPassword } from '@/password';
 
 export const state = reactive({
 	connected: false,
@@ -12,11 +13,12 @@ export const state = reactive({
 const URL = process.env.NODE_ENV === 'production' ? undefined : import.meta.env.VITE_API_URL;
 
 export const socket = io(URL, {
-	auth: cb => cb({ password: useCookies().cookies.get('password') }),
+	auth: cb => cb({ password: getPassword() }),
 });
 
 export function ensureSocketConnected() {
-	if (!socket.connected) socket.connect();
+	// Connecting again while already connecting makes the server drop the socket
+	if (!socket.active) socket.connect();
 }
 
 export async function asyncEmit(eventName, data) {

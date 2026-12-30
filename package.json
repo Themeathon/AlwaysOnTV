@@ -26,6 +26,7 @@
     "test": "npm run test:server && npm run test:client && npm run test:scripts",
     "test:server": "cd Server && npm test",
     "test:client": "cd Client && npm test",
+    "test:e2e": "npm run build:client && cd Client && npm run test:e2e",
     "test:scripts": "node --test 'scripts/test/**/*.test.js'"
   },
   "author": "AlwaysOnTV",

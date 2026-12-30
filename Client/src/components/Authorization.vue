@@ -49,14 +49,12 @@
 
 <script setup>
 import { onMounted, ref, watch } from 'vue';
-import { useCookies } from 'vue3-cookies';
 
 import { auth, isLoading } from '@/ky';
+import { getPassword, savePassword } from '@/password';
 import { ensureSocketConnected } from '@/socket';
 
 const emit = defineEmits(['authenticate']);
-
-const { cookies } = useCookies();
 
 const passwordField = ref(null);
 const checking = ref(true);
@@ -69,7 +67,7 @@ watch(password, () => {
 });
 
 const updatePasswordAndAuth = () => {
-	cookies.set('password', password.value, '1y');
+	savePassword(password.value);
 
 	tryAuth();
 };
@@ -79,7 +77,8 @@ const tryAuth = async () => {
 		const { authenticated } = await auth.post('').json();
 
 		if (authenticated) {
-			if (cookies.isKey('password')) {cookies.set('password', cookies.get('password'), '1y');}
+			// Starts the cookie's lifetime over
+			if (getPassword()) savePassword(getPassword());
 
 			ensureSocketConnected();
 			emit('authenticate');
@@ -100,7 +99,7 @@ const tryAuth = async () => {
 };
 
 onMounted(async () => {
-	password.value = cookies.get('password') || '';
+	password.value = getPassword();
 
 	try {
 		const { authenticated } = await auth.post('').json();

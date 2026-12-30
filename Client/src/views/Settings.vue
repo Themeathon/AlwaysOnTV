@@ -719,14 +719,13 @@
 </template>
 
 <script setup>
-import _ from 'lodash';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { useCookies } from 'vue3-cookies';
 import { useDisplay } from 'vuetify';
 
 import emitter from '@/event-bus';
 import ky, { API_URL, isLoading } from '@/ky';
+import { savePassword } from '@/password';
 import { useSelfUpdate } from '@/selfUpdate';
 
 const selfUpdate = useSelfUpdate();
@@ -762,8 +761,6 @@ const passwordEnabled = ref(true);
 const newPassword = ref('');
 const updateCheckEnabled = ref(true);
 const showNewPassword = ref(false);
-
-const { cookies } = useCookies();
 
 const passwordRequired = computed(() =>
 	passwordEnabled.value && !settingsData.value?.password_enabled && !newPassword.value,
@@ -963,7 +960,7 @@ const canSave = computed(() => {
       passwordEnabled.value !== (settingsData.value?.password_enabled ?? true) ||
       updateCheckEnabled.value !== (settingsData.value?.update_check_enabled ?? true) ||
       newPassword.value !== '' ||
-      !_.isEqual(currentPaths.sort(), originalPaths.sort());
+      JSON.stringify(currentPaths.sort()) !== JSON.stringify(originalPaths.sort());
 });
 
 const channelNameAndLogin = computed(() => {
@@ -1088,7 +1085,7 @@ const saveSettings = async () => {
 			},
 		}).json();
 
-		if (newPassword.value) {cookies.set('password', newPassword.value, '1y');}
+		if (newPassword.value) savePassword(newPassword.value);
 
 		await getSettings();
 		emitter.$emit('update_settings_changed');
