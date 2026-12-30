@@ -8,8 +8,7 @@
 	"scripts": {
 		"setup": "npm install && npm run install:yt-dlp",
 		"install:yt-dlp": "node scripts/install-yt-dlp.js",
-		"start": "node index.js",
-		"migrate": "knex migrate:latest"
+		"start": "node index.js"
 	},
 	"keywords": [],
 	"author": "AlwaysOnTV",
@@ -18,7 +17,6 @@
 		"@koa/cors": "^5.0.0",
 		"@koa/etag": "^5.0.2",
 		"@koa/router": "^16.0.0",
-		"better-sqlite3": "^13.0.3",
 		"chokidar": "^6.0.1",
 		"got": "^16.0.0",
 		"joi": "^18.2.9",
@@ -45,13 +43,5 @@
 	"imports": {
 		"#db/*": "./src/db/*",
 		"#utils/*": "./src/utils/*"
-	},
-	"pnpm": {
-		"ignoredBuiltDependencies": [
-			"better-sqlite3"
-		]
-	},
-	"allowScripts": {
-		"better-sqlite3": true
 	}
 }

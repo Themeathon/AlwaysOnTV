@@ -21,7 +21,7 @@ const STAGING_DIR = path.join(PATHS.serverDir, '.update-staging');
 const PENDING_FILE = path.join(PATHS.serverDir, '.pending-update.json');
 const ROLLBACK_FILE = path.join(PATHS.serverDir, '.update-rollback.json');
 
-const SMOKE_TEST = 'const Database = (await import("better-sqlite3")).default; new Database(":memory:").prepare("select 1").get();';
+const SMOKE_TEST = 'const { DatabaseSync } = await import("node:sqlite"); await import("knex"); const db = new DatabaseSync(":memory:"); try { db.prepare("select 1").get(); } finally { db.close(); }';
 
 function npm (args, cwd) {
 	return execFilePromise(NPM, args, { cwd, timeout: NPM_TIMEOUT, maxBuffer: 1024 * 1024 * 20, shell: process.platform === 'win32' });

@@ -3,12 +3,15 @@ import Knex from 'knex';
 import pino from '#utils/Pino.js';
 import { PATHS } from '#utils/Paths.js';
 import { runDatabaseMigrations } from './migrations.js';
+import NodeSqliteClient from './NodeSqliteClient.js';
+
+const NON_TABLE_FILES = new Set(['index.js', 'AbstractDatabase.js', 'migrations.js', 'NodeSqliteClient.js']);
 
 let knex;
 
 export async function initializeDatabase () {
 	knex = Knex({
-		client: 'better-sqlite3',
+		client: NodeSqliteClient,
 		connection: {
 			filename: PATHS.db,
 		},
@@ -20,7 +23,7 @@ export async function initializeDatabase () {
 
 	for (const file of files) {
 		if (!file.endsWith('.js')) continue;
-		if (file === 'index.js' || file === 'AbstractDatabase.js' || file === 'migrations.js') continue;
+		if (NON_TABLE_FILES.has(file)) continue;
 
 		const { default: Database } = await import(`./${file}`);
 		await Database.init(knex);
