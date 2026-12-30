@@ -33,7 +33,7 @@ jobs:
         run: |
           VERSION=$(node -p "require('./Server/package.json').version")
           mkdir -p dist-release
-          (cd Server && zip -rq "../dist-release/AlwaysOnTV-v${VERSION}.zip" . -x "node_modules/*" "data/*" "backups/*" ".update-*")
+          (cd Server && zip -rq "../dist-release/AlwaysOnTV-v${VERSION}.zip" . -x "node_modules/*" "data/*" "backups/*" ".update-*" "test/*" "eslint.config.js")
           node scripts/build-release-manifest.js "dist-release/AlwaysOnTV-v${VERSION}.zip"
 
       - name: Upload Artifact
