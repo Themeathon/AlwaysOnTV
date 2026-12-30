@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import Knex from 'knex';
 import pino from '#utils/Pino.js';
 import { PATHS } from '#utils/Paths.js';
+import { runDatabaseMigrations } from './migrations.js';
 
 let knex;
 
@@ -19,12 +20,13 @@ export async function initializeDatabase () {
 
 	for (const file of files) {
 		if (!file.endsWith('.js')) continue;
-		if (file === 'index.js') continue;
-		if (file === 'AbstractDatabase.js') continue;
+		if (file === 'index.js' || file === 'AbstractDatabase.js' || file === 'migrations.js') continue;
 
 		const { default: Database } = await import(`./${file}`);
 		await Database.init(knex);
 	}
+
+	await runDatabaseMigrations(knex);
 
 	pino.info('Initialized databases');
 }

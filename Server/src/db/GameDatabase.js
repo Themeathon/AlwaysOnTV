@@ -22,22 +22,6 @@ class GameDatabase extends AbstractDatabase {
 			await this.createGame('499973', 'Always On', 'https://static-cdn.jtvnw.net/ttv-boxart/499973-500x700.jpg');
 			await this.createGame('27284', 'Retro', 'https://static-cdn.jtvnw.net/ttv-boxart/27284-144x192.jpg');
 		}
-
-		// MIGRATION if index table misses
-		const hasIndex = await this.knex.schema.hasColumn(this.table_name, 'index');
-		if (!hasIndex) {
-			pino.info('Migrating games table: adding index column...');
-			await this.knex.schema.table(this.table_name, table => {
-				table.integer('index').notNullable().defaultTo(0);
-			});
-
-			const games = await this.getKnex().select('id').orderBy('title');
-			let i = 1;
-			for(const game of games) {
-				await this.update({ id: game.id }, { index: i++ });
-			}
-			pino.info('Migration complete.');
-		}
 	}
 
 	getDefaultGameID () {
