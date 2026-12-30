@@ -28,9 +28,16 @@ jobs:
       - name: Clean .git from Server directory
         run: |
           rm -rf Server/.git*
-        
+
+      - name: Package release archive and manifest
+        run: |
+          VERSION=$(node -p "require('./Server/package.json').version")
+          mkdir -p dist-release
+          (cd Server && zip -rq "../dist-release/AlwaysOnTV-v${VERSION}.zip" . -x "node_modules/*" "data/*" "backups/*" ".update-*")
+          node scripts/build-release-manifest.js "dist-release/AlwaysOnTV-v${VERSION}.zip"
+
       - name: Upload Artifact
         uses: actions/upload-artifact@v7
         with:
           name: build
-          path: Server
+          path: dist-release
