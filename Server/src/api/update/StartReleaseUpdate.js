@@ -1,18 +1,17 @@
-import AbstractEndpoint from '../AbstractEndpoint.js';
-
 import ReleaseUpdater from '#utils/ReleaseUpdater.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class StartReleaseUpdate extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.startReleaseUpdate);
 	}
 
-	async startReleaseUpdate (ctx, next) {
+	async startReleaseUpdate(ctx, next) {
 		try {
 			ReleaseUpdater.start();
 			return super.success(ctx, next, ReleaseUpdater.status);
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error, 409);
 		}
 	}

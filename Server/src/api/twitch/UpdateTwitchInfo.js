@@ -1,14 +1,15 @@
 import Joi from 'joi';
 
-import AbstractEndpoint from '../AbstractEndpoint.js';
 import Twitch from '#utils/Twitch.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class UpdateTwitchInfo extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.updateTwitchInfo);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			body: Joi.object({
 				title: Joi.string().required(),
@@ -17,7 +18,7 @@ class UpdateTwitchInfo extends AbstractEndpoint {
 		});
 	}
 
-	async updateTwitchInfo (ctx, next) {
+	async updateTwitchInfo(ctx, next) {
 		try {
 			const { title, game_id } = ctx.request.body;
 
@@ -26,11 +27,9 @@ class UpdateTwitchInfo extends AbstractEndpoint {
 			if (!result) {
 				return super.success(ctx, next);
 			}
-			else {
-				return super.error(ctx, result);
-			}
-		}
-		catch (error) {
+			return super.error(ctx, result);
+
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

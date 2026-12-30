@@ -1,19 +1,17 @@
-import { useCookies } from 'vue3-cookies';
-import { ref } from 'vue';
-
 import ky from 'ky';
+import { ref } from 'vue';
+import { useCookies } from 'vue3-cookies';
 
-export let isLoading = ref(false);
+export const isLoading = ref(false);
 
 export const API_URL = import.meta.env.VITE_API_URL || '/';
 
-export async function getErrorMessage (error) {
+export async function getErrorMessage(error) {
 	if (error?.response) {
 		try {
 			const text = await error.response.text();
 			if (text) return text;
-		}
-		catch {
+		} catch {
 			// Fall back to error.message
 		}
 	}
@@ -21,7 +19,7 @@ export async function getErrorMessage (error) {
 	return error?.message || 'An unexpected error occurred';
 }
 
-function addAuthorization ({ request }) {
+function addAuthorization({ request }) {
 	const { cookies } = useCookies();
 
 	if (!cookies.isKey('password')) return;
@@ -29,7 +27,7 @@ function addAuthorization ({ request }) {
 	request.headers.set('Authorization', cookies.get('password'));
 }
 
-export function getMPDForVideo (video) {
+export function getMPDForVideo(video) {
 	return `${API_URL}api/youtube/get-mpd?videoId=${video.id}&videoQuality=${video.video_quality}`;
 }
 
@@ -58,7 +56,7 @@ const api = ky.create({
 
 				return new Response(body, {
 					status: response.status,
-					headers: response.headers
+					headers: response.headers,
 				});
 			},
 		],
@@ -89,7 +87,7 @@ export const auth = ky.create({
 
 				return new Response(body, {
 					status: response.status,
-					headers: response.headers
+					headers: response.headers,
 				});
 			},
 		],
@@ -120,7 +118,7 @@ export const queue = ky.create({
 
 				return new Response(body, {
 					status: response.status,
-					headers: response.headers
+					headers: response.headers,
 				});
 			},
 		],

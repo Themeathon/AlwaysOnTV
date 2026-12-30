@@ -1,6 +1,7 @@
 import { URLSearchParams } from 'node:url';
 
 import got from 'got';
+
 import { YouTubeConfig } from '#utils/Config.js';
 import pino from '#utils/Pino.js';
 
@@ -17,12 +18,12 @@ class YouTube {
 	lastTitle = null;
 	lastError = null;
 
-	hasAppCredentials () {
+	hasAppCredentials() {
 		return Boolean(YouTubeConfig.clientID && YouTubeConfig.clientSecret);
 	}
 
 	// Credentials go in the form body, so they never show up in URLs, error messages or logs
-	async requestToken (params) {
+	async requestToken(params) {
 		try {
 			return await got.post(TOKEN_URL, {
 				form: {
@@ -31,15 +32,14 @@ class YouTube {
 					...params,
 				},
 			}).json();
-		}
-		catch (error) {
+		} catch (error) {
 			// No `cause`: got's error keeps the request options, client_secret included, and the logger would print them
 			// eslint-disable-next-line preserve-caught-error
 			throw new Error(`Google rejected the token request (${error.response?.statusCode ?? error.code}): ${error.response?.body || error.message}`);
 		}
 	}
 
-	async connectWithCode (code, redirect_uri) {
+	async connectWithCode(code, redirect_uri) {
 		const { access_token, refresh_token, expires_in } = await this.requestToken({
 			grant_type: 'authorization_code',
 			code,
@@ -57,13 +57,11 @@ class YouTube {
 		this.lastError = null;
 	}
 
-	async getAccessToken () {
+	async getAccessToken() {
 		// A minute of margin, so a token does not expire mid-request
-		if (YouTubeConfig.accessToken && YouTubeConfig.expiresAt > Date.now() + 60_000)
-			return YouTubeConfig.accessToken;
+		if (YouTubeConfig.accessToken && YouTubeConfig.expiresAt > Date.now() + 60_000) {return YouTubeConfig.accessToken;}
 
-		if (!YouTubeConfig.refreshToken)
-			throw new Error('YouTube is not connected. Click "Connect with YouTube" in Settings.');
+		if (!YouTubeConfig.refreshToken) {throw new Error('YouTube is not connected. Click "Connect with YouTube" in Settings.');}
 
 		pino.info('Renewing YouTube access token because it expired...');
 
@@ -79,7 +77,7 @@ class YouTube {
 		return access_token;
 	}
 
-	async api (method, resource, searchParams, json) {
+	async api(method, resource, searchParams, json) {
 		try {
 			return await got(`${API_URL}/${resource}`, {
 				method,
@@ -87,8 +85,7 @@ class YouTube {
 				headers: { Authorization: `Bearer ${await this.getAccessToken()}` },
 				json,
 			}).json();
-		}
-		catch (error) {
+		} catch (error) {
 			let reason;
 			try { reason = JSON.parse(error.response?.body)?.error; } catch { /* not JSON */ }
 			const message = reason?.errors?.[0]?.reason === 'quotaExceeded'
@@ -100,7 +97,7 @@ class YouTube {
 		}
 	}
 
-	buildTitle (videoTitle) {
+	buildTitle(videoTitle) {
 		return YouTubeConfig.titleReplacement
 			.replace('{{videoTitle}}', videoTitle)
 			.replace(/[<>]/g, '')
@@ -108,7 +105,7 @@ class YouTube {
 			.trim();
 	}
 
-	async updateTitle (videoTitle) {
+	async updateTitle(videoTitle) {
 		if (!YouTubeConfig.isEnabled || !YouTubeConfig.refreshToken) return;
 
 		const title = this.buildTitle(videoTitle);
@@ -143,8 +140,7 @@ class YouTube {
 			pino.info(`[YouTube] Updated stream title to "${title}"`);
 			this.lastTitle = title;
 			this.lastError = null;
-		}
-		catch (error) {
+		} catch (error) {
 			this.lastError = error.message;
 			throw error;
 		}

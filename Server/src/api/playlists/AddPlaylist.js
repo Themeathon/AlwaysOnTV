@@ -1,19 +1,19 @@
 import Joi from 'joi';
 
-import AbstractEndpoint from '../AbstractEndpoint.js';
 import GameDatabase from '#db/GameDatabase.js';
 import PlaylistDatabase from '#db/PlaylistDatabase.js';
-
 import YTDL from '#utils/ytdl/index.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class AddPlaylist extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.checkPlaylist);
 		this.add(this.checkGame);
 		this.add(this.addPlaylist);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			body: Joi.object({
 				title: Joi.string().allow(''),
@@ -24,7 +24,7 @@ class AddPlaylist extends AbstractEndpoint {
 		});
 	}
 
-	async checkPlaylist (ctx, next) {
+	async checkPlaylist(ctx, next) {
 		try {
 			const { title, youTubePlaylistID } = ctx.request.body;
 
@@ -32,8 +32,7 @@ class AddPlaylist extends AbstractEndpoint {
 				const canonicalId = YTDL.extractID(youTubePlaylistID, 'playlist');
 				ctx.youTubePlaylist = await YTDL.getPlaylist(canonicalId);
 				ctx.title = title?.trim() || ctx.youTubePlaylist.title;
-			}
-			else {
+			} else {
 				if (!title?.trim()) {
 					return super.error(ctx, 'Playlist title is required');
 				}
@@ -41,13 +40,12 @@ class AddPlaylist extends AbstractEndpoint {
 			}
 
 			return next();
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}
 
-	async checkGame (ctx, next) {
+	async checkGame(ctx, next) {
 		const { gameId } = ctx.request.body;
 
 		if (!gameId) return next();
@@ -60,7 +58,7 @@ class AddPlaylist extends AbstractEndpoint {
 		return next();
 	}
 
-	async addPlaylist (ctx, next) {
+	async addPlaylist(ctx, next) {
 		try {
 			const { title, youTubePlaylist } = ctx;
 			const { addNewToRandomPlaylist, gameId } = ctx.request.body;
@@ -71,8 +69,7 @@ class AddPlaylist extends AbstractEndpoint {
 			}
 
 			return super.success(ctx, next, result);
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

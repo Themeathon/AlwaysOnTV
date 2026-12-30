@@ -1,16 +1,16 @@
 import Joi from 'joi';
 
-import AbstractEndpoint from '../AbstractEndpoint.js';
-
 import { getCookieStatus, writeCookies } from '#utils/ytdl/Cookies.js';
 import PlaybackHealth from '#utils/ytdl/PlaybackHealth.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class UpdateCookies extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.updateCookies);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			body: Joi.object({
 				content: Joi.string().max(1024 * 1024).required(),
@@ -18,14 +18,13 @@ class UpdateCookies extends AbstractEndpoint {
 		});
 	}
 
-	async updateCookies (ctx, next) {
+	async updateCookies(ctx, next) {
 		try {
 			writeCookies(ctx.request.body.content);
 			PlaybackHealth.reset();
 
 			return super.success(ctx, next, getCookieStatus());
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

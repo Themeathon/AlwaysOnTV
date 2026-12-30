@@ -1,12 +1,13 @@
-import AbstractEndpoint from '../AbstractEndpoint.js';
 import RandomPlaylistDatabase from '#db/RandomPlaylistDatabase.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class GetRandomVideo extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.getRandomVideo);
 	}
 
-	async getRandomVideo (ctx, next) {
+	async getRandomVideo(ctx, next) {
 		try {
 			const randomVideo = await RandomPlaylistDatabase.getRandomVideo();
 			if (!randomVideo) {
@@ -16,8 +17,7 @@ class GetRandomVideo extends AbstractEndpoint {
 			return super.success(ctx, next, {
 				...randomVideo,
 			});
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

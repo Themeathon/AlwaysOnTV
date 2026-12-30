@@ -1,17 +1,18 @@
 import Joi from 'joi';
 
-import AbstractEndpoint from '../AbstractEndpoint.js';
 import GameDatabase from '#db/GameDatabase.js';
 import Twitch, { TWITCH_CREDENTIALS_MISSING } from '#utils/Twitch.js';
+
+import AbstractEndpoint from '../AbstractEndpoint.js';
 import { boxArt } from '../twitch/SearchGames.js';
 
 class AddGame extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.checkGame);
 		this.add(this.addGame);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			body: Joi.object({
 				twitchGameId: Joi.string().pattern(/^\d+$/).required(),
@@ -19,11 +20,10 @@ class AddGame extends AbstractEndpoint {
 		});
 	}
 
-	async checkGame (ctx, next) {
+	async checkGame(ctx, next) {
 		const { twitchGameId } = ctx.request.body;
 
-		if (!Twitch.hasAppCredentials())
-			return super.error(ctx, TWITCH_CREDENTIALS_MISSING, 412);
+		if (!Twitch.hasAppCredentials()) {return super.error(ctx, TWITCH_CREDENTIALS_MISSING, 412);}
 
 		const [twitchGame] = await Twitch.getGamesByTwitchID(twitchGameId);
 
@@ -41,13 +41,12 @@ class AddGame extends AbstractEndpoint {
 		return next();
 	}
 
-	async addGame (ctx, next) {
+	async addGame(ctx, next) {
 		try {
 			const { id, name, box_art_url } = ctx.game;
 
 			return super.success(ctx, next, await GameDatabase.createGame(id, name, boxArt(box_art_url)));
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

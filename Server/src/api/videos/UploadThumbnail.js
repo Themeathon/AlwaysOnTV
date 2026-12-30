@@ -2,17 +2,19 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import Joi from 'joi';
-import AbstractEndpoint from '../AbstractEndpoint.js';
+
 import VideoDatabase from '#db/VideoDatabase.js';
 import { PATHS } from '#utils/Paths.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class UploadThumbnail extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.checkVideo);
 		this.add(this.uploadThumbnail);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			params: Joi.object({
 				id: Joi.string().required(),
@@ -20,7 +22,7 @@ class UploadThumbnail extends AbstractEndpoint {
 		});
 	}
 
-	async checkVideo (ctx, next) {
+	async checkVideo(ctx, next) {
 		const videoId = ctx.params.id;
 		const video = await VideoDatabase.getByID(videoId);
 
@@ -31,7 +33,7 @@ class UploadThumbnail extends AbstractEndpoint {
 		return next();
 	}
 
-	async uploadThumbnail (ctx, next) {
+	async uploadThumbnail(ctx, next) {
 		try {
 			const file = ctx.request.files?.thumbnail;
 			if (!file) {
@@ -61,8 +63,7 @@ class UploadThumbnail extends AbstractEndpoint {
 			return super.success(ctx, next, {
 				thumbnail_url: publicPath,
 			});
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

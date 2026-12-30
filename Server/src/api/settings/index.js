@@ -1,15 +1,14 @@
 import AbstractRouter from '../AbstractRouter.js';
 import checkPassword from '../PasswordMiddleware.js';
-
 import GetSettings from './GetSettings.js';
 import UpdateSettings from './UpdateSettings.js';
 
 class SettingsRouter extends AbstractRouter {
-	constructor () {
+	constructor() {
 		super({ prefix: '/api/settings' });
 	}
 
-	setupRouter (router) {
+	setupRouter(router) {
 		super.setupRouter(router);
 
 		router.use(checkPassword);

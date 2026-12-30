@@ -1,14 +1,15 @@
-import AbstractDatabase from './AbstractDatabase.js';
 import PlaylistVideoDatabase from '#db/PlaylistVideoDatabase.js';
 import pino from '#utils/Pino.js';
 import ytdl from '#utils/ytdl/index.js';
 
+import AbstractDatabase from './AbstractDatabase.js';
+
 class VideoDatabase extends AbstractDatabase {
-	constructor () {
+	constructor() {
 		super('videos');
 	}
 
-	async createTable () {
+	async createTable() {
 		super.createTable();
 
 		if (await this.doesTableExist()) return;
@@ -35,7 +36,7 @@ class VideoDatabase extends AbstractDatabase {
 		});
 	}
 
-	async getAllVideos (orderBy = 'asc') {
+	async getAllVideos(orderBy = 'asc') {
 		return this.getKnex()
 			.select(
 				'videos.id',
@@ -52,7 +53,7 @@ class VideoDatabase extends AbstractDatabase {
 			.orderBy('videos.created_at', orderBy);
 	}
 
-	async getAllVideosWithSource (orderBy = 'asc') {
+	async getAllVideosWithSource(orderBy = 'asc') {
 		return this.getKnex()
 			.select(
 				'videos.id',
@@ -69,7 +70,7 @@ class VideoDatabase extends AbstractDatabase {
 			.orderBy('videos.created_at', orderBy);
 	}
 
-	async getVideo (id) {
+	async getVideo(id) {
 		if (!id) return false;
 
 		const result = await this.getKnex()
@@ -94,21 +95,21 @@ class VideoDatabase extends AbstractDatabase {
 				game: { id: gameId, title: gameTitle },
 			};
 			return videoWithGame;
-		} else {
-			return false;
 		}
+		return false;
+
 	}
 
-	async updateVideoLengthIfZero (id, length) {
+	async updateVideoLengthIfZero(id, length) {
 		if (!id || typeof length !== 'number' || length <= 0) return false;
 
 		try {
 			const updatedCount = await this.getKnex()
-				.where({ id: id })
-				.where(function () {
+				.where({ id })
+				.where(function() {
 					this.whereNull('length').orWhere('length', 0);
 				})
-				.update({ length: length });
+				.update({ length });
 
 			return updatedCount > 0;
 		} catch (error) {
@@ -117,7 +118,7 @@ class VideoDatabase extends AbstractDatabase {
 		}
 	}
 
-	async createVideo (data) {
+	async createVideo(data) {
 		const { id } = data;
 
 		if (!id || !data) return false;
@@ -131,7 +132,7 @@ class VideoDatabase extends AbstractDatabase {
 		return super.getByID(id);
 	}
 
-	async updateVideo (id, data) {
+	async updateVideo(id, data) {
 		if (!id || !data) return false;
 
 		const video = await super.getByID(id);
@@ -146,7 +147,7 @@ class VideoDatabase extends AbstractDatabase {
 		return super.getByID(id);
 	}
 
-	async deleteVideo (id, force = false) {
+	async deleteVideo(id, force = false) {
 		if (!id) return false;
 
 		const video = await super.getByID(id);
@@ -189,8 +190,7 @@ class VideoDatabase extends AbstractDatabase {
 				}
 
 				return true;
-			}
-			catch (error) {
+			} catch (error) {
 				pino.error('Error in VideoDatabase.deleteVideo');
 				pino.error(error);
 				throw error;
@@ -203,7 +203,7 @@ class VideoDatabase extends AbstractDatabase {
 	}
 
 	// v1.1.0 update patch, will be removed in a newer version. Maybe v1.2.0
-	async updateVideoLength (id) {
+	async updateVideoLength(id) {
 		if (!id) return 0;
 
 		const video = await super.getByID(id);
@@ -222,12 +222,12 @@ class VideoDatabase extends AbstractDatabase {
 		return length;
 	}
 
-	async countLocalVideos () {
+	async countLocalVideos() {
 		const { count } = await this.getKnex().where('source_type', 'local').count({ count: '*' }).first();
 		return Number(count);
 	}
 
-	async getRandomLocalVideo () {
+	async getRandomLocalVideo() {
 		return this.getKnex()
 			.select('id', 'title', 'thumbnail_url', 'length', 'source_type')
 			.where('source_type', 'local')
@@ -235,7 +235,7 @@ class VideoDatabase extends AbstractDatabase {
 			.first();
 	}
 
-	async getMaxLocalVideoId () {
+	async getMaxLocalVideoId() {
 		const sql_query = this.getKnex()
 			.select(this.knex.raw('MAX(CAST(SUBSTR(id, 7) AS INTEGER)) AS max_id_num'))
 			.from(this.table_name)

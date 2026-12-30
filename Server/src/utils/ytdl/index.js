@@ -2,13 +2,12 @@ import { URL } from 'node:url';
 
 import NodeCache from 'node-cache';
 import { Innertube, UniversalCache } from 'youtubei.js';
+
 import pino from '#utils/Pino.js';
-
 import { getCookieHeader } from '#utils/ytdl/Cookies.js';
-
 import { buildManifest, probeRanges } from '#utils/ytdl/DashManifest.js';
-import YTDlpParser from '#utils/ytdl/YTDlpParser.js';
 import SegmentCache from '#utils/ytdl/SegmentCache.js';
+import YTDlpParser from '#utils/ytdl/YTDlpParser.js';
 
 const ERROR_MESSAGES = {
 	YOUTUBE_BOT_CHECK: 'YouTube asked to confirm this server is not a bot. Add YouTube cookies as Server/cookies.txt (see README).',
@@ -19,9 +18,9 @@ let ytClientCookie;
 
 export default class YTDL {
 	static {
-		this.info_cache = new NodeCache({ stdTTL: 60 * 60 * 3 }); // 3 hours 
-		this.stream_cache = new NodeCache({ stdTTL: 60 * 60 * 3 }); // 3 hours 
-		this.manifest_cache = new NodeCache({ stdTTL: 60 * 60 * 3 }); // 3 hours 
+		this.info_cache = new NodeCache({ stdTTL: 60 * 60 * 3 }); // 3 hours
+		this.stream_cache = new NodeCache({ stdTTL: 60 * 60 * 3 }); // 3 hours
+		this.manifest_cache = new NodeCache({ stdTTL: 60 * 60 * 3 }); // 3 hours
 		// The formats each manifest uses, so their first segments can be cached ahead
 		this.manifest_formats = new NodeCache({ stdTTL: 60 * 60 * 3 });
 		this.pending_streams = new Map();
@@ -67,11 +66,10 @@ export default class YTDL {
 	static async getVideoInfo(youtubeID, force = false) {
 		const id = this.extractID(youtubeID);
 
-		if (this.info_cache.has(id) && !force)
-			return this.info_cache.get(id);
+		if (this.info_cache.has(id) && !force) {return this.info_cache.get(id);}
 
 		await this.initYT();
-		
+
 		// FIX: Swapped getInfo out for getBasicInfo to ignore the broken watch page layout scraper
 		const info = await ytClient.getBasicInfo(id);
 
@@ -85,8 +83,8 @@ export default class YTDL {
 				title: basicInfo.title,
 				thumbnails: [...thumbnails],
 				lengthSeconds: basicInfo.duration,
-				age_restricted: playStatus.status === 'LOGIN_REQUIRED' || basicInfo.is_unplayable || basicInfo.isUnplayable
-			}
+				age_restricted: playStatus.status === 'LOGIN_REQUIRED' || basicInfo.is_unplayable || basicInfo.isUnplayable,
+			},
 		};
 
 		if (!basicInfo.title) {
@@ -137,9 +135,9 @@ export default class YTDL {
 				title: info.title || 'Unknown Playlist',
 				videoCount: info.total_items || playlist.items?.length || 0,
 				thumbnail_url: info.thumbnails?.[0]?.url || info.thumbnail?.url || '',
-				videos: []
+				videos: [],
 			};
-    
+
 			if (withVideos && playlist.items) {
 				const allItems = playlist.items;
 
@@ -159,7 +157,7 @@ export default class YTDL {
 						title,
 						thumbnails,
 						thumbnail,
-						duration
+						duration,
 					}) => {
 						const videoId = content_id || id;
 						if (!videoId) return null;
@@ -172,12 +170,12 @@ export default class YTDL {
 							title: metadata?.title?.text || title?.toString() || 'Unknown Video',
 							thumbnail_url: Array.isArray(imageArray) ? imageArray[0]?.url : (imageArray?.url || ''),
 							length: badgeText ? this.durationStringToSeconds(badgeText) : (duration?.seconds || 0),
-							source_type: 'youtube'
+							source_type: 'youtube',
 						};
 					})
-					.filter(Boolean); 
+					.filter(Boolean);
 			}
-            
+
 			return mappedPlaylist;
 		} catch (error) {
 			pino.error('Failed to parse YouTube playlist');
@@ -189,11 +187,9 @@ export default class YTDL {
 	static async getCachedVideoAndAudioStreams(youtubeID, force = false) {
 		const id = this.extractID(youtubeID);
 
-		if (this.stream_cache.has(id) && !force)
-			return this.stream_cache.get(id);
+		if (this.stream_cache.has(id) && !force) {return this.stream_cache.get(id);}
 
-		if (!force && this.pending_streams.has(id))
-			return this.pending_streams.get(id);
+		if (!force && this.pending_streams.has(id)) {return this.pending_streams.get(id);}
 
 		const promise = this.parser.getVideoAndAudioStreams(id)
 			.then(({ error, audioFormats, videoFormats, duration, details }) => {
@@ -237,8 +233,7 @@ export default class YTDL {
 		const id = this.extractID(youtubeID);
 		const cacheKey = `${id}:${videoQuality}`;
 
-		if (this.manifest_cache.has(cacheKey))
-			return this.manifest_cache.get(cacheKey);
+		if (this.manifest_cache.has(cacheKey)) {return this.manifest_cache.get(cacheKey);}
 
 		const streams = await this.getCachedVideoAndAudioStreams(id);
 		const { video, audio } = this.getBestVideoAndAudio(streams, videoQuality);

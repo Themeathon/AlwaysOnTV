@@ -1,15 +1,17 @@
 import Joi from 'joi';
-import AbstractEndpoint from '../AbstractEndpoint.js';
+
 import Config from '#utils/Config.js';
 import pino from '#utils/Pino.js';
 import DownloadManager from '#utils/ytdl/DownloadManager.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class GetSourceFromYouTube extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.getSourceFromYouTube);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			query: Joi.object({
 				videoId: Joi.string().required(),
@@ -18,7 +20,7 @@ class GetSourceFromYouTube extends AbstractEndpoint {
 		});
 	}
 
-	async getSourceFromYouTube (ctx, next) {
+	async getSourceFromYouTube(ctx, next) {
 		const { videoId } = ctx.request.query;
 		const videoQuality = ctx.request.query.videoQuality || Config.maxVideoQuality;
 

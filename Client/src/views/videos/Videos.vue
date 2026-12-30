@@ -93,12 +93,12 @@
 						Deleting {{ isDeletingMultiple ? `${selectedVideoIds.length} videos` : deletingVideo.title }}
 					</v-card-title>
 					<v-card-text>
-            <span v-if="isDeletingMultiple">
-                Do you really want to delete these {{ selectedVideoIds.length }} videos?
-            </span>
+						<span v-if="isDeletingMultiple">
+							Do you really want to delete these {{ selectedVideoIds.length }} videos?
+						</span>
 						<span v-else>
-                Do you really want to delete "{{ deletingVideo.title }}"?
-            </span>
+							Do you really want to delete "{{ deletingVideo.title }}"?
+						</span>
 
 						<v-checkbox
 							v-model="forceDelete"
@@ -1030,17 +1030,16 @@
 </template>
 
 <script setup>
-import ky, { isLoading } from '@/ky';
 import _ from 'lodash';
-import { onMounted, ref, watch, computed } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useDisplay } from 'vuetify';
-import { socket } from '@/socket';
-
-import SelectGameDialog from '@/composables/SelectGameDialog.vue';
-import SelectPlaylistDialog from '@/composables/SelectPlaylistDialog.vue';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
+import SelectGameDialog from '@/composables/SelectGameDialog.vue';
+import SelectPlaylistDialog from '@/composables/SelectPlaylistDialog.vue';
 import { formatClock } from '@/duration';
+import ky, { isLoading } from '@/ky';
+import { socket } from '@/socket';
 
 const videos = ref([]);
 const videoSearch = ref('');
@@ -1052,19 +1051,19 @@ const sourceFilter = ref('all');
 
 const viewMode = ref(localStorage.getItem('videos_view_mode') || 'grid');
 
-watch(viewMode, (newValue) => {
+watch(viewMode, newValue => {
 	localStorage.setItem('videos_view_mode', newValue);
 });
 
 const sortBy = ref(localStorage.getItem('videos_sort_by') || 'created_at');
 
-watch(sortBy, (newValue) => {
+watch(sortBy, newValue => {
 	localStorage.setItem('videos_sort_by', newValue);
 });
 
 const sortDesc = ref(localStorage.getItem('videos_sort_desc') === 'true');
 
-watch(sortDesc, (newValue) => {
+watch(sortDesc, newValue => {
 	localStorage.setItem('videos_sort_desc', newValue);
 });
 
@@ -1113,7 +1112,7 @@ const selectedPlaylist = ref(null);
 const selectionMode = ref(false);
 const selectedVideoIds = ref([]);
 
-const formatVideoLength = (length) => {
+const formatVideoLength = length => {
 	return formatClock(length || 0);
 };
 
@@ -1122,7 +1121,7 @@ const toggleSelectionMode = () => {
 	selectedVideoIds.value = [];
 };
 
-const toggleVideoSelection = (videoId) => {
+const toggleVideoSelection = videoId => {
 	const index = selectedVideoIds.value.indexOf(videoId);
 	if (index > -1) {
 		selectedVideoIds.value.splice(index, 1);
@@ -1131,7 +1130,7 @@ const toggleVideoSelection = (videoId) => {
 	}
 };
 
-const isVideoSelected = (videoId) => selectedVideoIds.value.includes(videoId);
+const isVideoSelected = videoId => selectedVideoIds.value.includes(videoId);
 
 const getGameThumbnailURL = () => selectedGame.value?.thumbnail_url || placeholderImage;
 const getGameTitle = () => selectedGame.value?.title || 'N/A';
@@ -1145,7 +1144,7 @@ const sortedVideos = computed(() => {
 		return video.source_type === sourceFilter.value;
 	});
 
-	const searchFiltered = sourceFiltered.filter((video) => {
+	const searchFiltered = sourceFiltered.filter(video => {
 		if (!videoSearch.value) return true;
 		return video.title?.toLowerCase().includes(videoSearch.value.toLowerCase());
 	});
@@ -1188,7 +1187,7 @@ const toggleSelectAllVisible = () => {
 };
 
 const chunkedVideos = computed(() => {
-	let chunk = 6;
+	let chunk;
 	switch (name.value) {
 		case 'xs': chunk = 2; break;
 		case 'sm': chunk = 2; break;
@@ -1222,13 +1221,13 @@ watch([videoSearch, sourceFilter, sortBy, sortDesc], () => {
 	page.value = 1;
 });
 
-watch(chunkedVideos, (newValue) => {
+watch(chunkedVideos, newValue => {
 	if (page.value > newValue.length) {
 		page.value = Math.max(1, newValue.length);
 	}
 }, { immediate: false });
 
-watch(searchInput, (newValue) => {
+watch(searchInput, newValue => {
 	if (createVideoDialog.value && newValue !== '') {
 		searchForYouTubeVideosDebounced();
 	} else if (!newValue && createVideoDialog.value) {
@@ -1236,7 +1235,7 @@ watch(searchInput, (newValue) => {
 	}
 });
 
-watch(editVideoDialog, (newValue) => {
+watch(editVideoDialog, newValue => {
 	if (!newValue && defaultGame.value) {
 		selectedGame.value = defaultGame.value;
 	}
@@ -1268,20 +1267,20 @@ onMounted(async () => {
 	await fetchDefaultGame();
 	await fetchVideos();
 
-	socket.on('scan_start', (data) => {
+	socket.on('scan_start', data => {
 		scanCurrent.value = 0;
 		scanTotal.value = data.total;
 		scanFilename.value = 'Starting scan...';
 		scanDialog.value = true;
 	});
 
-	socket.on('scan_progress', (data) => {
+	socket.on('scan_progress', data => {
 		scanCurrent.value = data.current;
 		scanTotal.value = data.total;
 		scanFilename.value = data.filename;
 	});
 
-	socket.on('scan_complete', async (result) => {
+	socket.on('scan_complete', async result => {
 		scanDialog.value = false;
 		isScanning.value = false;
 
@@ -1295,7 +1294,7 @@ onMounted(async () => {
 	});
 });
 
-const showSnackbar = (text) => {
+const showSnackbar = text => {
 	snackbarText.value = text;
 	snackbar.value = true;
 };
@@ -1386,7 +1385,7 @@ const scanLocalVideos = async () => {
 	}
 };
 
-const openEditVideoDialog = async (video) => {
+const openEditVideoDialog = async video => {
 	const original = videos.value.find(v => v.id === video.id);
 
 	if (!original) return;
@@ -1401,7 +1400,7 @@ const openEditVideoDialog = async (video) => {
 	editVideoDialog.value = true;
 };
 
-const editVideo = async (videoId) => {
+const editVideo = async videoId => {
 	if (!canSaveEdit.value) return;
 	try {
 		isLoading.value = true;
@@ -1432,7 +1431,7 @@ const editVideo = async (videoId) => {
 
 	} catch (error) {
 		let msg = error.message;
-		try { msg = await error.response.text(); } catch (e) { }
+		try { msg = await error.response.text(); } catch { /* keep error.message */ }
 		showSnackbar(`Error editing video: ${msg}`);
 	} finally {
 		isLoading.value = false;
@@ -1445,7 +1444,7 @@ const openBulkDeleteDialog = () => {
 	deleteDialog.value = true;
 };
 
-const openDeleteDialog = (video) => {
+const openDeleteDialog = video => {
 	isDeletingMultiple.value = false;
 	deletingVideo.value = video;
 	forceDelete.value = false;
@@ -1466,7 +1465,7 @@ const confirmDelete = async () => {
 	}
 };
 
-const deleteSingleVideo = async (videoId) => {
+const deleteSingleVideo = async videoId => {
 	try {
 		isLoading.value = true;
 
@@ -1527,7 +1526,7 @@ const deleteSelectedVideos = async () => {
 	}
 };
 
-const deleteVideo = async (videoId) => {
+const deleteVideo = async videoId => {
 	try {
 		isLoading.value = true;
 
@@ -1551,7 +1550,7 @@ const deleteVideo = async (videoId) => {
 
 const openSelectGameDialog = () => selectGameDialog.value.open();
 
-const selectGame = (game) => selectedGame.value = game;
+const selectGame = game => selectedGame.value = game;
 
 const openAddToPlaylistDialog = (video = null) => {
 	if (selectionMode.value && selectedVideoIds.value.length > 0) {
@@ -1577,7 +1576,7 @@ const closeAddToPlaylistDialog = () => {
 
 const openSelectPlaylistDialog = () => selectPlaylistDialog.value.open();
 
-const selectPlaylist = (playlist) => selectedPlaylist.value = playlist;
+const selectPlaylist = playlist => selectedPlaylist.value = playlist;
 
 const addVideoToPlaylist = async () => {
 	if (!selectedPlaylist.value || selectedVideoIds.value.length === 0) return;
@@ -1585,7 +1584,7 @@ const addVideoToPlaylist = async () => {
 	try {
 		isLoading.value = true;
 
-		let videosToSend = videos.value.filter(v => selectedVideoIds.value.includes(v.id));
+		const videosToSend = videos.value.filter(v => selectedVideoIds.value.includes(v.id));
 
 		videosToSend.sort((a, b) => {
 			const field = sortBy.value;
@@ -1621,12 +1620,12 @@ const addVideoToPlaylist = async () => {
 		}
 
 	} catch (error) {
-		let errorMessage = 'An unknown error occurred.';
+		let errorMessage;
 		try {
 			const errorText = await error.response.text();
 			errorMessage = errorText;
-		} catch (error) {
-			errorMessage = error.message;
+		} catch (readError) {
+			errorMessage = readError.message;
 		}
 		showSnackbar(`Error adding video to playlist: ${errorMessage}`);
 	} finally {
@@ -1634,7 +1633,7 @@ const addVideoToPlaylist = async () => {
 	}
 };
 
-const queueVideo = async (videoId) => {
+const queueVideo = async videoId => {
 	try {
 		isLoading.value = true;
 

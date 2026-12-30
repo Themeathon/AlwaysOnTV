@@ -1,6 +1,7 @@
 import AbstractRouter from '../AbstractRouter.js';
 import checkPassword from '../PasswordMiddleware.js';
 import AddPlaylistToQueue from './AddPlaylistToQueue.js';
+import AddRandomPlaylistToQueue from './AddRandomPlaylistToQueue.js';
 import AddRandomVideosToQueue from './AddRandomVideosToQueue.js';
 import AddVideoToQueue from './AddVideoToQueue.js';
 import ClearQueue from './ClearQueue.js';
@@ -10,14 +11,13 @@ import GetFallbackVideo from './GetFallbackVideo.js';
 import GetNextVideo from './GetNextVideo.js';
 import GetQueue from './GetQueue.js';
 import UpdateQueue from './UpdateQueue.js';
-import AddRandomPlaylistToQueue from './AddRandomPlaylistToQueue.js';
 
 class QueueRouter extends AbstractRouter {
-	constructor () {
+	constructor() {
 		super({ prefix: '/api/queue' });
 	}
 
-	setupRouter (router) {
+	setupRouter(router) {
 		super.setupRouter(router);
 
 		router.use(checkPassword);

@@ -5,10 +5,11 @@
  */
 
 // Plugins
-import vuetify from './vuetify';
 import router from '@/router';
 
-export function registerPlugins (app) {
+import vuetify from './vuetify';
+
+export function registerPlugins(app) {
 	app
 		.use(vuetify)
 		.use(router);

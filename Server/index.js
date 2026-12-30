@@ -34,17 +34,16 @@ const PRESERVED_ENTRIES = new Set([
 
 let child;
 
-function movePath (from, to) {
+function movePath(from, to) {
 	try {
 		fs.renameSync(from, to);
-	}
-	catch {
+	} catch {
 		fs.cpSync(from, to, { recursive: true });
 		fs.rmSync(from, { recursive: true, force: true });
 	}
 }
 
-function backupData (toVersion) {
+function backupData(toVersion) {
 	if (!fs.existsSync(DATA_DIR)) return null;
 
 	fs.mkdirSync(BACKUPS_DIR, { recursive: true });
@@ -62,7 +61,7 @@ function backupData (toVersion) {
 	return backupPath;
 }
 
-function swapToStaged (pending) {
+function swapToStaged(pending) {
 	const backupPath = backupData(pending.to_version);
 
 	fs.rmSync(PREVIOUS_DIR, { recursive: true, force: true });
@@ -81,7 +80,7 @@ function swapToStaged (pending) {
 	return { ...pending, backup_path: backupPath };
 }
 
-function rollbackUpdate (activeUpdate, reason) {
+function rollbackUpdate(activeUpdate, reason) {
 	process.stderr.write(`Update to ${activeUpdate.to_version} failed (${reason}), rolling back...\n`);
 
 	if (fs.existsSync(PREVIOUS_DIR)) {
@@ -110,13 +109,13 @@ function rollbackUpdate (activeUpdate, reason) {
 	}, null, 2));
 }
 
-function cleanupUpdateArtifacts () {
+function cleanupUpdateArtifacts() {
 	fs.rmSync(STAGING_DIR, { recursive: true, force: true });
 	fs.rmSync(PREVIOUS_DIR, { recursive: true, force: true });
 	fs.rmSync(PENDING_FILE, { force: true });
 }
 
-function run (activeUpdate = null) {
+function run(activeUpdate = null) {
 	let ready = false;
 	let readyTimer = null;
 
@@ -156,8 +155,7 @@ function run (activeUpdate = null) {
 				process.stdout.write(`Applying AlwaysOnTV update ${pending.to_version}...\n`);
 				const applied = swapToStaged(pending);
 				return run(applied);
-			}
-			catch (error) {
+			} catch (error) {
 				process.stderr.write(`Failed to apply staged update: ${error.message}\n`);
 				cleanupUpdateArtifacts();
 				return run();

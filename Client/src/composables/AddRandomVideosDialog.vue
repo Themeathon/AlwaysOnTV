@@ -54,7 +54,9 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+
+const emit = defineEmits(['addRandomVideos']);
 
 const dialog = ref(false);
 
@@ -69,8 +71,6 @@ const open = async () => {
 
 	dialog.value = true;
 };
-
-const emit = defineEmits(['addRandomVideos']);
 
 const addRandomVideos = () => {
 	emit('addRandomVideos', amount.value);

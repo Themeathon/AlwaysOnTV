@@ -1,14 +1,14 @@
-import AbstractDatabase from './AbstractDatabase.js';
-
 import GameDatabase from '#db/GameDatabase.js';
 import pino from '#utils/Pino.js';
 
+import AbstractDatabase from './AbstractDatabase.js';
+
 class PlaylistDatabase extends AbstractDatabase {
-	constructor () {
+	constructor() {
 		super('playlists');
 	}
 
-	async createTable () {
+	async createTable() {
 		super.createTable();
 
 		if (await this.doesTableExist()) return;
@@ -24,7 +24,7 @@ class PlaylistDatabase extends AbstractDatabase {
 		});
 	}
 
-	async getAllPlaylists () {
+	async getAllPlaylists() {
 		const playlists = await this.getKnex()
 			.select('playlists.id', 'playlists.title')
 			.leftJoin('playlist_videos', 'playlists.id', 'playlist_videos.playlistId')
@@ -39,14 +39,14 @@ class PlaylistDatabase extends AbstractDatabase {
 		return playlists;
 	}
 
-	async getByTitle (title) {
+	async getByTitle(title) {
 		return await this.getKnex()
 			.select('*')
 			.whereRaw('LOWER(title) = LOWER(?)', title)
 			.first();
 	}
 
-	async getByYouTubePlaylistID (youtubePlaylistId) {
+	async getByYouTubePlaylistID(youtubePlaylistId) {
 		if (!youtubePlaylistId) return undefined;
 
 		return this.tryGet({ youtube_playlist_id: youtubePlaylistId });
@@ -64,7 +64,7 @@ class PlaylistDatabase extends AbstractDatabase {
 	 * The game ID for the newly created games - "Always On" by default
 	 * @returns
 	 */
-	async createPlaylist (
+	async createPlaylist(
 		title,
 		youTubePlaylist = false,
 		addNewToRandomPlaylist = true,
@@ -98,8 +98,7 @@ class PlaylistDatabase extends AbstractDatabase {
 
 						existingPlaylistVideoIds = new Set(existingRows.map(row => row.videoId));
 						index = existingRows.reduce((max, row) => Math.max(max, row.index), 0);
-					}
-					else {
+					} else {
 						const playlistTitle = title?.trim() || playlist.title;
 						const [insertedId] = await trx(this.table_name)
 							.insert({
@@ -139,9 +138,8 @@ class PlaylistDatabase extends AbstractDatabase {
 									.onConflict('videoId')
 									.ignore();
 							}
-						}
-						// v1.1.0 update patch, will be removed in a newer version. Maybe v1.2.0
-						else if (!dbVideo.length && videoLength) {
+						} else if (!dbVideo.length && videoLength) {
+							// v1.1.0 update patch, will be removed in a newer version. Maybe v1.2.0
 							await trx('videos')
 								.where({ id: video.id })
 								.update({ length: videoLength });
@@ -173,14 +171,12 @@ class PlaylistDatabase extends AbstractDatabase {
 					updated,
 					addedVideosCount,
 				};
-			}
-			catch (error) {
+			} catch (error) {
 				pino.error('Error in PlaylistDatabase.createPlaylist');
 				pino.error(error);
 				throw error;
 			}
-		}
-		else {
+		} else {
 			const playlistId = await this.insert({
 				title: title.trim(),
 			});
@@ -189,7 +185,7 @@ class PlaylistDatabase extends AbstractDatabase {
 		}
 	}
 
-	async updatePlaylist (id, title) {
+	async updatePlaylist(id, title) {
 		if (!id || !title) return false;
 
 		const playlist = await super.getByID(id);
@@ -206,7 +202,7 @@ class PlaylistDatabase extends AbstractDatabase {
 		return super.getByID(id);
 	}
 
-	async deletePlaylist (id, force = false) {
+	async deletePlaylist(id, force = false) {
 		if (!id) return false;
 
 		const playlist = await super.getByID(id);
@@ -227,8 +223,7 @@ class PlaylistDatabase extends AbstractDatabase {
 				});
 
 				return true;
-			}
-			catch (error) {
+			} catch (error) {
 				pino.error('Error in PlaylistDatabase.deletePlaylist');
 				pino.error(error);
 				throw error;
@@ -240,7 +235,7 @@ class PlaylistDatabase extends AbstractDatabase {
 		});
 	}
 
-	async getPlaylistWithVideosAndGames (id) {
+	async getPlaylistWithVideosAndGames(id) {
 		if (!id) return false;
 
 		const result = await this.knex

@@ -1,9 +1,9 @@
-import AbstractEndpoint from '../AbstractEndpoint.js';
-import { consumeState, getRedirectURI } from './OAuthState.js';
-
+import pino from '#utils/Pino.js';
 import Twitch from '#utils/Twitch.js';
 import YouTube from '#utils/YouTube.js';
-import pino from '#utils/Pino.js';
+
+import AbstractEndpoint from '../AbstractEndpoint.js';
+import { consumeState, getRedirectURI } from './OAuthState.js';
 
 const SERVICES = {
 	twitch: { name: 'Twitch', connect: (code, redirectURI) => Twitch.connectWithCode(code, redirectURI) },
@@ -11,16 +11,16 @@ const SERVICES = {
 };
 
 class AuthCallback extends AbstractEndpoint {
-	constructor (service) {
+	constructor(service) {
 		super();
 		this.service = service;
 	}
 
-	setup () {
+	setup() {
 		this.add(this.authCallback);
 	}
 
-	async authCallback (ctx, next) {
+	async authCallback(ctx, next) {
 		const { code, state, error, error_description } = ctx.query;
 		const { name, connect } = SERVICES[this.service];
 
@@ -31,14 +31,12 @@ class AuthCallback extends AbstractEndpoint {
 				status: 400,
 				message: error_description || error,
 			};
-		}
-		else if (!code || !state || !consumeState(state, this.service)) {
+		} else if (!code || !state || !consumeState(state, this.service)) {
 			data = {
 				status: 400,
 				message: `The ${name} login expired or is invalid, please try again`,
 			};
-		}
-		else {
+		} else {
 			try {
 				await connect(code, getRedirectURI(ctx, this.service));
 
@@ -46,8 +44,7 @@ class AuthCallback extends AbstractEndpoint {
 					status: 200,
 					message: `Successfully authenticated and updated ${name} information`,
 				};
-			}
-			catch (err) {
+			} catch (err) {
 				pino.error('Error in AuthCallback.authCallback');
 				pino.error(err);
 

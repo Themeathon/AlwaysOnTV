@@ -1,12 +1,13 @@
-import AbstractDatabase from './AbstractDatabase.js';
 import pino from '#utils/Pino.js';
 
+import AbstractDatabase from './AbstractDatabase.js';
+
 class PlaylistDatabase extends AbstractDatabase {
-	constructor () {
+	constructor() {
 		super('playlist_videos');
 	}
 
-	async createTable () {
+	async createTable() {
 		super.createTable();
 
 		if (await this.doesTableExist()) return;
@@ -32,7 +33,7 @@ class PlaylistDatabase extends AbstractDatabase {
 		});
 	}
 
-	async getLatestIndex (playlistId) {
+	async getLatestIndex(playlistId) {
 		const results = (await this.getKnex()
 			.select('index')
 			.where({ playlistId })
@@ -43,7 +44,7 @@ class PlaylistDatabase extends AbstractDatabase {
 		return results?.index || 0;
 	}
 
-	async fixPlaylistPositions (playlistId) {
+	async fixPlaylistPositions(playlistId) {
 		try {
 			await this.knex.transaction(async trx => {
 				const rows = await trx(this.table_name)
@@ -60,15 +61,14 @@ class PlaylistDatabase extends AbstractDatabase {
 			});
 
 			return true;
-		}
-		catch (error) {
+		} catch (error) {
 			pino.error('Error in PlaylistVideoDatabase.fixPlaylistPositions');
 			pino.error(error);
 			return false;
 		}
 	}
 
-	async addVideosToPlaylist (playlistId, videoIds) {
+	async addVideosToPlaylist(playlistId, videoIds) {
 		if (!playlistId || !videoIds || videoIds.length === 0) return false;
 
 		try {
@@ -103,7 +103,7 @@ class PlaylistDatabase extends AbstractDatabase {
 		}
 	}
 
-	async deleteVideoFromPlaylist (playlistId, index) {
+	async deleteVideoFromPlaylist(playlistId, index) {
 		if (!playlistId || !index) return false;
 
 		if (!(await this.tryGet({ playlistId, index }))) {
@@ -120,7 +120,7 @@ class PlaylistDatabase extends AbstractDatabase {
 		return true;
 	}
 
-	async moveVideoToIndex (playlistId, oldIndex, newIndex) {
+	async moveVideoToIndex(playlistId, oldIndex, newIndex) {
 		if (!playlistId || !oldIndex || !newIndex) return false;
 		if (oldIndex === newIndex) return true;
 
@@ -166,8 +166,7 @@ class PlaylistDatabase extends AbstractDatabase {
 			await this.fixPlaylistPositions(playlistId);
 
 			return true;
-		}
-		catch (error) {
+		} catch (error) {
 			pino.error('Error in PlaylistVideoDatabase.moveVideoToIndex');
 			pino.error(error);
 			return false;

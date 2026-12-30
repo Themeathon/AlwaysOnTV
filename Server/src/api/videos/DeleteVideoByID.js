@@ -3,17 +3,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import Joi from 'joi';
+
 import VideoDatabase from '#db/VideoDatabase.js';
 import { PATHS } from '#utils/Paths.js';
+
 import AbstractEndpoint from '../AbstractEndpoint.js';
 
 class DeleteVideoByID extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.checkVideo);
 		this.add(this.deleteVideoByID);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			params: Joi.object({
 				id: Joi.string().required(),
@@ -24,7 +26,7 @@ class DeleteVideoByID extends AbstractEndpoint {
 		});
 	}
 
-	async checkVideo (ctx, next) {
+	async checkVideo(ctx, next) {
 		const videoId = ctx.params.id;
 
 		const video = await VideoDatabase.getVideo(videoId);
@@ -38,7 +40,7 @@ class DeleteVideoByID extends AbstractEndpoint {
 		return next();
 	}
 
-	async deleteVideoByID (ctx, next) {
+	async deleteVideoByID(ctx, next) {
 		try {
 			const videoId = ctx.videoId;
 			const { force } = ctx.request.body;
@@ -48,7 +50,7 @@ class DeleteVideoByID extends AbstractEndpoint {
 				try {
 					const filePath = path.join(PATHS.thumbnailsDir, path.basename(thumbnail));
 
-					await fs.unlink(filePath, (err) => {
+					await fs.unlink(filePath, err => {
 						if (err) {
 							console.error(err);
 						}
@@ -63,11 +65,9 @@ class DeleteVideoByID extends AbstractEndpoint {
 			if (status === true) {
 				return super.success(ctx, next);
 			}
-			else {
-				return super.error(ctx, status);
-			}
-		}
-		catch (error) {
+			return super.error(ctx, status);
+
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

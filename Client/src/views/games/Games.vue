@@ -421,13 +421,13 @@
 </template>
 
 <script setup>
-import ky, { isLoading, getErrorMessage } from '@/ky';
 import _ from 'lodash';
-import {computed, onMounted, ref, watch} from 'vue';
-import {useDisplay} from 'vuetify';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useDisplay } from 'vuetify';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
 import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
+import ky, { getErrorMessage, isLoading } from '@/ky';
 
 const createGameDialog = ref(false);
 const snackbar = ref(false);
@@ -447,7 +447,7 @@ const onDragStart = (event, item) => {
 	event.dataTransfer.effectAllowed = 'move';
 };
 
-const onDragEnter = (item) => {
+const onDragEnter = item => {
 	if (item.id !== draggedItem.value?.id) {
 		dragOverItem.value = item;
 	}
@@ -476,7 +476,7 @@ const moveGame = async (sourceItem, targetItem) => {
 		await ky.post('games/order', {
 			json: {
 				id: sourceItem.id,
-				newIndex: newIndex,
+				newIndex,
 			},
 		}).json();
 
@@ -492,19 +492,19 @@ const moveGame = async (sourceItem, targetItem) => {
 	}
 };
 
-watch(viewMode, (newValue) => {
+watch(viewMode, newValue => {
 	localStorage.setItem('games_view_mode', newValue);
 });
 
 const selectVideoDialog = ref(null);
 const gameForAssignment = ref(null);
 
-const openAssignGameDialog = (game) => {
+const openAssignGameDialog = game => {
 	gameForAssignment.value = game;
 	selectVideoDialog.value.open();
 };
 
-const assignGameToVideos = async (videos) => {
+const assignGameToVideos = async videos => {
 	if (!videos || videos.length === 0 || !gameForAssignment.value) return;
 
 	try {
@@ -550,38 +550,37 @@ const checkboxBasedSearchedGames = computed(() => {
 	return filteredSearchedGames.value.filter(game => !game.isAdded || checkboxShowAdded.value);
 });
 
-
 const deleteDialog = ref(false);
 const deletingGame = ref(false);
 const gameSearch = ref('');
 const page = ref(1);
 
-watch(deletingGame, (newValue) => { deleteDialog.value = !!newValue; });
+watch(deletingGame, newValue => { deleteDialog.value = !!newValue; });
 
 const { name } = useDisplay();
 
 const sortedGames = computed(() => {
-	return _.filter(games.value, (game) => {
+	return _.filter(games.value, game => {
 		if (!gameSearch.value) return true;
 		return game.title.toLowerCase().includes(gameSearch.value.toLowerCase());
 	});
 });
 
 const chunkedGames = computed(() => {
-	let chunk = 6;
+	let chunk;
 	switch (name.value) {
-	case 'xs': chunk = 4; break;
-	case 'sm': chunk = 6; break;
-	case 'md': chunk = 8; break;
-	case 'lg': chunk = 8; break;
-	case 'xl': chunk = 12; break;
-	case 'xxl': chunk = 12; break;
-	default: chunk = 12; break;
+		case 'xs': chunk = 4; break;
+		case 'sm': chunk = 6; break;
+		case 'md': chunk = 8; break;
+		case 'lg': chunk = 8; break;
+		case 'xl': chunk = 12; break;
+		case 'xxl': chunk = 12; break;
+		default: chunk = 12; break;
 	}
 	return _.chunk(sortedGames.value, chunk);
 });
 
-watch(chunkedGames, (newValue) => {
+watch(chunkedGames, newValue => {
 	if (page.value >= newValue.length) page.value = Math.max(1, newValue.length);
 });
 
@@ -597,8 +596,7 @@ const checkTwitchConfigured = async () => {
 	try {
 		const settings = await ky.get('settings').json();
 		twitchConfigured.value = Boolean(settings.twitch?.client_id && settings.twitch?.client_secret);
-	}
-	catch {
+	} catch {
 		twitchConfigured.value = true;
 	}
 };
@@ -610,9 +608,9 @@ const openCreateGameDialog = () => {
 	createGameDialog.value = true;
 };
 
-const addNewGame = async (category) => {
+const addNewGame = async category => {
 	const twitchGameID = category.id;
-	const isDuplicate = games.value.some((game) => game.title === category.name || game.id === twitchGameID);
+	const isDuplicate = games.value.some(game => game.title === category.name || game.id === twitchGameID);
 
 	if (isDuplicate) {
 		console.error('Game already exists.');
@@ -634,7 +632,7 @@ const addNewGame = async (category) => {
 
 const openDeleteDialog = item => { deletingGame.value = item; };
 
-const deleteGame = async (game) => {
+const deleteGame = async game => {
 	try {
 		await ky.post(`games/id/${game.id}/delete`, { json: { force: game.videoCount > 0 } }).json();
 		await fetchGames();
@@ -649,8 +647,7 @@ const deleteGame = async (game) => {
 };
 
 const searchInput = ref('');
-watch(searchInput, (newValue) => { if (newValue) searchForGameOnTwitch(); });
-
+watch(searchInput, newValue => { if (newValue) searchForGameOnTwitch(); });
 
 const searchForGameOnTwitch = _.debounce(async () => {
 	searchErrorMessages.value = '';

@@ -1,20 +1,20 @@
 import { URL } from 'node:url';
 
-import AbstractEndpoint from '../AbstractEndpoint.js';
-import { createState, getRedirectURI } from './OAuthState.js';
 import { TwitchConfig } from '#utils/Config.js';
 import Twitch, { TWITCH_CREDENTIALS_MISSING } from '#utils/Twitch.js';
+
+import AbstractEndpoint from '../AbstractEndpoint.js';
+import { createState, getRedirectURI } from './OAuthState.js';
 
 const SCOPES = ['user_read', 'channel:manage:broadcast'];
 
 class ConnectTwitch extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.connectTwitch);
 	}
 
-	async connectTwitch (ctx) {
-		if (!Twitch.hasAppCredentials())
-			return super.error(ctx, TWITCH_CREDENTIALS_MISSING, 412);
+	async connectTwitch(ctx) {
+		if (!Twitch.hasAppCredentials()) {return super.error(ctx, TWITCH_CREDENTIALS_MISSING, 412);}
 
 		const url = new URL('https://id.twitch.tv/oauth2/authorize');
 		url.searchParams.set('response_type', 'code');

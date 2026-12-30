@@ -1,30 +1,30 @@
 import pino from '#utils/Pino.js';
 
 export default class AbstractDatabase {
-	constructor (table_name) {
+	constructor(table_name) {
 		this.table_name = table_name;
 	}
 
-	async init (knex) {
+	async init(knex) {
 		this.knex = knex;
 		await this.createTable();
 	}
 
-	async doesTableExist () {
+	async doesTableExist() {
 		return this.knex.schema.hasTable(this.table_name);
 	}
 
-	async createTable () { }
+	async createTable() { }
 
-	getKnex () {
+	getKnex() {
 		return this.knex(this.table_name);
 	}
 
-	async tryGet (where) {
+	async tryGet(where) {
 		return (await this.select(where))[0];
 	}
 
-	async insert (data) {
+	async insert(data) {
 		try {
 			let result = false;
 
@@ -33,63 +33,60 @@ export default class AbstractDatabase {
 			});
 
 			return result[0];
-		}
-		catch (error) {
+		} catch (error) {
 			pino.error('Error in AbstractDatabase.insert');
 			pino.error(error);
 			throw error;
 		}
 	}
 
-	async update (where, data) {
+	async update(where, data) {
 		try {
 			await this.knex.transaction(async trx => {
 				await trx(this.table_name).where(where).update(data);
 			});
 
 			return true;
-		}
-		catch (error) {
+		} catch (error) {
 			pino.error('Error in AbstractDatabase.update');
 			pino.error(error);
 			throw error;
 		}
 	}
 
-	async delete (where) {
+	async delete(where) {
 		try {
 			await this.knex.transaction(async trx => {
 				await trx(this.table_name).where(where).del();
 			});
 
 			return true;
-		}
-		catch (error) {
+		} catch (error) {
 			pino.error('Error in AbstractDatabase.delete');
 			pino.error(error);
 			throw error;
 		}
 	}
 
-	async selectAll (criteria = '*') {
+	async selectAll(criteria = '*') {
 		return this.getKnex().select(criteria);
 	}
 
-	async select (where, criteria = '*') {
+	async select(where, criteria = '*') {
 		return this.getKnex().select(criteria).where(where);
 	}
 
-	async selectIn (columns, builder, criteria = '*') {
+	async selectIn(columns, builder, criteria = '*') {
 		return this.getKnex().select(criteria).whereIn(columns, builder);
 	}
 
 	/* Helper Methods */
 
-	async getByID (id) {
+	async getByID(id) {
 		return this.tryGet({ id });
 	}
 
-	async exists (where) {
+	async exists(where) {
 		return (await this.select(where)).length;
 	}
 }

@@ -148,12 +148,13 @@
 </template>
 
 <script setup>
-import ky from '@/ky';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
 import { formatClock } from '@/duration';
+import ky from '@/ky';
 
+const emit = defineEmits(['selectPlaylist']);
 const loading = ref(false);
 const dialog = ref(false);
 const search = ref(null);
@@ -188,7 +189,7 @@ const createPlaylist = async () => {
 
 	} catch (error) {
 		console.error(error);
-		alert('Failed to create playlist: ' + (await error.response?.text() || error.message));
+		alert(`Failed to create playlist: ${  await error.response?.text() || error.message}`);
 	} finally {
 		isCreating.value = false;
 	}
@@ -225,8 +226,6 @@ const filteredPlaylists = computed(() => {
 
 	return filtered;
 });
-
-const emit = defineEmits(['selectPlaylist']);
 
 const selectPlaylist = playlist => {
 	emit('selectPlaylist', playlist);

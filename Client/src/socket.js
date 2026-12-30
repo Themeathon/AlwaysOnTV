@@ -1,5 +1,5 @@
-import { reactive } from 'vue';
 import { io } from 'socket.io-client';
+import { reactive } from 'vue';
 import { useCookies } from 'vue3-cookies';
 
 export const state = reactive({
@@ -15,11 +15,11 @@ export const socket = io(URL, {
 	auth: cb => cb({ password: useCookies().cookies.get('password') }),
 });
 
-export function ensureSocketConnected () {
+export function ensureSocketConnected() {
 	if (!socket.connected) socket.connect();
 }
 
-export async function asyncEmit (eventName, data) {
+export async function asyncEmit(eventName, data) {
 	return new Promise((resolve, reject) => {
 		socket.emit(eventName, data);
 		socket.on(eventName, result => {

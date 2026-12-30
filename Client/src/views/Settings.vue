@@ -236,57 +236,57 @@
 						</v-tabs>
 						<v-tabs-window v-model="streamingTab">
 							<v-tabs-window-item value="twitch">
-									<v-card-subtitle class="pt-4">
-										Channel: {{ channelNameAndLogin }}
-									</v-card-subtitle>
-									<v-card-text class="pt-0">
-										<v-checkbox
-											v-model="twitchEnabled"
-											hide-details
-											label="Enabled"
-										/>
-										<v-text-field
-											v-model="streamingTitle"
-											:disabled="!twitchEnabled"
-											color="dark"
-											label="Streaming Title"
-											variant="solo-filled"
-											hide-details
-											hint="If you want to use the video title in your streaming title use this: {{videoTitle}}"
-										/>
-											<v-text-field
-											v-model="clientID"
-											:disabled="!twitchEnabled"
-											class="my-2"
-											:append-icon="showClientID ? 'mdi-eye' : 'mdi-eye-off'"
-											:type="showClientID ? 'text' : 'password'"
-											label="Client ID"
-											variant="solo-filled"
-											hide-details
-											@click:append="showClientID = !showClientID"
-										/>
-										<v-text-field
-											v-model="clientSecret"
-											:disabled="!twitchEnabled"
-											class="my-2"
-											:append-icon="showClientSecret ? 'mdi-eye' : 'mdi-eye-off'"
-											:type="showClientSecret ? 'text' : 'password'"
-											label="Client Secret"
-											variant="solo-filled"
-											hide-details
-											@click:append="showClientSecret = !showClientSecret"
-										/>
-										<v-btn
-											color="purple"
-											variant="outlined"
-											prepend-icon="mdi-twitch"
-											:loading="isAuthenticating === 'twitch'"
-											:disabled="!canAuthenticate || !twitchEnabled"
-											class="my-2"
-											@click="openAuth('twitch')"
-										>
-											Connect With Twitch
-										</v-btn>
+								<v-card-subtitle class="pt-4">
+									Channel: {{ channelNameAndLogin }}
+								</v-card-subtitle>
+								<v-card-text class="pt-0">
+									<v-checkbox
+										v-model="twitchEnabled"
+										hide-details
+										label="Enabled"
+									/>
+									<v-text-field
+										v-model="streamingTitle"
+										:disabled="!twitchEnabled"
+										color="dark"
+										label="Streaming Title"
+										variant="solo-filled"
+										hide-details
+										hint="If you want to use the video title in your streaming title use this: {{videoTitle}}"
+									/>
+									<v-text-field
+										v-model="clientID"
+										:disabled="!twitchEnabled"
+										class="my-2"
+										:append-icon="showClientID ? 'mdi-eye' : 'mdi-eye-off'"
+										:type="showClientID ? 'text' : 'password'"
+										label="Client ID"
+										variant="solo-filled"
+										hide-details
+										@click:append="showClientID = !showClientID"
+									/>
+									<v-text-field
+										v-model="clientSecret"
+										:disabled="!twitchEnabled"
+										class="my-2"
+										:append-icon="showClientSecret ? 'mdi-eye' : 'mdi-eye-off'"
+										:type="showClientSecret ? 'text' : 'password'"
+										label="Client Secret"
+										variant="solo-filled"
+										hide-details
+										@click:append="showClientSecret = !showClientSecret"
+									/>
+									<v-btn
+										color="purple"
+										variant="outlined"
+										prepend-icon="mdi-twitch"
+										:loading="isAuthenticating === 'twitch'"
+										:disabled="!canAuthenticate || !twitchEnabled"
+										class="my-2"
+										@click="openAuth('twitch')"
+									>
+										Connect With Twitch
+									</v-btn>
 									<v-expansion-panels class="my-2">
 										<v-expansion-panel title="How to set up Twitch">
 											<v-expansion-panel-text>
@@ -308,7 +308,7 @@
 											</v-expansion-panel-text>
 										</v-expansion-panel>
 									</v-expansion-panels>
-									</v-card-text>
+								</v-card-text>
 							</v-tabs-window-item>
 
 							<v-tabs-window-item value="youtube">
@@ -719,13 +719,14 @@
 </template>
 
 <script setup>
-import ky, { isLoading, API_URL } from '@/ky';
-import { onMounted, ref, computed } from 'vue';
-import { useRoute } from 'vue-router';
 import _ from 'lodash';
-import emitter from '@/event-bus';
+import { computed, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import { useCookies } from 'vue3-cookies';
 import { useDisplay } from 'vuetify';
+
+import emitter from '@/event-bus';
+import ky, { API_URL, isLoading } from '@/ky';
 import { useSelfUpdate } from '@/selfUpdate';
 
 const selfUpdate = useSelfUpdate();
@@ -744,7 +745,7 @@ const sections = [
 const route = useRoute();
 const tab = ref(sections.some(section => section.value === route.query.tab) ? route.query.tab : 'general');
 
-const obsURL = new URL('video', window.location.origin + '/').href;
+const obsURL = new URL('video', `${window.location.origin  }/`).href;
 
 const copyOBSURL = async () => {
 	try {
@@ -792,22 +793,30 @@ const cookieAlert = computed(() => {
 	const status = cookieStatus.value;
 	if (!status) return null;
 
-	if (status.state === 'missing') return {
-		color: 'error', icon: 'mdi-cookie-off',
-		text: 'No YouTube cookies. Without them YouTube\'s bot detection ("Sign in to confirm you\'re not a bot") can stop videos from playing, in both playback modes.',
-	};
-	if (status.rejected) return {
-		color: 'error', icon: 'mdi-cookie-alert',
-		text: 'YouTube rejected these cookies at its last bot check. Export fresh ones.',
-	};
-	if (status.state === 'expired') return {
-		color: 'warning', icon: 'mdi-cookie-alert',
-		text: `Your YouTube login cookies expired${status.expires_at ? ` on ${formatDate(status.expires_at)}` : ''}. Export fresh ones.`,
-	};
-	if (status.state === 'logged_out') return {
-		color: 'warning', icon: 'mdi-cookie-alert',
-		text: 'cookies.txt has YouTube cookies but no login cookies. Log into YouTube before you export them.',
-	};
+	if (status.state === 'missing') {
+		return {
+			color: 'error', icon: 'mdi-cookie-off',
+			text: 'No YouTube cookies. Without them YouTube\'s bot detection ("Sign in to confirm you\'re not a bot") can stop videos from playing, in both playback modes.',
+		};
+	}
+	if (status.rejected) {
+		return {
+			color: 'error', icon: 'mdi-cookie-alert',
+			text: 'YouTube rejected these cookies at its last bot check. Export fresh ones.',
+		};
+	}
+	if (status.state === 'expired') {
+		return {
+			color: 'warning', icon: 'mdi-cookie-alert',
+			text: `Your YouTube login cookies expired${status.expires_at ? ` on ${formatDate(status.expires_at)}` : ''}. Export fresh ones.`,
+		};
+	}
+	if (status.state === 'logged_out') {
+		return {
+			color: 'warning', icon: 'mdi-cookie-alert',
+			text: 'cookies.txt has YouTube cookies but no login cookies. Log into YouTube before you export them.',
+		};
+	}
 	return {
 		color: 'success', icon: 'mdi-cookie-check',
 		text: `${status.count} YouTube cookies${status.expires_at ? `, login valid until ${formatDate(status.expires_at)}` : ''}.`,
@@ -836,7 +845,7 @@ const openCookiesDialog = () => {
 	cookiesDialog.value = true;
 };
 
-const readCookieFile = async (file) => {
+const readCookieFile = async file => {
 	const selected = Array.isArray(file) ? file[0] : file;
 	if (selected) cookieText.value = await selected.text();
 };
@@ -929,7 +938,6 @@ const youtubeCallbackURL = new URL('auth/connect/youtube/callback', new URL(API_
 
 const youtubeCredentialsSaved = computed(() => Boolean(settingsData.value?.youtube?.client_id && settingsData.value?.youtube?.client_secret));
 
-
 const canAuthenticate = computed(() => !!clientID.value && !!clientSecret.value);
 
 const canSave = computed(() => {
@@ -992,7 +1000,7 @@ const getSettings = async () => {
 		localBasePaths.value = loadedPaths.length > 0 ? [...loadedPaths] : [''];
 		originalLocalBasePaths.value = [...loadedPaths];
 
-	} catch(error) {
+	} catch (error) {
 		showSnackbar(`Error loading settings: ${await error?.response?.text() || error.message}`);
 	} finally {
 		isLoading.value = false;
@@ -1005,7 +1013,7 @@ onMounted(() => {
 	fetchYtDlp();
 });
 
-const showSnackbar = (text) => {
+const showSnackbar = text => {
 	snackbarText.value = text;
 	snackbar.value = true;
 };
@@ -1014,7 +1022,7 @@ const addPath = () => {
 	localBasePaths.value.push('');
 };
 
-const removePath = (index) => {
+const removePath = index => {
 	if (localBasePaths.value.length > 1) {
 		localBasePaths.value.splice(index, 1);
 	} else if (localBasePaths.value.length === 1) {
@@ -1022,12 +1030,12 @@ const removePath = (index) => {
 	}
 };
 
-const openAuth = (service) => {
+const openAuth = service => {
 	isAuthenticating.value = service;
 
 	const authWindow = window.open(`${API_URL}auth/connect/${service}`, 'authWindow');
 
-	const onMessage = async (event) => {
+	const onMessage = async event => {
 		if (event.source !== authWindow) return;
 
 		window.removeEventListener('message', onMessage);
@@ -1080,8 +1088,7 @@ const saveSettings = async () => {
 			},
 		}).json();
 
-		if (newPassword.value)
-			cookies.set('password', newPassword.value, '1y');
+		if (newPassword.value) {cookies.set('password', newPassword.value, '1y');}
 
 		await getSettings();
 		emitter.$emit('update_settings_changed');
@@ -1094,7 +1101,7 @@ const saveSettings = async () => {
 	}
 };
 
-const toggleCheckbox = (changedCheckbox) => {
+const toggleCheckbox = changedCheckbox => {
 	if (changedCheckbox === 'useRandomPlaylist' && useRandomPlaylist.value) {
 		useEntireRandomPlaylist.value = false;
 	} else if (changedCheckbox === 'useEntireRandomPlaylist' && useEntireRandomPlaylist.value) {

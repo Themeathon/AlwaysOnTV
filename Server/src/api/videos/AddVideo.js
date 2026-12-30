@@ -1,20 +1,19 @@
 import Joi from 'joi';
 
-import YTDL from '#utils/ytdl/index.js';
-
 import GameDatabase from '#db/GameDatabase.js';
-import VideoDatabase from '#db/VideoDatabase.js';
 import RandomPlaylistDatabase from '#db/RandomPlaylistDatabase.js';
+import VideoDatabase from '#db/VideoDatabase.js';
+import YTDL from '#utils/ytdl/index.js';
 
 import AbstractEndpoint from '../AbstractEndpoint.js';
 
 class AddVideo extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.checkGame);
 		this.add(this.addVideo);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			body: Joi.object({
 				videoId: Joi.string().required(),
@@ -24,7 +23,7 @@ class AddVideo extends AbstractEndpoint {
 		});
 	}
 
-	async checkGame (ctx, next) {
+	async checkGame(ctx, next) {
 		const { gameId } = ctx.request.body;
 
 		const game = await GameDatabase.getByID(gameId);
@@ -35,7 +34,7 @@ class AddVideo extends AbstractEndpoint {
 		return next();
 	}
 
-	async addVideo (ctx, next) {
+	async addVideo(ctx, next) {
 		try {
 			const { videoId, gameId, addToRandomPlaylist } = ctx.request.body;
 
@@ -66,8 +65,7 @@ class AddVideo extends AbstractEndpoint {
 				video,
 				randomPlaylistData,
 			});
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

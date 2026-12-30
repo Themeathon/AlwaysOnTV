@@ -1,15 +1,16 @@
 import Joi from 'joi';
 
-import AbstractEndpoint from '../AbstractEndpoint.js';
 import GameDatabase from '#db/GameDatabase.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class UpdateGameByID extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.checkGame);
 		this.add(this.updateGameByID);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			params: Joi.object({
 				id: Joi.string().required(),
@@ -21,7 +22,7 @@ class UpdateGameByID extends AbstractEndpoint {
 		});
 	}
 
-	async checkGame (ctx, next) {
+	async checkGame(ctx, next) {
 		const gameId = ctx.params.id;
 
 		const game = await GameDatabase.getByID(gameId);
@@ -34,7 +35,7 @@ class UpdateGameByID extends AbstractEndpoint {
 		return next();
 	}
 
-	async updateGameByID (ctx, next) {
+	async updateGameByID(ctx, next) {
 		try {
 			const gameId = ctx.gameId;
 
@@ -46,8 +47,7 @@ class UpdateGameByID extends AbstractEndpoint {
 					thumbnail_url,
 				}),
 			);
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

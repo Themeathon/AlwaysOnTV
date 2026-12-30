@@ -1,18 +1,21 @@
-import AbstractEndpoint from '../AbstractEndpoint.js';
-import VideoDatabase from '#db/VideoDatabase.js';
 import fs from 'node:fs';
-import pino from '#utils/Pino.js';
-import Joi from 'joi';
 import path from 'node:path';
 import { pipeline } from 'node:stream';
+
+import Joi from 'joi';
+
+import VideoDatabase from '#db/VideoDatabase.js';
+import pino from '#utils/Pino.js';
 import DownloadManager from '#utils/ytdl/DownloadManager.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class StreamLocalVideo extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.streamVideo);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			params: Joi.object({
 				id: Joi.string().required(),
@@ -20,7 +23,7 @@ class StreamLocalVideo extends AbstractEndpoint {
 		});
 	}
 
-	async streamVideo (ctx, next) {
+	async streamVideo(ctx) {
 		const videoId = ctx.params.id;
 		let filePath = null;
 
@@ -29,7 +32,7 @@ class StreamLocalVideo extends AbstractEndpoint {
 		if (video && video.file_path) {
 			filePath = video.file_path;
 		} else if (DownloadManager.isDownloaded(videoId)) {
-			filePath = DownloadManager.getFilePath(videoId); 
+			filePath = DownloadManager.getFilePath(videoId);
 		}
 
 		if (!filePath) {
@@ -48,7 +51,7 @@ class StreamLocalVideo extends AbstractEndpoint {
 				const start = parseInt(parts[0], 10);
 				const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
 
-				if(start >= fileSize) {
+				if (start >= fileSize) {
 					ctx.status = 416;
 					ctx.set('Content-Range', `bytes */${fileSize}`);
 					return;
@@ -70,7 +73,7 @@ class StreamLocalVideo extends AbstractEndpoint {
 				else ctx.set('Content-Type', 'application/octet-stream');
 
 				// This catches client aborts cleanly, skipping the framework's default crash catcher
-				pipeline(fileStream, ctx.res, (err) => {
+				pipeline(fileStream, ctx.res, err => {
 					if (err && err.code !== 'ERR_STREAM_PREMATURE_CLOSE') {
 						pino.error(`[StreamLocalVideo] Range Pipeline error for ${filePath}: ${err.message}`);
 					}
@@ -93,7 +96,7 @@ class StreamLocalVideo extends AbstractEndpoint {
 
 				const fileStream = fs.createReadStream(filePath);
 
-				pipeline(fileStream, ctx.res, (err) => {
+				pipeline(fileStream, ctx.res, err => {
 					if (err && err.code !== 'ERR_STREAM_PREMATURE_CLOSE') {
 						pino.error(`[StreamLocalVideo] Full Pipeline error for ${filePath}: ${err.message}`);
 					}

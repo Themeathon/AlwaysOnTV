@@ -1,9 +1,9 @@
 export default class AbstractRouter {
-	constructor (options = null) {
+	constructor(options = null) {
 		this.options = options;
 	}
 
-	getRouter (Router) {
+	getRouter(Router) {
 		this.setupRouter(new Router(this.options));
 
 		return {
@@ -12,7 +12,7 @@ export default class AbstractRouter {
 		};
 	}
 
-	setupRouter (router) {
+	setupRouter(router) {
 		this.router = router;
 	}
 }

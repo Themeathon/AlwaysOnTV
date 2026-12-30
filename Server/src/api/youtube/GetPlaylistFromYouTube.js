@@ -1,14 +1,15 @@
 import Joi from 'joi';
 
-import AbstractEndpoint from '../AbstractEndpoint.js';
 import YTDL from '#utils/ytdl/index.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class GetPlaylistFromYouTube extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.getPlaylistFromYouTube);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			body: Joi.object({
 				playlistId: Joi.string().required(),
@@ -16,13 +17,12 @@ class GetPlaylistFromYouTube extends AbstractEndpoint {
 		});
 	}
 
-	async getPlaylistFromYouTube (ctx, next) {
+	async getPlaylistFromYouTube(ctx, next) {
 		try {
 			const { playlistId } = ctx.request.body;
 
 			return super.success(ctx, next, await YTDL.getPlaylist(playlistId, false));
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

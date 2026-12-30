@@ -1,7 +1,10 @@
 import fs from 'node:fs';
+
 import Knex from 'knex';
-import pino from '#utils/Pino.js';
+
 import { PATHS } from '#utils/Paths.js';
+import pino from '#utils/Pino.js';
+
 import { runDatabaseMigrations } from './migrations.js';
 import NodeSqliteClient from './NodeSqliteClient.js';
 
@@ -9,7 +12,7 @@ const NON_TABLE_FILES = new Set(['index.js', 'AbstractDatabase.js', 'migrations.
 
 let knex;
 
-export async function initializeDatabase () {
+export async function initializeDatabase() {
 	knex = Knex({
 		client: NodeSqliteClient,
 		connection: {

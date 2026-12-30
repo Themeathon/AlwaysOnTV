@@ -1,19 +1,17 @@
 import VideoQueue from '../../queue/VideoQueue.js';
-
 import AbstractEndpoint from '../AbstractEndpoint.js';
 
 class ClearQueue extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.clearQueue);
 	}
 
-	async clearQueue (ctx, next) {
+	async clearQueue(ctx, next) {
 		try {
 			await VideoQueue.clear();
 
 			return super.success(ctx, next);
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

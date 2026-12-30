@@ -258,7 +258,7 @@
 
 											<v-list-item-subtitle>
 												<strong>Game:</strong> {{ item.game?.title || item.gameId }}
-												<br>
+												<br />
 												<strong>Played At:</strong> {{ item.played_at }}
 											</v-list-item-subtitle>
 
@@ -485,17 +485,16 @@
 </template>
 
 <script setup>
-import ky, { isLoading, getErrorMessage } from '@/ky';
-import { onMounted, onBeforeUnmount, ref, computed } from 'vue';
-import { socket, asyncEmit } from '@/socket';
-
-import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
-import SelectPlaylistDialog from '@/composables/SelectPlaylistDialog.vue';
-import QueueVideoItem from '@/composables/QueueVideoItem.vue';
-import AddRandomVideosDialog from '@/composables/AddRandomVideosDialog.vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
+import AddRandomVideosDialog from '@/composables/AddRandomVideosDialog.vue';
+import QueueVideoItem from '@/composables/QueueVideoItem.vue';
+import SelectPlaylistDialog from '@/composables/SelectPlaylistDialog.vue';
+import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
 import { formatClock, formatLong } from '@/duration';
+import ky, { getErrorMessage, isLoading } from '@/ky';
+import { asyncEmit, socket } from '@/socket';
 
 const videoProgress = ref(0);
 const videoLength = ref(0);
@@ -569,7 +568,7 @@ const sliderStartDrag = () => {
 	sliderDragging.value = true;
 };
 
-const sliderEndDrag = (value) => {
+const sliderEndDrag = value => {
 	sliderDragging.value = false;
 	if (controlsDisabled.value) return;
 
@@ -629,8 +628,7 @@ const socketHandlers = {
 		try {
 			queueData.value = await ky.get('queue').json();
 			historyData.value = await ky.get('history').json();
-		}
-		finally {
+		} finally {
 			if (!playerActive.value || !queueData.value.current_video?.id) {
 				stopVideoLoading();
 			}
@@ -697,8 +695,7 @@ const addRandomVideos = async amount => {
 
 		snackbar.value = true;
 		snackbarText.value = `Successfully added ${amount} random videos.`;
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
@@ -745,15 +742,14 @@ const moveVideoInQueue = async (oldIndex, newIndex) => {
 			.post('queue', {
 				json: {
 					index: oldIndex,
-					newIndex: newIndex,
+					newIndex,
 				},
 			})
 			.json();
 
 		snackbar.value = true;
 		snackbarText.value = `Moved video from position ${oldIndex + 1} to ${newIndex + 1}.`;
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await error.response?.text() || error.message;
 		snackbar.value = true;
 		snackbarText.value = message;
@@ -785,8 +781,7 @@ const editQueuePosition = async () => {
 
 		snackbar.value = true;
 		snackbarText.value = 'Successfully edited queue.';
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
@@ -794,12 +789,12 @@ const editQueuePosition = async () => {
 	}
 };
 
-const editQueuePositionStart = async (index) => {
+const editQueuePositionStart = async index => {
 	try {
 		await ky
 			.post('queue', {
 				json: {
-					index: index,
+					index,
 					newIndex: 'start',
 				},
 			})
@@ -809,8 +804,7 @@ const editQueuePositionStart = async (index) => {
 
 		snackbar.value = true;
 		snackbarText.value = 'Successfully moved the video to the beginning.';
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
@@ -818,12 +812,12 @@ const editQueuePositionStart = async (index) => {
 	}
 };
 
-const editQueuePositionEnd = async (index) => {
+const editQueuePositionEnd = async index => {
 	try {
 		await ky
 			.post('queue', {
 				json: {
-					index: index,
+					index,
 					newIndex: 'end',
 				},
 			})
@@ -833,8 +827,7 @@ const editQueuePositionEnd = async (index) => {
 
 		snackbar.value = true;
 		snackbarText.value = 'Successfully moved the video to the end.';
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
@@ -842,7 +835,7 @@ const editQueuePositionEnd = async (index) => {
 	}
 };
 
-const deleteVideoFromQueue = async (index) => {
+const deleteVideoFromQueue = async index => {
 	try {
 		await ky
 			.delete(`queue/${index}`)
@@ -850,8 +843,7 @@ const deleteVideoFromQueue = async (index) => {
 
 		snackbar.value = true;
 		snackbarText.value = 'Successfully deleted video from queue.';
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
@@ -885,8 +877,7 @@ onMounted(async () => {
 		videoLength.value = queueData.value.current_video?.length || length || 0;
 
 		sliderValue.value = videoProgress.value;
-	}
-	finally {
+	} finally {
 		stopVideoLoading();
 	}
 });
@@ -924,8 +915,7 @@ const addNewVideoToQueue = async video => {
 
 		snackbar.value = true;
 		snackbarText.value = 'Successfully added video.';
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
@@ -943,8 +933,7 @@ const clearQueue = async () => {
 
 		snackbar.value = true;
 		snackbarText.value = 'Successfully cleared queue.';
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
@@ -952,7 +941,7 @@ const clearQueue = async () => {
 	}
 };
 
-const addToQueueFromHistory = async (videoId) => {
+const addToQueueFromHistory = async videoId => {
 	try {
 		await ky
 			.put('queue/video', {
@@ -964,8 +953,7 @@ const addToQueueFromHistory = async (videoId) => {
 
 		snackbar.value = true;
 		snackbarText.value = 'Successfully added video.';
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
@@ -988,8 +976,7 @@ const addNewPlaylistToQueue = async () => {
 
 		snackbar.value = true;
 		snackbarText.value = 'Successfully added playlist to queue.';
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await getErrorMessage(error);
 
 		snackbar.value = true;

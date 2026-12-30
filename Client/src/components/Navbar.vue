@@ -41,17 +41,18 @@
 </template>
 
 <script setup>
-import emitter from '@/event-bus';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
+
+import emitter from '@/event-bus';
 
 const hideNavbar = ref(false);
 const isHidden = computed(() => {
 	return hideNavbar.value ? '0' : '60';
 });
 
-emitter.$on('navbar_update', isHidden => {
-	hideNavbar.value = isHidden;
+emitter.$on('navbar_update', hidden => {
+	hideNavbar.value = hidden;
 });
 
 const drawer = ref(false);

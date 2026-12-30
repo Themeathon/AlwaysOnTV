@@ -1,18 +1,19 @@
 import Joi from 'joi';
 
-import AbstractEndpoint from '../AbstractEndpoint.js';
 import PlaylistDatabase from '#db/PlaylistDatabase.js';
 import PlaylistVideoDatabase from '#db/PlaylistVideoDatabase.js';
 import VideoDatabase from '#db/VideoDatabase.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class AddVideoToPlaylist extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.checkPlaylist);
 		this.add(this.checkVideo);
 		this.add(this.addVideosToPlaylist);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			params: Joi.object({
 				id: Joi.number().required(),
@@ -26,7 +27,7 @@ class AddVideoToPlaylist extends AbstractEndpoint {
 		});
 	}
 
-	async checkPlaylist (ctx, next) {
+	async checkPlaylist(ctx, next) {
 		const playlistId = ctx.params.id;
 
 		const playlist = await PlaylistDatabase.getPlaylistWithVideosAndGames(playlistId);
@@ -39,8 +40,8 @@ class AddVideoToPlaylist extends AbstractEndpoint {
 		return next();
 	}
 
-	async checkVideo (ctx, next) {
-		let { videoId } = ctx.request.body;
+	async checkVideo(ctx, next) {
+		const { videoId } = ctx.request.body;
 
 		const requestedVideoIds = Array.isArray(videoId) ? videoId : [videoId];
 
@@ -60,20 +61,19 @@ class AddVideoToPlaylist extends AbstractEndpoint {
 		return next();
 	}
 
-	async addVideosToPlaylist (ctx, next) {
+	async addVideosToPlaylist(ctx, next) {
 		try {
 			const playlistId = ctx.playlistId;
 			const videoIds = ctx.videoIds;
 
 			if (videoIds.length === 0) {
-				return super.success(ctx, next, { message: 'No videos to add.'});
+				return super.success(ctx, next, { message: 'No videos to add.' });
 			}
 
 			await PlaylistVideoDatabase.addVideosToPlaylist(playlistId, videoIds);
 
 			return super.success(ctx, next);
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

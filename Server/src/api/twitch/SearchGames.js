@@ -1,17 +1,18 @@
 import Joi from 'joi';
 
-import AbstractEndpoint from '../AbstractEndpoint.js';
 import Twitch, { TWITCH_CREDENTIALS_MISSING } from '#utils/Twitch.js';
+
+import AbstractEndpoint from '../AbstractEndpoint.js';
 
 // search/categories returns a fixed 52x72 URL, helix/games a {width}x{height} template
 export const boxArt = url => url.replace('{width}x{height}', '500x700').replace(/-\d+x\d+(\.\w+)$/, '-500x700$1');
 
 class SearchGames extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.searchGames);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			body: Joi.object({
 				name: Joi.string().required(),
@@ -19,9 +20,8 @@ class SearchGames extends AbstractEndpoint {
 		});
 	}
 
-	async searchGames (ctx, next) {
-		if (!Twitch.hasAppCredentials())
-			return super.error(ctx, TWITCH_CREDENTIALS_MISSING, 412);
+	async searchGames(ctx, next) {
+		if (!Twitch.hasAppCredentials()) {return super.error(ctx, TWITCH_CREDENTIALS_MISSING, 412);}
 
 		try {
 			const { name } = ctx.request.body;
@@ -36,9 +36,8 @@ class SearchGames extends AbstractEndpoint {
 			const rank = category => category.name.toLowerCase() === query ? 0 : category.name.toLowerCase().startsWith(query) ? 1 : 2;
 			categories.sort((a, b) => rank(a) - rank(b));
 
-			return super.success(ctx, next, categories.map(({ id, name, box_art_url }) => ({ id, name, box_art_url: boxArt(box_art_url) })));
-		}
-		catch (error) {
+			return super.success(ctx, next, categories.map(({ id, name: gameName, box_art_url }) => ({ id, name: gameName, box_art_url: boxArt(box_art_url) })));
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

@@ -192,11 +192,13 @@
 </template>
 
 <script setup>
-import ky, { isLoading, getErrorMessage } from '@/ky';
 import _ from 'lodash';
-import { ref, computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
+import ky, { getErrorMessage, isLoading } from '@/ky';
+
+const emit = defineEmits(['selectGame']);
 
 const searchErrorMessages = ref('');
 
@@ -211,21 +213,19 @@ const open = async () => {
 };
 
 const filteredGames = computed(() => {
-	const filteredGames = games.value.filter(game => {
+	const filtered = games.value.filter(game => {
 		if (!search.value) return true;
 
 		return game.title.toLowerCase().includes(search.value.toLowerCase());
 	});
 
-	filteredGames.unshift({
+	filtered.unshift({
 		id: 'add-game',
 		title: 'Add New Game...',
 	});
 
-	return filteredGames;
+	return filtered;
 });
-
-const emit = defineEmits(['selectGame']);
 
 const snackbar = ref(false);
 const snackbarText = ref('');
@@ -238,8 +238,7 @@ const filteredSearchedGames = computed(() => {
 	const filtered = [];
 
 	for (const game of searchedGames.value) {
-		if (games.value.some(otherGame => otherGame.id === game.id))
-			continue;
+		if (games.value.some(otherGame => otherGame.id === game.id)) {continue;}
 
 		filtered.push(game);
 	}
@@ -253,8 +252,7 @@ const checkTwitchConfigured = async () => {
 	try {
 		const settings = await ky.get('settings').json();
 		twitchConfigured.value = Boolean(settings.twitch?.client_id && settings.twitch?.client_secret);
-	}
-	catch {
+	} catch {
 		twitchConfigured.value = true;
 	}
 };
@@ -267,12 +265,11 @@ const openCreateGameDialog = () => {
 	createGameDialog.value = true;
 };
 
-watch(searchInput, (newValue) => {
+watch(searchInput, newValue => {
 	if (newValue === '') return;
 
 	searchForGameOnTwitch();
 });
-
 
 const searchForGameOnTwitch = _.debounce(async () => {
 	searchErrorMessages.value = '';
@@ -280,7 +277,7 @@ const searchForGameOnTwitch = _.debounce(async () => {
 	const searchTerm = searchInput.value.toLocaleLowerCase();
 
 	try {
-		const games = await ky
+		const results = await ky
 			.post('twitch/search-games', {
 				json: {
 					name: searchTerm,
@@ -288,12 +285,12 @@ const searchForGameOnTwitch = _.debounce(async () => {
 			})
 			.json();
 
-		if (!games.length) {
+		if (!results.length) {
 			searchErrorMessages.value = 'No games were found with that name.';
 			return;
 		}
 
-		searchedGames.value = games;
+		searchedGames.value = results;
 	} catch (error) {
 		const message = await getErrorMessage(error);
 
@@ -302,13 +299,12 @@ const searchForGameOnTwitch = _.debounce(async () => {
 	}
 }, 500);
 
-
-const addNewGame = async (category) => {
+const addNewGame = async category => {
 	const twitchGameID = category.id;
 
 	// Check if the game already exists in the list
 	const isDuplicate = games.value.some(
-		(game) => game.title === category.name || game.id === twitchGameID,
+		game => game.title === category.name || game.id === twitchGameID,
 	);
 
 	if (isDuplicate) {
@@ -335,8 +331,7 @@ const addNewGame = async (category) => {
 		snackbarText.value = 'Successfully added game.';
 
 		selectGame(addedGame);
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await getErrorMessage(error);
 
 		snackbar.value = true;

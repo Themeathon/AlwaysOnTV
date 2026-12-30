@@ -1,17 +1,17 @@
 import Joi from 'joi';
 
 import VideoDatabase from '#db/VideoDatabase.js';
-import VideoQueue from '../../queue/VideoQueue.js';
 
+import VideoQueue from '../../queue/VideoQueue.js';
 import AbstractEndpoint from '../AbstractEndpoint.js';
 
 class AddVideoToQueue extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.checkVideo);
 		this.add(this.addVideoToQueue);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			body: Joi.object({
 				videoId: Joi.string().required(),
@@ -19,7 +19,7 @@ class AddVideoToQueue extends AbstractEndpoint {
 		});
 	}
 
-	async checkVideo (ctx, next) {
+	async checkVideo(ctx, next) {
 		const { videoId } = ctx.request.body;
 
 		const video = await VideoDatabase.getVideo(videoId);
@@ -32,13 +32,12 @@ class AddVideoToQueue extends AbstractEndpoint {
 		return next();
 	}
 
-	async addVideoToQueue (ctx, next) {
+	async addVideoToQueue(ctx, next) {
 		try {
 			const video = ctx.video;
 
 			return super.success(ctx, next, await VideoQueue.add(video));
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

@@ -1,20 +1,20 @@
-import AbstractEndpoint from '../AbstractEndpoint.js';
-
-import Config, { YouTubeConfig } from '#utils/Config.js';
-import YouTube from '#utils/YouTube.js';
-import UpdateChecker from '#utils/UpdateChecker.js';
 import VideoDatabase from '#db/VideoDatabase.js';
+import Config, { YouTubeConfig } from '#utils/Config.js';
+import UpdateChecker from '#utils/UpdateChecker.js';
+import YouTube from '#utils/YouTube.js';
+
+import AbstractEndpoint from '../AbstractEndpoint.js';
 
 // OAuth tokens stay on the server; the web interface never needs them
 const TOKEN_KEYS = new Set(['access_token', 'refresh_token', 'app_access_token']);
 const withoutTokens = data => Object.fromEntries(Object.entries(data).filter(([key]) => !TOKEN_KEYS.has(key)));
 
 class GetSettings extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.getSettings);
 	}
 
-	async getSettings (ctx, next) {
+	async getSettings(ctx, next) {
 		const { password, twitch, youtube, ...settings } = Config.data;
 
 		const youtubeData = youtube ?? YouTubeConfig.config;

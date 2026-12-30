@@ -9,11 +9,11 @@ import UpdateGameByID from './UpdateGameByID.js';
 import UpdateGameOrder from './UpdateGameOrder.js';
 
 class GameRouter extends AbstractRouter {
-	constructor () {
+	constructor() {
 		super({ prefix: '/api/games' });
 	}
 
-	setupRouter (router) {
+	setupRouter(router) {
 		super.setupRouter(router);
 
 		router.use(checkPassword);

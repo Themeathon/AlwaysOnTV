@@ -1,20 +1,19 @@
 import AbstractRouter from '../AbstractRouter.js';
 import checkPassword from '../PasswordMiddleware.js';
-
 import AddVideo from './AddVideo.js';
 import DeleteVideoByID from './DeleteVideoByID.js';
 import GetAllVideos from './GetAllVideos.js';
 import GetVideoByID from './GetVideoByID.js';
-import UpdateVideoByID from './UpdateVideoByID.js';
 import ScanLocalVideos from './ScanLocalVideos.js';
+import UpdateVideoByID from './UpdateVideoByID.js';
 import UploadThumbnail from './UploadThumbnail.js';
 
 class VideoRouter extends AbstractRouter {
-	constructor () {
+	constructor() {
 		super({ prefix: '/api/videos' });
 	}
 
-	setupRouter (router) {
+	setupRouter(router) {
 		super.setupRouter(router);
 
 		router.use(checkPassword);

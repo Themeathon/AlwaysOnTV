@@ -1,12 +1,13 @@
 import { DatabaseSync } from 'node:sqlite';
+
 import Client_SQLite3 from 'knex/lib/dialects/sqlite3/index.js';
 
 export default class NodeSqliteClient extends Client_SQLite3 {
-	_driver () {
+	_driver() {
 		return DatabaseSync;
 	}
 
-	async acquireRawConnection () {
+	async acquireRawConnection() {
 		const options = this.connectionSettings.options || {};
 		const dbOptions = {
 			readOnly: Boolean(options.readonly ?? options.readOnly),
@@ -20,13 +21,13 @@ export default class NodeSqliteClient extends Client_SQLite3 {
 		return new this.driver(this.connectionSettings.filename, dbOptions);
 	}
 
-	async destroyRawConnection (connection) {
+	async destroyRawConnection(connection) {
 		if (connection?.isOpen) {
 			connection.close();
 		}
 	}
 
-	async _query (connection, obj) {
+	async _query(connection, obj) {
 		if (!obj.sql) throw new Error('The query is empty');
 		if (!connection) throw new Error('No connection provided');
 
@@ -54,7 +55,7 @@ export default class NodeSqliteClient extends Client_SQLite3 {
 		return obj;
 	}
 
-	_formatBindings (bindings) {
+	_formatBindings(bindings) {
 		if (!bindings) {
 			return [];
 		}
@@ -72,7 +73,7 @@ export default class NodeSqliteClient extends Client_SQLite3 {
 		});
 	}
 
-	_optSafeIntegers (options) {
+	_optSafeIntegers(options) {
 		if (
 			options
 			&& typeof options === 'object'

@@ -1,14 +1,15 @@
+import Config from '#utils/Config.js';
+
 import VideoQueue from '../../queue/VideoQueue.js';
 import AbstractEndpoint from '../AbstractEndpoint.js';
-import Config from '#utils/Config.js';
 // import pino from '#utils/Pino.js';
 
 class GetNextVideo extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.getNextVideo);
 	}
 
-	async getNextVideo (ctx, next) {
+	async getNextVideo(ctx, next) {
 		try {
 			const video = await VideoQueue.advanceQueue();
 

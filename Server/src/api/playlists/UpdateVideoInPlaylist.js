@@ -1,16 +1,17 @@
 import Joi from 'joi';
 
-import AbstractEndpoint from '../AbstractEndpoint.js';
 import PlaylistDatabase from '#db/PlaylistDatabase.js';
 import PlaylistVideoDatabase from '#db/PlaylistVideoDatabase.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class UpdateVideoInPlaylist extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.checkPlaylist);
 		this.add(this.updateVideoInPlaylist);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			params: Joi.object({
 				id: Joi.number().required(),
@@ -22,7 +23,7 @@ class UpdateVideoInPlaylist extends AbstractEndpoint {
 		});
 	}
 
-	async checkPlaylist (ctx, next) {
+	async checkPlaylist(ctx, next) {
 		const playlistId = ctx.params.id;
 
 		const playlist = await PlaylistDatabase.getPlaylistWithVideosAndGames(playlistId);
@@ -35,7 +36,7 @@ class UpdateVideoInPlaylist extends AbstractEndpoint {
 		return next();
 	}
 
-	async updateVideoInPlaylist (ctx, next) {
+	async updateVideoInPlaylist(ctx, next) {
 		try {
 			const playlistId = ctx.playlistId;
 			const { index, newIndex } = ctx.request.body;
@@ -45,8 +46,7 @@ class UpdateVideoInPlaylist extends AbstractEndpoint {
 			}
 
 			return super.success(ctx, next);
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

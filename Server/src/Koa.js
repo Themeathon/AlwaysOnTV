@@ -1,33 +1,33 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+
+import cors from '@koa/cors';
+import etag from '@koa/etag';
 import Koa from 'koa';
-import responseTime from 'koa-response-time';
 import { koaBody } from 'koa-body';
 import conditional from 'koa-conditional-get';
-import etag from '@koa/etag';
 import json from 'koa-json';
-import cors from '@koa/cors';
+import mount from 'koa-mount';
+import responseTime from 'koa-response-time';
 import serve from 'koa-static';
 
-import mount from 'koa-mount';
-
-import Socket from './Socket.js';
-import path from 'node:path';
-import { readFile } from 'node:fs/promises';
 import { PATHS } from '#utils/Paths.js';
 
-async function setupKoa () {
+import Socket from './Socket.js';
+
+async function setupKoa() {
 	const app = new Koa();
 
 	// Error handling
 	app.use(async (ctx, next) => {
 		try {
 			await next();
-		}
-		catch (err) {
+		} catch (err) {
 			ctx.app.emit('error', err, ctx);
 			ctx.status = err.status || err.statusCode || 500;
 			ctx.body = {
 				status: 'error',
-				message: err.message || 'Internal Server Error'
+				message: err.message || 'Internal Server Error',
 			};
 		}
 	});
@@ -79,11 +79,12 @@ async function setupKoa () {
 	return app;
 }
 
-import setupRouters from './api/index.js';
-import pino from '#utils/Pino.js';
 import { ServerConfig } from '#utils/Config.js';
+import pino from '#utils/Pino.js';
 
-export default async function start () {
+import setupRouters from './api/index.js';
+
+export default async function start() {
 	const app = await setupKoa();
 
 	await setupRouters(app);

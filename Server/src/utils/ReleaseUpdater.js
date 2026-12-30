@@ -1,5 +1,5 @@
-import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
@@ -8,6 +8,7 @@ import { setTimeout } from 'node:timers';
 import util from 'node:util';
 
 import got from 'got';
+
 import { PATHS } from '#utils/Paths.js';
 import pino from '#utils/Pino.js';
 import { APPLY_UPDATE_EXIT_CODE } from '#utils/Restart.js';
@@ -23,21 +24,20 @@ const ROLLBACK_FILE = path.join(PATHS.serverDir, '.update-rollback.json');
 
 const SMOKE_TEST = 'const { DatabaseSync } = await import("node:sqlite"); await import("knex"); const db = new DatabaseSync(":memory:"); try { db.prepare("select 1").get(); } finally { db.close(); }';
 
-function npm (args, cwd) {
+function npm(args, cwd) {
 	return execFilePromise(NPM, args, { cwd, timeout: NPM_TIMEOUT, maxBuffer: 1024 * 1024 * 20, shell: process.platform === 'win32' });
 }
 
-async function extractZip (zipPath, destDir) {
+async function extractZip(zipPath, destDir) {
 	fs.mkdirSync(destDir, { recursive: true });
 	if (process.platform === 'win32') {
 		await execFilePromise('tar', ['-xf', zipPath, '-C', destDir], { timeout: 120_000 });
-	}
-	else {
+	} else {
 		await execFilePromise('unzip', ['-qo', zipPath, '-d', destDir], { timeout: 120_000 });
 	}
 }
 
-function findUnpackedRoot (extractDir) {
+function findUnpackedRoot(extractDir) {
 	if (fs.existsSync(path.join(extractDir, 'package.json'))) return extractDir;
 
 	const entries = fs.readdirSync(extractDir, { withFileTypes: true }).filter(e => e.isDirectory());
@@ -48,12 +48,11 @@ function findUnpackedRoot (extractDir) {
 	throw new Error('Release archive does not contain package.json');
 }
 
-function readRollbackNotice () {
+function readRollbackNotice() {
 	if (!fs.existsSync(ROLLBACK_FILE)) return null;
 	try {
 		return JSON.parse(fs.readFileSync(ROLLBACK_FILE, 'utf8'));
-	}
-	catch {
+	} catch {
 		return null;
 	}
 }
@@ -68,7 +67,7 @@ export default class ReleaseUpdater {
 		last_rollback: readRollbackNotice(),
 	};
 
-	static start () {
+	static start() {
 		if (this.status.running || this.status.restarting) {
 			throw new Error('A release update is already running');
 		}
@@ -94,12 +93,12 @@ export default class ReleaseUpdater {
 		});
 	}
 
-	static setStep (step) {
+	static setStep(step) {
 		this.status.step = step;
 		pino.info(`[ReleaseUpdater] ${step}`);
 	}
 
-	static async run (release) {
+	static async run(release) {
 		const zipPath = path.join(STAGING_DIR, 'release.zip');
 		const extractDir = path.join(STAGING_DIR, 'unpacked');
 
@@ -145,8 +144,7 @@ export default class ReleaseUpdater {
 			this.status.restarting = true;
 
 			setTimeout(() => process.exit(APPLY_UPDATE_EXIT_CODE), 2000);
-		}
-		catch (error) {
+		} catch (error) {
 			pino.error({ err: error }, `[ReleaseUpdater] ${this.status.step} failed`);
 			this.status.error = `${this.status.step} failed: ${error.stderr?.trim().split('\n').at(-1) || error.message}`;
 			this.status.step = null;

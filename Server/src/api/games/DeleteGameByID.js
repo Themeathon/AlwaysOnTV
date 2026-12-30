@@ -1,15 +1,16 @@
 import Joi from 'joi';
 
-import AbstractEndpoint from '../AbstractEndpoint.js';
 import GameDatabase from '#db/GameDatabase.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class DeleteGameByID extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.checkGame);
 		this.add(this.deleteGameByID);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			params: Joi.object({
 				id: Joi.string().required().not('499973'),
@@ -20,7 +21,7 @@ class DeleteGameByID extends AbstractEndpoint {
 		});
 	}
 
-	async checkGame (ctx, next) {
+	async checkGame(ctx, next) {
 		const gameId = ctx.params.id;
 
 		const game = await GameDatabase.getByID(gameId);
@@ -33,7 +34,7 @@ class DeleteGameByID extends AbstractEndpoint {
 		return next();
 	}
 
-	async deleteGameByID (ctx, next) {
+	async deleteGameByID(ctx, next) {
 		try {
 			const gameId = ctx.gameId;
 			const { force } = ctx.request.body;
@@ -42,11 +43,9 @@ class DeleteGameByID extends AbstractEndpoint {
 			if (status === true) {
 				return super.success(ctx, next);
 			}
-			else {
-				return super.error(ctx, `Failed to delete game with ID ${gameId}`);
-			}
-		}
-		catch (error) {
+			return super.error(ctx, `Failed to delete game with ID ${gameId}`);
+
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

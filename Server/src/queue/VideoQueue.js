@@ -1,36 +1,37 @@
-import AbstractQueue from './AbstractQueue.js';
 import RandomPlaylistDatabase from '#db/RandomPlaylistDatabase.js';
+import Config from '#utils/Config.js';
+import { PATHS } from '#utils/Paths.js';
+import pino from '#utils/Pino.js';
 import Twitch from '#utils/Twitch.js';
 import YouTube from '#utils/YouTube.js';
-import Config from '#utils/Config.js';
-import HistoryQueue from './HistoryQueue.js';
-import ytdl from '#utils/ytdl/index.js';
-import Socket from '../Socket.js';
-import pino from '#utils/Pino.js';
-import { fetchPlaylist, formatVideos} from '../api/queue/AddRandomPlaylistToQueue.js';
 import { hasCookies } from '#utils/ytdl/Cookies.js';
-import PlaybackHealth, { BOT_CHECK_PATTERN } from '#utils/ytdl/PlaybackHealth.js';
 import DownloadManager from '#utils/ytdl/DownloadManager.js';
-import { PATHS } from '#utils/Paths.js';
+import ytdl from '#utils/ytdl/index.js';
+import PlaybackHealth, { BOT_CHECK_PATTERN } from '#utils/ytdl/PlaybackHealth.js';
+
+import { fetchPlaylist, formatVideos } from '../api/queue/AddRandomPlaylistToQueue.js';
+import Socket from '../Socket.js';
+import AbstractQueue from './AbstractQueue.js';
+import HistoryQueue from './HistoryQueue.js';
 
 class VideoQueue extends AbstractQueue {
-	constructor () {
+	constructor() {
 		super(PATHS.queue);
 	}
 
-	getDefaultData () {
+	getDefaultData() {
 		return {
 			current_video: {},
 			items: [],
 		};
 	}
 
-	onQueueChange () {
+	onQueueChange() {
 		Socket.broadcastQueueHistoryUpdate();
 	}
 
 	// Each service on its own, so one failing (expired login, used-up quota) does not stop the other
-	async updateChannelInformation (video) {
+	async updateChannelInformation(video) {
 		const updates = {
 			Twitch: () => Twitch.updateChannelInformation({
 				title: video.title,
@@ -42,22 +43,21 @@ class VideoQueue extends AbstractQueue {
 		await Promise.all(Object.entries(updates).map(async ([service, update]) => {
 			try {
 				await update();
-			}
-			catch (error) {
+			} catch (error) {
 				pino.error({ err: error }, `Error in VideoQueue.updateChannelInformation (${service})`);
 			}
 		}));
 	}
 
-	getCurrentVideo () {
+	getCurrentVideo() {
 		return this.db.data.current_video;
 	}
 
-	hasCurrentVideo () {
+	hasCurrentVideo() {
 		return !!this.getCurrentVideo().id;
 	}
 
-	async updateCurrentVideo (video) {
+	async updateCurrentVideo(video) {
 		this.db.data.current_video = video;
 
 		await this.db.write();
@@ -68,25 +68,11 @@ class VideoQueue extends AbstractQueue {
 		this.updateChannelInformation(video);
 	}
 
-	async add (elements, skipUpdate = false) {
-		const wasEmpty = !this.hasItems();
-
-		await super.add(elements);
-
-		if (!this.hasCurrentVideo() && wasEmpty && !skipUpdate) {
-			const currentVideo = await this.getAndAdvance();
-
-			await this.updateCurrentVideo(currentVideo);
-		}
-
-		return this.db.data;
-	}
-
-	async getRandomVideo (amount = 1) {
+	async getRandomVideo(amount = 1) {
 		return RandomPlaylistDatabase.getRandomVideo(amount);
 	}
 
-	async advanceQueue () {
+	async advanceQueue() {
 		const oldVideo = this.getCurrentVideo();
 		const oldVideoId = oldVideo?.id;
 		const oldSourceType = oldVideo?.source_type;
@@ -143,7 +129,7 @@ class VideoQueue extends AbstractQueue {
 		return nextVideo;
 	}
 
-	async prefetchUpcomingVideos () {
+	async prefetchUpcomingVideos() {
 		const prefetchAmount = Config.prefetchQueueAmount || 1;
 		const quality = Config.maxVideoQuality || 1080;
 
@@ -157,8 +143,7 @@ class VideoQueue extends AbstractQueue {
 
 		// Warms isVideoValid's lookup, which otherwise runs while the player waits for the next video
 		for (const video of upcomingVideos) {
-			if (video?.id && video.source_type !== 'local')
-				await ytdl.getVideoInfo(video.id).catch(error => pino.warn(`[VideoQueue] Could not look up ${video.id}: ${error.message}`));
+			if (video?.id && video.source_type !== 'local') {await ytdl.getVideoInfo(video.id).catch(error => pino.warn(`[VideoQueue] Could not look up ${video.id}: ${error.message}`));}
 		}
 
 		if (Config.youtubePlaybackMode !== 'download') {
@@ -167,8 +152,7 @@ class VideoQueue extends AbstractQueue {
 					// The current video is already loading in the player; only upcoming ones need their first segments
 					if (id === currentVideo?.id) await ytdl.getDashMPD(id, quality);
 					else await ytdl.warmVideo(id, quality);
-				}
-				catch (error) {
+				} catch (error) {
 					pino.warn(`[VideoQueue] Could not prepare DASH stream for ${id}: ${error.message}`);
 				}
 			}
@@ -183,7 +167,7 @@ class VideoQueue extends AbstractQueue {
 		}
 	}
 
-	async add (elements, skipUpdate = false) {
+	async add(elements, skipUpdate = false) {
 		const wasEmpty = !this.hasItems();
 
 		await super.add(elements);
@@ -198,7 +182,7 @@ class VideoQueue extends AbstractQueue {
 		return this.db.data;
 	}
 
-	async isVideoValid (video) {
+	async isVideoValid(video) {
 		if (!video || !video.id) {
 			pino.warn('isVideoValid: Received invalid video object (missing id).');
 			return false;
@@ -219,7 +203,7 @@ class VideoQueue extends AbstractQueue {
 			}
 
 			return true;
-		} catch(error) {
+		} catch (error) {
 			// A failed lookup says nothing about the video itself. Treating it as invalid made
 			// advanceQueue drop every video in a row whenever youtubei.js broke or YouTube bot-checked us.
 			pino.error({ err: error }, `isVideoValid: ytdl check failed for video ID ${video.id}, letting the player try it`);
@@ -229,13 +213,13 @@ class VideoQueue extends AbstractQueue {
 		}
 	}
 
-	async addEntireRandomPlaylistToQueue () {
+	async addEntireRandomPlaylistToQueue() {
 		try {
 			const playlist = await fetchPlaylist({ use_entire_random_playlist: true });
 			await this.add(formatVideos(playlist));
 		} catch (error) {
 			pino.error({ error }, 'Failed to add entire random playlist to the queue');
-			throw new Error('Failed to add entire random playlist');
+			throw new Error('Failed to add entire random playlist', { cause: error });
 		}
 	}
 }

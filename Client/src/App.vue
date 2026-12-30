@@ -19,15 +19,15 @@
 </template>
 
 <script setup>
-import { useRoute } from 'vue-router';
 import { ref } from 'vue';
-import emitter from '@/event-bus';
+import { useRoute } from 'vue-router';
 
 import Authorization from '@/components/Authorization.vue';
-import Navbar from '@/components/Navbar.vue';
 import Footer from '@/components/Footer.vue';
-import UpdateBanner from '@/components/UpdateBanner.vue';
+import Navbar from '@/components/Navbar.vue';
 import PlaybackHealthBanner from '@/components/PlaybackHealthBanner.vue';
+import UpdateBanner from '@/components/UpdateBanner.vue';
+import emitter from '@/event-bus';
 
 const route = useRoute();
 

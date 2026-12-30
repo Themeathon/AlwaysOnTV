@@ -1,19 +1,19 @@
 export default class AbstractEndpoint {
-	constructor () {
+	constructor() {
 		this._middlewares = [];
 
 		this.setup();
 	}
 
-	add (fn) {
+	add(fn) {
 		this._middlewares.push(fn.bind(this));
 	}
 
-	setup () {}
+	setup() {}
 
-	getSchema () {}
+	getSchema() {}
 
-	middlewares () {
+	middlewares() {
 		const mws = [...this._middlewares];
 
 		const schema = this.getSchema();
@@ -24,7 +24,7 @@ export default class AbstractEndpoint {
 		return mws;
 	}
 
-	getValidateMiddleware (schema) {
+	getValidateMiddleware(schema) {
 		return async (ctx, next) => {
 			const validateOptions = {
 				abortEarly: false,
@@ -68,7 +68,7 @@ export default class AbstractEndpoint {
 		};
 	}
 
-	async success (ctx, next, data = null) {
+	async success(ctx, next, data = null) {
 		ctx.status = 200;
 
 		ctx.body = {
@@ -79,7 +79,7 @@ export default class AbstractEndpoint {
 		return next && next();
 	}
 
-	async fail (ctx, next, data = null) {
+	async fail(ctx, next, data = null) {
 		ctx.status = 200;
 
 		ctx.body = {
@@ -90,7 +90,7 @@ export default class AbstractEndpoint {
 		return next && next();
 	}
 
-	async error (ctx, messageOrError, statusCode = 400) {
+	async error(ctx, messageOrError, statusCode = 400) {
 		ctx.status = statusCode;
 
 		ctx.body = {

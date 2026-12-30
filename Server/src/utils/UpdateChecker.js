@@ -5,6 +5,7 @@ import { setInterval } from 'node:timers';
 import { URL } from 'node:url';
 
 import got from 'got';
+
 import Config from '#utils/Config.js';
 import { PATHS } from '#utils/Paths.js';
 import pino from '#utils/Pino.js';
@@ -13,13 +14,13 @@ const LATEST_RELEASE_URL = process.env.AOTV_UPDATE_URL || 'https://api.github.co
 const CHECK_INTERVAL = 60 * 60 * 1000;
 
 // Tolerates old tag styles like "v.2.0" and "v2.0" next to "v2.1.0"
-function parseVersion (version) {
+function parseVersion(version) {
 	const parts = String(version).replace(/^v\.?/i, '').split('-')[0].split('.');
 
 	return [0, 1, 2].map(i => Number.parseInt(parts[i], 10) || 0);
 }
 
-export function compareVersions (a, b) {
+export function compareVersions(a, b) {
 	const pa = parseVersion(a);
 	const pb = parseVersion(b);
 
@@ -30,11 +31,11 @@ export function compareVersions (a, b) {
 	return 0;
 }
 
-export function isNewerVersion (candidate, current) {
+export function isNewerVersion(candidate, current) {
 	return compareVersions(candidate, current) > 0;
 }
 
-export function detectInstallType (serverDir = PATHS.serverDir) {
+export function detectInstallType(serverDir = PATHS.serverDir) {
 	const parentDir = path.resolve(serverDir, '..');
 	const isSource = fs.existsSync(path.join(parentDir, 'Client', 'package.json')) || fs.existsSync(path.join(parentDir, '.git'));
 	return isSource ? 'source' : 'release';
@@ -48,13 +49,13 @@ export default class UpdateChecker {
 	static latestRelease = null;
 	static lastETag = null;
 
-	static start () {
+	static start() {
 		this.check();
 
 		setInterval(() => this.check(), CHECK_INTERVAL).unref();
 	}
 
-	static async check () {
+	static async check() {
 		if (!Config.updateCheckEnabled) return;
 
 		try {
@@ -96,8 +97,7 @@ export default class UpdateChecker {
 						timeout: { request: 10_000 },
 						retry: { limit: 0 },
 					}).json();
-				}
-				catch (error) {
+				} catch (error) {
 					pino.warn(`Could not fetch update-manifest.json: ${error.message}`);
 				}
 			}
@@ -117,13 +117,12 @@ export default class UpdateChecker {
 			if (this.updateAvailable) {
 				pino.info(`A new AlwaysOnTV version is available: ${release.tag_name} (installed: v${this.currentVersion}). ${release.html_url}`);
 			}
-		}
-		catch (error) {
+		} catch (error) {
 			pino.warn(`Update check failed: ${error.message}`);
 		}
 	}
 
-	static getAutoUpdateEligibility () {
+	static getAutoUpdateEligibility() {
 		if (this.installType === 'source') {
 			return { can_auto_update: false, reason: 'Installed from source — update with git pull && npm run setup.' };
 		}
@@ -142,7 +141,7 @@ export default class UpdateChecker {
 		return { can_auto_update: true, reason: null };
 	}
 
-	static get updateAvailable () {
+	static get updateAvailable() {
 		return Boolean(
 			Config.updateCheckEnabled &&
 			this.latestRelease &&

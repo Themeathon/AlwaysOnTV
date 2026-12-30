@@ -2,11 +2,11 @@ import AbstractRouter from '../AbstractRouter.js';
 import StreamLocalVideo from './StreamLocalVideo.js';
 
 class StreamRouter extends AbstractRouter {
-	constructor () {
+	constructor() {
 		super({ prefix: '/api/local-media' });
 	}
 
-	setupRouter (router) {
+	setupRouter(router) {
 		super.setupRouter(router);
 		// router.use(checkPassword);
 

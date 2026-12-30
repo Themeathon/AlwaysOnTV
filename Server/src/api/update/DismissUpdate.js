@@ -1,15 +1,15 @@
 import Joi from 'joi';
 
-import AbstractEndpoint from '../AbstractEndpoint.js';
-
 import Config from '#utils/Config.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class DismissUpdate extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.dismissUpdate);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			body: Joi.object({
 				version: Joi.string().required(),
@@ -17,7 +17,7 @@ class DismissUpdate extends AbstractEndpoint {
 		});
 	}
 
-	async dismissUpdate (ctx, next) {
+	async dismissUpdate(ctx, next) {
 		Config.dismissedUpdateVersion = ctx.request.body.version;
 
 		return super.success(ctx, next, { dismissed_version: Config.dismissedUpdateVersion });

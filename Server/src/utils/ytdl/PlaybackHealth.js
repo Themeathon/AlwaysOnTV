@@ -8,33 +8,33 @@ export default class PlaybackHealth {
 	static failures = 0;
 	static lastError = null;
 
-	static recordSuccess () {
+	static recordSuccess() {
 		this.botCheck = null;
 		this.failures = 0;
 		this.lastError = null;
 	}
 
-	static recordBotCheck (withCookies) {
+	static recordBotCheck(withCookies) {
 		this.botCheck = { at: Date.now(), with_cookies: withCookies };
 	}
 
-	static recordFailure (message) {
+	static recordFailure(message) {
 		this.failures++;
 		this.lastError = message;
 	}
 
 	// New cookies or a new yt-dlp deserve a fresh attempt before the banner comes back
-	static reset () {
+	static reset() {
 		this.recordSuccess();
 	}
 
-	static get state () {
+	static get state() {
 		if (this.botCheck) return 'bot_check';
 		if (this.failures >= FAILURE_THRESHOLD) return 'failing';
 		return 'ok';
 	}
 
-	static toJSON () {
+	static toJSON() {
 		return {
 			state: this.state,
 			bot_check_with_cookies: this.botCheck?.with_cookies ?? false,
