@@ -143,6 +143,11 @@ public
 
 # End of https://www.toptal.com/developers/gitignore/api/node
 
+data/
+backups/
+.update-staging/
+.update-previous/
+.pending-update.json
 data.db
 config.json
 queue.json

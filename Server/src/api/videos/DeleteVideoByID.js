@@ -1,10 +1,10 @@
 import console from 'node:console';
 import fs from 'node:fs';
 import path from 'node:path';
-import process from 'node:process';
 
 import Joi from 'joi';
 import VideoDatabase from '#db/VideoDatabase.js';
+import { PATHS } from '#utils/Paths.js';
 import AbstractEndpoint from '../AbstractEndpoint.js';
 
 class DeleteVideoByID extends AbstractEndpoint {
@@ -46,8 +46,7 @@ class DeleteVideoByID extends AbstractEndpoint {
 
 			if (thumbnail && thumbnail.startsWith('/thumbnails/')) {
 				try {
-					const relativePath = thumbnail.replace(/^\//, '');
-					const filePath = path.join(process.cwd(), 'public',  relativePath);
+					const filePath = path.join(PATHS.thumbnailsDir, path.basename(thumbnail));
 
 					await fs.unlink(filePath, (err) => {
 						if (err) {

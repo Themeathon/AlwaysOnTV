@@ -1,12 +1,10 @@
 import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath, URL } from 'node:url';
+import { URL } from 'node:url';
 
+import { PATHS } from '#utils/Paths.js';
 import PlaybackHealth from '#utils/ytdl/PlaybackHealth.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-export const COOKIES_PATH = path.resolve(__dirname, '..', '..', '..', 'cookies.txt');
+export const COOKIES_PATH = PATHS.cookies;
 
 let cached = { mtime: 0, cookies: [] };
 

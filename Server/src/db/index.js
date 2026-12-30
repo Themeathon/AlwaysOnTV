@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import Knex from 'knex';
 import pino from '#utils/Pino.js';
+import { PATHS } from '#utils/Paths.js';
 
 let knex;
 
@@ -8,7 +9,7 @@ export async function initializeDatabase () {
 	knex = Knex({
 		client: 'better-sqlite3',
 		connection: {
-			filename: './data.db',
+			filename: PATHS.db,
 		},
 		useNullAsDefault: true,
 	});
