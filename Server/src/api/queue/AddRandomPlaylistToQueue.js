@@ -22,13 +22,13 @@ class AddRandomPlaylistToQueueMiddleware extends AbstractEndpoint {
 
 	async addRandomPlaylistToQueue(ctx, next) {
 		try {
-			const playlist = await this.fetchPlaylist(ctx.request.body);
+			const playlist = await fetchPlaylist(ctx.request.body);
 
 			if (!playlist || !playlist.videos?.length) {
 				return super.error(ctx, 'Playlist not found or contains no videos');
 			}
 
-			await VideoQueue.add(this.formatVideos(playlist));
+			await VideoQueue.add(formatVideos(playlist));
 			return super.success(ctx, next, 'Playlist videos added to queue');
 		} catch (error) {
 			return super.error(ctx, error);

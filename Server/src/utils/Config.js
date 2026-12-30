@@ -1,6 +1,6 @@
+import fs from 'node:fs';
 import process from 'node:process';
 
-import chokidar from 'chokidar';
 import { LowSync } from 'lowdb';
 import { JSONFileSync } from 'lowdb/node';
 
@@ -47,9 +47,7 @@ const youtubeDefaults = () => ({
 
 export default class Config {
 	static {
-		this.savedManually = false;
 		this.path = PATHS.config;
-		this.watcher = null;
 
 		const adapter = new JSONFileSync(this.path);
 
@@ -57,23 +55,14 @@ export default class Config {
 		this.load();
 
 		if (process.env.NODE_ENV !== 'test' && process.env.AOTV_DISABLE_CONFIG_WATCHER !== '1') {
-			this.watcher = chokidar.watch(this.path).on('change', () => {
-				if (this.savedManually) {
-					this.savedManually = false;
-					return;
+			// Also fires for the server's own saves, where loading the file again changes nothing
+			fs.watchFile(this.path, { interval: 1000, persistent: false }, () => {
+				try {
+					this.load();
+				} catch (error) {
+					pino.error(`Could not reload config.json, keeping the current settings: ${error.message}`);
 				}
-
-				pino.info('Config changed, reloading...');
-
-				this.load();
 			});
-		}
-	}
-
-	static async closeWatcher() {
-		if (this.watcher) {
-			await this.watcher.close();
-			this.watcher = null;
 		}
 	}
 
@@ -143,7 +132,6 @@ export default class Config {
 	}
 
 	static save() {
-		this.savedManually = true;
 		return this.db.write();
 	}
 
@@ -298,10 +286,6 @@ export class ServerConfig {
 
 	static get port() {
 		return this.config.port;
-	}
-
-	static get api_url() {
-		return this.config.api_url;
 	}
 }
 

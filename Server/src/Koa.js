@@ -4,11 +4,8 @@ import path from 'node:path';
 import cors from '@koa/cors';
 import etag from '@koa/etag';
 import Koa from 'koa';
-import { koaBody } from 'koa-body';
 import conditional from 'koa-conditional-get';
-import json from 'koa-json';
 import mount from 'koa-mount';
-import responseTime from 'koa-response-time';
 import serve from 'koa-static';
 
 import { ServerConfig } from '#utils/Config.js';
@@ -16,6 +13,7 @@ import { PATHS } from '#utils/Paths.js';
 import pino from '#utils/Pino.js';
 
 import setupRouters from './api/index.js';
+import bodyParser from './bodyParser.js';
 import Socket from './Socket.js';
 
 async function setupKoa() {
@@ -49,14 +47,9 @@ async function setupKoa() {
 		origin: '*',
 		maxAge: 1728000,
 	}));
-	app.use(responseTime({ hrtime: true }));
-	app.use(koaBody({
-		multipart: true,
-		jsonLimit: '3mb',
-	}));
+	app.use(bodyParser);
 	app.use(conditional());
 	app.use(etag());
-	app.use(json());
 
 	app.use(mount('/thumbnails', serve(PATHS.thumbnailsDir)));
 	app.use(mount(serve(PATHS.publicDir)));

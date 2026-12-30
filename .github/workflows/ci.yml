@@ -5,19 +5,25 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Where to run. Use self-hosted when GitHub's runners are stuck.
+        type: choice
+        options: [github, self-hosted]
+        default: github
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # The runner is part of the group, so a self-hosted run does not wait for the stuck one it replaces
+  group: ci-${{ github.ref }}-${{ inputs.runner || 'github' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   lint:
     name: Lint
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, Linux]
+    runs-on: ${{ inputs.runner == 'self-hosted' && fromJSON('["self-hosted", "Linux"]') || 'ubuntu-24.04' }}
 
     steps:
       - uses: actions/checkout@v7
@@ -39,8 +45,7 @@ jobs:
 
   server-tests:
     name: Server Tests
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, Linux]
+    runs-on: ${{ inputs.runner == 'self-hosted' && fromJSON('["self-hosted", "Linux"]') || 'ubuntu-24.04' }}
 
     steps:
       - uses: actions/checkout@v7
@@ -57,8 +62,7 @@ jobs:
 
   client-build:
     name: Client Build
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, Linux]
+    runs-on: ${{ inputs.runner == 'self-hosted' && fromJSON('["self-hosted", "Linux"]') || 'ubuntu-24.04' }}
 
     steps:
       - uses: actions/checkout@v7
@@ -73,10 +77,31 @@ jobs:
           npm ci
           npm run build
 
+  browser-tests:
+    name: Browser Tests
+    runs-on: ${{ inputs.runner == 'self-hosted' && fromJSON('["self-hosted", "Linux"]') || 'ubuntu-24.04' }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26.x'
+
+      - name: Install Server dependencies
+        working-directory: Server
+        run: npm ci
+
+      - name: Build Client and use it in a real browser
+        working-directory: Client
+        run: |
+          npm ci
+          npm run build
+          npm run test:e2e
+
   client-tests:
     name: Client Tests
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, Linux]
+    runs-on: ${{ inputs.runner == 'self-hosted' && fromJSON('["self-hosted", "Linux"]') || 'ubuntu-24.04' }}
 
     steps:
       - uses: actions/checkout@v7
@@ -93,8 +118,7 @@ jobs:
 
   packaging-smoke:
     name: Packaging Smoke Test
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, Linux]
+    runs-on: ${{ inputs.runner == 'self-hosted' && fromJSON('["self-hosted", "Linux"]') || 'ubuntu-24.04' }}
 
     steps:
       - uses: actions/checkout@v7

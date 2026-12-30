@@ -1,17 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const cookieStore = vi.hoisted(() => new Map());
+const mocks = vi.hoisted(() => ({ password: '' }));
 
-vi.mock('vue3-cookies', () => ({
-	useCookies: () => ({
-		cookies: {
-			isKey: key => cookieStore.has(key),
-			get: key => cookieStore.get(key) ?? null,
-			set: (key, value) => cookieStore.set(key, value),
-			remove: key => cookieStore.delete(key),
-		},
-	}),
-}));
+vi.mock('@/password', () => ({ getPassword: () => mocks.password }));
 
 import api, { API_URL, auth, getErrorMessage, getMPDForVideo, isLoading, queue } from '@/ky';
 
@@ -80,7 +71,7 @@ describe('ky client hooks', () => {
 	let fetchMock;
 
 	beforeEach(() => {
-		cookieStore.clear();
+		mocks.password = '';
 		isLoading.value = false;
 		fetchMock = vi.fn();
 		vi.stubGlobal('fetch', fetchMock);
@@ -101,7 +92,7 @@ describe('ky client hooks', () => {
 
 	describe.each(clients)('$name client', ({ client, path, expectedPrefix }) => {
 		it('injects Authorization header when password cookie exists', async () => {
-			cookieStore.set('password', 'secret-pass');
+			mocks.password = 'secret-pass';
 			fetchMock.mockResolvedValueOnce(jsonResponse({ status: 'success', data: { ok: true } }));
 
 			await client.get(path).json();

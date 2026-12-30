@@ -30,7 +30,7 @@ class GetVideoFromYouTube extends AbstractEndpoint {
 			const ytdlData = {
 				id: data.videoDetails.videoId,
 				title: data.videoDetails.title,
-				thumbnail_url: data.videoDetails.thumbnails?.reverse()[0]?.url,
+				thumbnail_url: data.videoDetails.thumbnails?.at(-1)?.url,
 				length: data.videoDetails.lengthSeconds,
 				age_restricted: data.videoDetails.age_restricted,
 			};

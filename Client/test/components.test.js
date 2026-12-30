@@ -7,7 +7,6 @@ import * as components from 'vuetify/components';
 import * as directives from 'vuetify/directives';
 
 const mocks = vi.hoisted(() => {
-	const cookieStore = new Map();
 	const socketListeners = new Map();
 	const emitterListeners = new Map();
 
@@ -53,7 +52,6 @@ const mocks = vi.hoisted(() => {
 			if (!emitterListeners.has(event)) emitterListeners.set(event, new Set());
 			emitterListeners.get(event).add(handler);
 		}),
-		$once: vi.fn(),
 		$off: vi.fn((event, handler) => {
 			const handlers = emitterListeners.get(event);
 			if (!handlers) return;
@@ -67,15 +65,12 @@ const mocks = vi.hoisted(() => {
 		}),
 	};
 
-	const cookies = {
-		isKey: vi.fn(key => cookieStore.has(key)),
-		get: vi.fn(key => cookieStore.get(key) ?? null),
-		set: vi.fn((key, value) => cookieStore.set(key, value)),
-		remove: vi.fn(key => cookieStore.delete(key)),
+	const password = {
+		getPassword: vi.fn(() => ''),
+		savePassword: vi.fn(),
 	};
 
 	return {
-		cookieStore,
 		socketListeners,
 		emitterListeners,
 		makeKyPromise,
@@ -91,13 +86,11 @@ const mocks = vi.hoisted(() => {
 		socket,
 		triggerSocketEvent,
 		emitter,
-		cookies,
+		password,
 	};
 });
 
-vi.mock('vue3-cookies', () => ({
-	useCookies: () => ({ cookies: mocks.cookies }),
-}));
+vi.mock('@/password', () => mocks.password);
 
 vi.mock('@/ky', () => ({
 	default: {
@@ -171,7 +164,6 @@ const findBtnByIcon = (wrapper, iconOrIcons) => {
 };
 
 beforeEach(() => {
-	mocks.cookieStore.clear();
 	mocks.socketListeners.clear();
 	mocks.emitterListeners.clear();
 
@@ -187,13 +179,9 @@ beforeEach(() => {
 	mocks.socket.on.mockClear();
 	mocks.socket.off.mockClear();
 	mocks.emitter.$on.mockClear();
-	mocks.emitter.$once.mockClear();
 	mocks.emitter.$off.mockClear();
 	mocks.emitter.$emit.mockClear();
-	mocks.cookies.isKey.mockClear();
-	mocks.cookies.get.mockClear();
-	mocks.cookies.set.mockClear();
-	mocks.cookies.remove.mockClear();
+	mocks.password.savePassword.mockClear();
 
 	const release = useReleaseUpdate();
 	release.status.value = null;
@@ -245,7 +233,7 @@ describe('Authorization.vue', () => {
 		await authorizeBtn.trigger('click');
 		await flushPromises();
 
-		expect(mocks.cookies.set).toHaveBeenCalledWith('password', 'my-secret', '1y');
+		expect(mocks.password.savePassword).toHaveBeenCalledWith('my-secret');
 		expect(mocks.authPost).toHaveBeenCalledTimes(2);
 		expect(mocks.ensureSocketConnected).toHaveBeenCalledTimes(1);
 		expect(wrapper.emitted('authenticate')).toHaveLength(1);

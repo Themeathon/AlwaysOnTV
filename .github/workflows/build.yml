@@ -2,10 +2,16 @@ name: Build
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Where to run. Use self-hosted when GitHub's runners are stuck.
+        type: choice
+        options: [github, self-hosted]
+        default: github
 
 jobs:
   build:
-    runs-on: ubuntu-26.04
+    runs-on: ${{ inputs.runner == 'self-hosted' && fromJSON('["self-hosted", "Linux"]') || 'ubuntu-24.04' }}
 
     steps:
       - uses: actions/checkout@v7

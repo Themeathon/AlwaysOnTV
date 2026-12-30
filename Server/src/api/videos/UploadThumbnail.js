@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -6,7 +7,10 @@ import Joi from 'joi';
 import VideoDatabase from '#db/VideoDatabase.js';
 import { PATHS } from '#utils/Paths.js';
 
+import { readBody } from '../../bodyParser.js';
 import AbstractEndpoint from '../AbstractEndpoint.js';
+
+const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 class UploadThumbnail extends AbstractEndpoint {
 	setup() {
@@ -34,13 +38,16 @@ class UploadThumbnail extends AbstractEndpoint {
 	}
 
 	async uploadThumbnail(ctx, next) {
+		const body = await readBody(ctx, MAX_UPLOAD_BYTES);
+
 		try {
-			const file = ctx.request.files?.thumbnail;
-			if (!file) {
+			const form = await new Response(body, { headers: { 'content-type': ctx.get('content-type') } }).formData().catch(() => null);
+			const file = form?.get('thumbnail');
+			if (!file?.name) {
 				return super.error(ctx, 'No thumbnail file uploaded');
 			}
 
-			const ext = path.extname(file.originalFilename).toLowerCase();
+			const ext = path.extname(file.name).toLowerCase();
 			const allowedExtensions = ['.png', '.jpg', '.jpeg', '.webp', '.gif'];
 
 			if (!allowedExtensions.includes(ext)) {
@@ -53,8 +60,7 @@ class UploadThumbnail extends AbstractEndpoint {
 
 			await fs.mkdir(path.dirname(targetPath), { recursive: true });
 
-			await fs.copyFile(file.filepath, targetPath);
-			await fs.unlink(file.filepath).catch(() => {});
+			await fs.writeFile(targetPath, Buffer.from(await file.arrayBuffer()));
 
 			await VideoDatabase.updateVideo(ctx.videoId, {
 				thumbnail_url: publicPath,

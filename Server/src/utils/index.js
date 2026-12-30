@@ -3,14 +3,9 @@ import { URL } from 'node:url';
 
 import got from 'got';
 
-import { ServerConfig } from '#utils/Config.js';
 import pino from '#utils/Pino.js';
 
 export default class Utils {
-	static proxy(url) {
-		return `${ServerConfig.api_url}/proxy/${url}`;
-	}
-
 	static async sleep(ms) {
 		return new Promise(r => {
 			setTimeout(r, ms);

@@ -1,4 +1,4 @@
-import { execSync, spawn } from 'node:child_process';
+import { execFileSync, execSync, spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -43,9 +43,8 @@ class ScanLocalVideos extends AbstractEndpoint {
 		const thumbnailPublicPath = `/thumbnails/${thumbnailFileName}`;
 		const absoluteThumbnailPath = path.join(thumbnailDir, thumbnailFileName);
 
-		const ffprobeCmd = `ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${filePath}"`;
 		try {
-			const stdout = execSync(ffprobeCmd, { stdio: 'pipe' });
+			const stdout = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', filePath], { stdio: 'pipe' });
 			const duration = parseFloat(stdout.toString().trim()) || 0;
 
 			let timestamp = '1';

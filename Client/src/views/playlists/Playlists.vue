@@ -650,7 +650,6 @@
 </template>
 
 <script setup>
-import _ from 'lodash';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useDisplay } from 'vuetify';
 
@@ -658,6 +657,7 @@ import placeholderImage from '@/assets/placeholder-500x700.jpg';
 import SelectGameDialog from '@/composables/SelectGameDialog.vue';
 import { formatClock } from '@/duration';
 import ky, { getErrorMessage, isLoading } from '@/ky';
+import { chunkItems, debounce } from '@/utils';
 
 const snackbar = ref(false);
 const snackbarText = ref('');
@@ -723,7 +723,7 @@ watch(searchInput, newValue => {
 	searchForYTplaylists();
 });
 
-const searchForYTplaylists = _.debounce(async () => {
+const searchForYTplaylists = debounce(async () => {
 	if (!searchInput.value) {
 		selectedYTplaylist.value = false;
 	} else {
@@ -807,7 +807,7 @@ const queuePlaylist = async () => {
 const { name } = useDisplay();
 
 const sortedPlaylists = computed(() => {
-	const filtered = _.filter(playlists.value, playlist => {
+	const filtered = playlists.value.filter(playlist => {
 		if (!playlistSearch.value) return true;
 		return playlist.title.toLowerCase().includes(playlistSearch.value.toLowerCase());
 	});
@@ -848,7 +848,7 @@ const chunkedPlaylists = computed(() => {
 		default: chunk = 12; break;
 	}
 
-	return _.chunk(sortedPlaylists.value, chunk);
+	return chunkItems(sortedPlaylists.value, chunk);
 });
 
 watch([playlistSearch, sortBy, sortDesc], () => {

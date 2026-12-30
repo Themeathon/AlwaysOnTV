@@ -1,8 +1,14 @@
-import emitter from 'tiny-emitter/instance';
+const listeners = new Map();
 
 export default {
-	$on: (...args) => emitter.on(...args),
-	$once: (...args) => emitter.once(...args),
-	$off: (...args) => emitter.off(...args),
-	$emit: (...args) => emitter.emit(...args),
+	$on(event, handler) {
+		if (!listeners.has(event)) listeners.set(event, new Set());
+		listeners.get(event).add(handler);
+	},
+	$off(event, handler) {
+		listeners.get(event)?.delete(handler);
+	},
+	$emit(event, ...args) {
+		for (const handler of [...listeners.get(event) ?? []]) handler(...args);
+	},
 };

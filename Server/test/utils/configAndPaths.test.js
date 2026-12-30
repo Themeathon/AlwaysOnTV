@@ -14,7 +14,6 @@ const { createPaths, ensureDataDir, PATHS } = await import('../../src/utils/Path
 
 describe('Config and Paths', () => {
 	after(async () => {
-		await Config.closeWatcher();
 		fs.rmSync(tmpDir, { recursive: true, force: true });
 	});
 
@@ -60,11 +59,9 @@ describe('Config and Paths', () => {
 	});
 
 	describe('Config', () => {
-		it('redirects PATHS to isolated temp directories and disables chokidar watcher in test mode', async () => {
+		it('redirects PATHS to isolated temp directories ', async () => {
 			assert.equal(PATHS.dataDir, path.resolve(process.env.AOTV_DATA_DIR));
 			assert.equal(PATHS.cacheDownloadsDir, path.resolve(process.env.AOTV_CACHE_DIR));
-			assert.equal(Config.watcher, null);
-			await Config.closeWatcher();
 		});
 
 		it('loads defaults, persists getters/setters to disk, and survives reload', () => {

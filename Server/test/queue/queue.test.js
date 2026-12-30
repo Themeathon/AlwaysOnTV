@@ -71,12 +71,6 @@ describe('Queues', () => {
 		ytdl.getDashMPD = originals.getDashMPD;
 		ytdl.warmVideo = originals.warmVideo;
 		RandomPlaylistDatabase.getRandomVideo = originals.getRandomVideo;
-
-		ytdl.info_cache.close();
-		ytdl.stream_cache.close();
-		ytdl.manifest_cache.close();
-		ytdl.manifest_formats.close();
-		await Config.closeWatcher();
 		fs.rmSync(tmpDir, { recursive: true, force: true });
 	});
 
