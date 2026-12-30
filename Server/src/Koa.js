@@ -33,8 +33,8 @@ async function setupKoa () {
 	});
 
 	app.on('error', err => {
-		if (err.code === 'ECONNRESET') {
-			// This is fine, we shall allow it.
+		if (err.code === 'ECONNRESET' || err.code === 'ECONNABORTED' || err.code === 'EPIPE') {
+			// Client disconnected mid-response; harmless and expected.
 			return;
 		}
 

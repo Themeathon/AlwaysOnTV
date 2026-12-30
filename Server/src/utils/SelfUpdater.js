@@ -20,8 +20,8 @@ const CLIENT_DIR = path.join(ROOT_DIR, 'Client');
 const NPM = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const NPM_TIMEOUT = 10 * 60_000;
 
-// better-sqlite3 is the one native module; if its build broke, the server would not start again
-const SMOKE_TEST = 'const Database = (await import("better-sqlite3")).default; new Database(":memory:").prepare("select 1").get();';
+// Verify Node's built-in sqlite and Knex load cleanly before restarting
+const SMOKE_TEST = 'const { DatabaseSync } = await import("node:sqlite"); await import("knex"); const db = new DatabaseSync(":memory:"); try { db.prepare("select 1").get(); } finally { db.close(); }';
 
 function npm (args, cwd) {
 	// Windows can only start npm.cmd through a shell; the arguments are fixed strings
