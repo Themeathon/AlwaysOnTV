@@ -17,7 +17,7 @@ jobs:
   lint:
     name: Lint
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, linux]
+    runs-on: [self-hosted, Linux]
 
     steps:
       - uses: actions/checkout@v7
@@ -40,7 +40,7 @@ jobs:
   server-tests:
     name: Server Tests
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, linux]
+    runs-on: [self-hosted, Linux]
 
     steps:
       - uses: actions/checkout@v7
@@ -58,7 +58,7 @@ jobs:
   client-build:
     name: Client Build
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, linux]
+    runs-on: [self-hosted, Linux]
 
     steps:
       - uses: actions/checkout@v7
@@ -76,7 +76,7 @@ jobs:
   client-tests:
     name: Client Tests
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, linux]
+    runs-on: [self-hosted, Linux]
 
     steps:
       - uses: actions/checkout@v7
@@ -94,7 +94,7 @@ jobs:
   packaging-smoke:
     name: Packaging Smoke Test
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, linux]
+    runs-on: [self-hosted, Linux]
 
     steps:
       - uses: actions/checkout@v7
