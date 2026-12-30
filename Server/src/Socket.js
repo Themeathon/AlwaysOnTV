@@ -11,6 +11,7 @@ export default class Socket {
 
 		this.current_video_time = 0;
 		this.current_video_length = 0;
+		this.playerSockets = new Set();
 	}
 
 	static setup (server) {
@@ -25,6 +26,23 @@ export default class Socket {
 		});
 
 		this.io.on('connection', (socket) => {
+			socket.on('player_register', () => {
+				this.playerSockets.add(socket.id);
+				this.io.emit('player_status', { active: this.playerSockets.size > 0 });
+			});
+
+			socket.on('player_unregister', () => {
+				if (this.playerSockets.delete(socket.id)) {
+					this.io.emit('player_status', { active: this.playerSockets.size > 0 });
+				}
+			});
+
+			socket.on('disconnect', () => {
+				if (this.playerSockets.delete(socket.id)) {
+					this.io.emit('player_status', { active: this.playerSockets.size > 0 });
+				}
+			});
+
 			socket.on('playback_update', (msg) => {
 				this.currentVideoTime = msg.time;
 				this.currentVideoLength = msg.length;
@@ -56,6 +74,7 @@ export default class Socket {
 				socket.emit('request_video_time', {
 					progress: this.currentVideoTime,
 					length: this.currentVideoLength,
+					playerActive: this.playerSockets.size > 0,
 				});
 			});
 
