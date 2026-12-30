@@ -132,7 +132,7 @@
 				<v-row class="mb-4">
 					<v-col
 						v-for="item in chunkedPlaylists[page - 1]"
-						:key="item.title"
+						:key="item.randomPlaylist ? 'random-playlist' : item.id"
 						cols="12"
 						sm="12"
 						md="6"
@@ -454,7 +454,6 @@
 									<v-text-field
 										v-model="selectedYTplaylist.title"
 										label="Playlist Title"
-										readonly
 										variant="solo-filled"
 										hide-details
 									/>
@@ -538,7 +537,7 @@
 						</v-col>
 					</v-row>
 				</v-container>
-				<small>Creates a playlist with the YouTube playlist name. Adds all the videos with the selected game and optionally adds them to the random playlist.</small>
+				<small>Creates a playlist with the given name (or updates the existing playlist if this YouTube playlist was already imported). Adds new videos with the selected game and optionally adds them to the random playlist.</small>
 			</v-card-text>
 			<v-card-actions>
 				<v-spacer />
@@ -652,7 +651,7 @@
 
 <script setup>
 import _ from 'lodash';
-import ky, { isLoading } from '@/ky';
+import ky, { isLoading, getErrorMessage } from '@/ky';
 import { onMounted, ref, computed, watch } from 'vue';
 import { useDisplay } from 'vuetify';
 
@@ -748,7 +747,7 @@ const searchForYTplaylists = _.debounce(async () => {
 			selectedYTplaylist.value = data;
 		}
 		catch (error) {
-			const message = await error.response.text();
+			const message = await getErrorMessage(error);
 
 			snackbar.value = true;
 			snackbarText.value = message;
@@ -799,7 +798,7 @@ const queuePlaylist = async () => {
 		snackbarText.value = 'Successfully queued playlist.';
 	}
 	catch (error) {
-		const message = await error.response.text();
+		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
 		snackbarText.value = message;
@@ -900,7 +899,7 @@ const createPlaylist = async () => {
 		snackbarText.value = 'Successfully added playlist.';
 	}
 	catch (error) {
-		const message = await error.response.text();
+		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
 		snackbarText.value = message;
@@ -909,9 +908,10 @@ const createPlaylist = async () => {
 
 const importPlaylist = async () => {
 	try {
-		await ky
+		const result = await ky
 			.put('playlists', {
 				json: {
+					title: selectedYTplaylist.value.title,
 					gameId: selectedGame.value.id,
 					youTubePlaylistID: selectedYTplaylist.value.id,
 					addNewToRandomPlaylist: addVideosToRandomPlaylist.value,
@@ -923,12 +923,21 @@ const importPlaylist = async () => {
 
 		importPlaylistDialog.value = false;
 		newPlaylistName.value = '';
+		searchInput.value = '';
+		selectedYTplaylist.value = false;
 
 		snackbar.value = true;
-		snackbarText.value = 'Successfully imported playlist.';
+		if (result?.updated) {
+			snackbarText.value = result.addedVideosCount > 0
+				? `Updated playlist: added ${result.addedVideosCount} new video${result.addedVideosCount === 1 ? '' : 's'}.`
+				: 'Playlist is already up to date.';
+		}
+		else {
+			snackbarText.value = 'Successfully imported playlist.';
+		}
 	}
 	catch (error) {
-		const message = await error.response.text();
+		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
 		snackbarText.value = message;
@@ -960,7 +969,7 @@ const deletePlaylistConfirmed = async () => {
 		snackbarText.value = 'Successfully deleted playlist.';
 	}
 	catch (error) {
-		const message = await error.response.text();
+		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
 		snackbarText.value = message;

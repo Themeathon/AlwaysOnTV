@@ -40,6 +40,37 @@ const MIGRATIONS = [
 			}
 		},
 	},
+	{
+		version: 2,
+		name: 'playlists-youtube-id-and-non-unique-title',
+		disableForeignKeys: true,
+		async up (trx) {
+			if (!(await trx.schema.hasTable('playlists'))) return;
+
+			const hasYouTubePlaylistId = await trx.schema.hasColumn('playlists', 'youtube_playlist_id');
+
+			await trx.schema.createTable('playlists_new', table => {
+				table.increments('id').notNullable().comment('Incremental Playlist ID');
+				table.timestamp('created_at').notNullable().defaultTo(trx.fn.now()).comment('Playlist Creation Date');
+				table.string('title').notNullable().defaultTo(null).comment('Playlist Title');
+				table.string('youtube_playlist_id').unique().nullable().defaultTo(null).comment('YouTube Playlist ID');
+			});
+
+			if (hasYouTubePlaylistId) {
+				await trx.raw(
+					'INSERT INTO playlists_new (id, created_at, title, youtube_playlist_id) SELECT id, created_at, title, youtube_playlist_id FROM playlists',
+				);
+			}
+			else {
+				await trx.raw(
+					'INSERT INTO playlists_new (id, created_at, title) SELECT id, created_at, title FROM playlists',
+				);
+			}
+
+			await trx.schema.dropTable('playlists');
+			await trx.schema.renameTable('playlists_new', 'playlists');
+		},
+	},
 ];
 
 export const CURRENT_SCHEMA_VERSION = MIGRATIONS.at(-1)?.version ?? 0;
@@ -69,10 +100,31 @@ export async function runDatabaseMigrations (knex) {
 
 	for (const step of pending) {
 		pino.info(`[DB] Running migration v${step.version} (${step.name})...`);
-		await knex.transaction(async trx => {
-			await step.up(trx);
-		});
-		await setUserVersion(knex, step.version);
+
+		if (step.disableForeignKeys) {
+			// PRAGMA foreign_keys cannot be toggled inside a transaction in SQLite
+			await knex.raw('PRAGMA foreign_keys = OFF');
+		}
+
+		try {
+			await knex.transaction(async trx => {
+				await step.up(trx);
+			});
+
+			if (step.disableForeignKeys) {
+				const violations = await knex.raw('PRAGMA foreign_key_check');
+				if (Array.isArray(violations) && violations.length > 0) {
+					throw new Error(`Foreign key check failed after migration v${step.version}: ${JSON.stringify(violations)}`);
+				}
+			}
+
+			await setUserVersion(knex, step.version);
+		}
+		finally {
+			if (step.disableForeignKeys) {
+				await knex.raw('PRAGMA foreign_keys = ON');
+			}
+		}
 	}
 
 	pino.info(`[DB] Migrated schema v${current} -> v${CURRENT_SCHEMA_VERSION}`);

@@ -18,7 +18,9 @@ class PlaylistDatabase extends AbstractDatabase {
 
 			table.timestamp('created_at').notNullable().defaultTo(this.knex.fn.now()).comment('Playlist Creation Date');
 
-			table.string('title').unique().notNullable().defaultTo(null).comment('Playlist Title');
+			table.string('title').notNullable().defaultTo(null).comment('Playlist Title');
+
+			table.string('youtube_playlist_id').unique().nullable().defaultTo(null).comment('YouTube Playlist ID');
 		});
 	}
 
@@ -40,8 +42,14 @@ class PlaylistDatabase extends AbstractDatabase {
 	async getByTitle (title) {
 		return await this.getKnex()
 			.select('*')
-			.whereRaw('LOWER(title) LIKE LOWER(?)', title)
+			.whereRaw('LOWER(title) = LOWER(?)', title)
 			.first();
+	}
+
+	async getByYouTubePlaylistID (youtubePlaylistId) {
+		if (!youtubePlaylistId) return undefined;
+
+		return this.tryGet({ youtube_playlist_id: youtubePlaylistId });
 	}
 
 	/**
@@ -67,11 +75,39 @@ class PlaylistDatabase extends AbstractDatabase {
 		if (youTubePlaylist) {
 			try {
 				const playlist = youTubePlaylist;
+				const youtubePlaylistId = playlist.id || null;
+				let playlistId;
+				let updated = false;
+				let addedVideosCount = 0;
 
 				await this.knex.transaction(async trx => {
-					// Create the playlist
-					const [playlistId] = await trx(this.table_name)
-						.insert({ title: playlist.title });
+					const existingPlaylist = youtubePlaylistId
+						? await trx(this.table_name).where({ youtube_playlist_id: youtubePlaylistId }).first()
+						: null;
+
+					let existingPlaylistVideoIds = null;
+					let index = 0;
+
+					if (existingPlaylist) {
+						playlistId = existingPlaylist.id;
+						updated = true;
+
+						const existingRows = await trx('playlist_videos')
+							.select('videoId', 'index')
+							.where({ playlistId });
+
+						existingPlaylistVideoIds = new Set(existingRows.map(row => row.videoId));
+						index = existingRows.reduce((max, row) => Math.max(max, row.index), 0);
+					}
+					else {
+						const playlistTitle = title?.trim() || playlist.title;
+						const [insertedId] = await trx(this.table_name)
+							.insert({
+								title: playlistTitle,
+								youtube_playlist_id: youtubePlaylistId,
+							});
+						playlistId = insertedId;
+					}
 
 					// Iterate over the videos we want to add
 					for (const video of playlist.videos) {
@@ -81,6 +117,8 @@ class PlaylistDatabase extends AbstractDatabase {
 							.where('id', video.id)
 							.first();
 
+						const videoLength = Number.isFinite(video.length) ? Math.max(0, Math.floor(video.length)) : 0;
+
 						// If we don't have it in the database, add it
 						if (!dbVideo) {
 							await trx('videos')
@@ -88,7 +126,7 @@ class PlaylistDatabase extends AbstractDatabase {
 									id: video.id,
 									title: video.title,
 									thumbnail_url: video.thumbnail_url,
-									length: video.length,
+									length: videoLength,
 									gameId,
 									source_type: video.source_type,
 									file_path: '',
@@ -97,26 +135,25 @@ class PlaylistDatabase extends AbstractDatabase {
 							// If new videos that aren't yet in the database should be added to the random playlist
 							if (addNewToRandomPlaylist) {
 								await trx('random_playlist')
-									.insert({ videoId: video.id });
+									.insert({ videoId: video.id })
+									.onConflict('videoId')
+									.ignore();
 							}
 						}
 						// v1.1.0 update patch, will be removed in a newer version. Maybe v1.2.0
-						else if (!dbVideo.length) {
+						else if (!dbVideo.length && videoLength) {
 							await trx('videos')
 								.where({ id: video.id })
-								.update({ length: video.length });
+								.update({ length: videoLength });
 						}
 
-						// Get the latest index for the playlist
-						const results = (await trx('playlist_videos')
-							.select('index')
-							.where({ playlistId })
-							.orderBy('index', 'desc')
-							.limit(1)
-						)[0];
+						// When updating an existing playlist, only append videos not already in it
+						if (existingPlaylistVideoIds) {
+							if (existingPlaylistVideoIds.has(video.id)) continue;
+							existingPlaylistVideoIds.add(video.id);
+						}
 
-						// A lil' bit of math
-						const index = results?.index + 1 || 1;
+						index++;
 
 						// Insert the video in the playlist videos table
 						await trx('playlist_videos')
@@ -125,8 +162,17 @@ class PlaylistDatabase extends AbstractDatabase {
 								index,
 								videoId: video.id,
 							});
+
+						addedVideosCount++;
 					}
 				});
+
+				const playlistRecord = await super.getByID(playlistId);
+				return {
+					...playlistRecord,
+					updated,
+					addedVideosCount,
+				};
 			}
 			catch (error) {
 				pino.error('Error in PlaylistDatabase.createPlaylist');
@@ -135,16 +181,12 @@ class PlaylistDatabase extends AbstractDatabase {
 			}
 		}
 		else {
-			if (await this.getByTitle(title)) {
-				return false;
-			}
-
-			await this.insert({
-				title,
+			const playlistId = await this.insert({
+				title: title.trim(),
 			});
-		}
 
-		return this.getByTitle(title);
+			return super.getByID(playlistId);
+		}
 	}
 
 	async updatePlaylist (id, title) {
@@ -178,7 +220,13 @@ class PlaylistDatabase extends AbstractDatabase {
 					await trx('playlist_videos')
 						.where('playlistId', id)
 						.del();
+
+					await trx(this.table_name)
+						.where({ id })
+						.del();
 				});
+
+				return true;
 			}
 			catch (error) {
 				pino.error('Error in PlaylistDatabase.deletePlaylist');

@@ -593,7 +593,7 @@
 </template>
 
 <script setup>
-import ky, { isLoading } from '@/ky';
+import ky, { isLoading, getErrorMessage } from '@/ky';
 
 import { onMounted, ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -953,7 +953,7 @@ const addNewVideoToPlaylist = async () => {
 		snackbarText.value = 'Successfully added video to playlist.';
 	}
 	catch (error) {
-		const message = await error.response.text();
+		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
 		snackbarText.value = message;
@@ -980,7 +980,7 @@ const deletePlaylist = async () => {
 		});
 	}
 	catch (error) {
-		const message = await error.response.text();
+		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
 		snackbarText.value = message;
@@ -1003,7 +1003,7 @@ const removeVideoFromPlaylist = async (index) => {
 		snackbarText.value = 'Successfully deleted video from playlist.';
 	}
 	catch (error) {
-		const message = await error.response.text();
+		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
 		snackbarText.value = message;

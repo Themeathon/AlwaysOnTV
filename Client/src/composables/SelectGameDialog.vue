@@ -192,7 +192,7 @@
 </template>
 
 <script setup>
-import ky, { isLoading } from '@/ky';
+import ky, { isLoading, getErrorMessage } from '@/ky';
 import _ from 'lodash';
 import { ref, computed, watch } from 'vue';
 
@@ -295,7 +295,7 @@ const searchForGameOnTwitch = _.debounce(async () => {
 
 		searchedGames.value = games;
 	} catch (error) {
-		const message = await error.response.text();
+		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
 		snackbarText.value = message;
@@ -337,7 +337,7 @@ const addNewGame = async (category) => {
 		selectGame(addedGame);
 	}
 	catch (error) {
-		const message = await error.response.text();
+		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
 		snackbarText.value = message;

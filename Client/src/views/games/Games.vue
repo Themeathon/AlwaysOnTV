@@ -80,7 +80,7 @@
 				<v-row class="mb-4">
 					<v-col
 						v-for="item in chunkedGames[page - 1]"
-						:key="item.title"
+						:key="item.id"
 						cols="6"
 						sm="4"
 						md="3"
@@ -421,7 +421,7 @@
 </template>
 
 <script setup>
-import ky, {isLoading} from '@/ky';
+import ky, { isLoading, getErrorMessage } from '@/ky';
 import _ from 'lodash';
 import {computed, onMounted, ref, watch} from 'vue';
 import {useDisplay} from 'vuetify';
@@ -626,7 +626,7 @@ const addNewGame = async (category) => {
 		snackbarText.value = 'Successfully added game.';
 		snackbar.value = true;
 	} catch (error) {
-		const message = await error.response.text();
+		const message = await getErrorMessage(error);
 		snackbarText.value = message;
 		snackbar.value = true;
 	}
@@ -642,7 +642,7 @@ const deleteGame = async (game) => {
 		snackbar.value = true;
 		deleteDialog.value = false;
 	} catch (error) {
-		const message = await error.response.text();
+		const message = await getErrorMessage(error);
 		snackbarText.value = message;
 		snackbar.value = true;
 	}
@@ -663,7 +663,7 @@ const searchForGameOnTwitch = _.debounce(async () => {
 		}
 		searchedGames.value = result;
 	} catch (error) {
-		snackbarText.value = await error.response.text();
+		snackbarText.value = await getErrorMessage(error);
 		snackbar.value = true;
 	}
 }, 500);

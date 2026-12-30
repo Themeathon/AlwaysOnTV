@@ -482,7 +482,7 @@
 </template>
 
 <script setup>
-import ky, { isLoading } from '@/ky';
+import ky, { isLoading, getErrorMessage } from '@/ky';
 import { onMounted, ref, computed } from 'vue';
 import { socket, asyncEmit } from '@/socket';
 
@@ -635,7 +635,7 @@ const addRandomVideos = async amount => {
 		snackbarText.value = `Successfully added ${amount} random videos.`;
 	}
 	catch (error) {
-		const message = await error.response.text();
+		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
 		snackbarText.value = message;
@@ -723,7 +723,7 @@ const editQueuePosition = async () => {
 		snackbarText.value = 'Successfully edited queue.';
 	}
 	catch (error) {
-		const message = await error.response.text();
+		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
 		snackbarText.value = message;
@@ -747,7 +747,7 @@ const editQueuePositionStart = async (index) => {
 		snackbarText.value = 'Successfully moved the video to the beginning.';
 	}
 	catch (error) {
-		const message = await error.response.text();
+		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
 		snackbarText.value = message;
@@ -771,7 +771,7 @@ const editQueuePositionEnd = async (index) => {
 		snackbarText.value = 'Successfully moved the video to the end.';
 	}
 	catch (error) {
-		const message = await error.response.text();
+		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
 		snackbarText.value = message;
@@ -788,7 +788,7 @@ const deleteVideoFromQueue = async (index) => {
 		snackbarText.value = 'Successfully deleted video from queue.';
 	}
 	catch (error) {
-		const message = await error.response.text();
+		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
 		snackbarText.value = message;
@@ -853,7 +853,7 @@ const addNewVideoToQueue = async video => {
 		snackbarText.value = 'Successfully added video.';
 	}
 	catch (error) {
-		const message = await error.response.text();
+		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
 		snackbarText.value = message;
@@ -872,7 +872,7 @@ const clearQueue = async () => {
 		snackbarText.value = 'Successfully cleared queue.';
 	}
 	catch (error) {
-		const message = await error.response.text();
+		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
 		snackbarText.value = message;
@@ -893,7 +893,7 @@ const addToQueueFromHistory = async (videoId) => {
 		snackbarText.value = 'Successfully added video.';
 	}
 	catch (error) {
-		const message = await error.response.text();
+		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
 		snackbarText.value = message;
@@ -917,7 +917,7 @@ const addNewPlaylistToQueue = async () => {
 		snackbarText.value = 'Successfully added playlist to queue.';
 	}
 	catch (error) {
-		const message = await error.response.text();
+		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
 		snackbarText.value = message;

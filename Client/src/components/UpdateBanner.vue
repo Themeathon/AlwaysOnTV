@@ -177,7 +177,7 @@ import ky from '@/ky';
 import emitter from '@/event-bus';
 import { useReleaseUpdate } from '@/releaseUpdate';
 
-// Only asks the local server, which itself checks GitHub once a day
+// Only asks the local server, which itself checks GitHub every hour
 const REFRESH_INTERVAL = 60 * 60 * 1000;
 
 const update = ref(null);
