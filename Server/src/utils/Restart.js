@@ -1,2 +1,3 @@
-// Exit code the server uses to ask the launcher (index.js) for a restart
+// Exit codes the server uses to ask the launcher (index.js) to restart or apply a staged update
 export const RESTART_EXIT_CODE = 75;
+export const APPLY_UPDATE_EXIT_CODE = 76;

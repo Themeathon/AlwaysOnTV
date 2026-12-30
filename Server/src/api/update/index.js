@@ -5,6 +5,8 @@ import GetUpdate from './GetUpdate.js';
 import DismissUpdate from './DismissUpdate.js';
 import GetSelfUpdate from './GetSelfUpdate.js';
 import StartSelfUpdate from './StartSelfUpdate.js';
+import GetReleaseUpdate from './GetReleaseUpdate.js';
+import StartReleaseUpdate from './StartReleaseUpdate.js';
 
 class UpdateRouter extends AbstractRouter {
 	constructor () {
@@ -20,6 +22,8 @@ class UpdateRouter extends AbstractRouter {
 		router.post('/dismiss', ...DismissUpdate);
 		router.get('/self', ...GetSelfUpdate);
 		router.post('/self', ...StartSelfUpdate);
+		router.get('/release', ...GetReleaseUpdate);
+		router.post('/release', ...StartReleaseUpdate);
 	}
 }
 

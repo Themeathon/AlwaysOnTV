@@ -1,3 +1,4 @@
+import process from 'node:process';
 import { initializeDatabase } from './db/index.js';
 import setupKoa from './Koa.js';
 import Config from './utils/Config.js';
@@ -16,6 +17,8 @@ async function start () {
 	await initializeDatabase();
 
 	await setupKoa();
+
+	process.send?.({ type: 'ready' });
 
 	UpdateChecker.start();
 
