@@ -114,20 +114,26 @@ export default class YTDL {
 		return await ytClient.getPlaylist(playlistId);
 	}
 
-	// "1:02:03" → 3723
+	// "1:02:03" → 3723; returns 0 for non-numeric badges like "LIVE" or "SHORTS"
 	static durationStringToSeconds(durationString) {
-		return durationString.split(':').reduce((total, part) => total * 60 + Number(part), 0);
+		if (typeof durationString !== 'string' || !durationString.includes(':')) return 0;
+
+		const parts = durationString.split(':').map(part => Number(part.trim()));
+		if (parts.some(part => !Number.isFinite(part) || part < 0)) return 0;
+
+		return parts.reduce((total, part) => total * 60 + part, 0);
 	}
 
 	static async getPlaylist(playlistID, withVideos = true) {
 		if (!playlistID) return false;
 
 		try {
-			let playlist = await this.getPlaylistData(playlistID);
+			const canonicalId = YTDL.extractID(playlistID, 'playlist');
+			let playlist = await this.getPlaylistData(canonicalId);
 			const info = playlist.info || {};
 
 			const mappedPlaylist = {
-				id: playlist.id || playlistID,
+				id: playlist.id || canonicalId,
 				title: info.title || 'Unknown Playlist',
 				videoCount: info.total_items || playlist.items?.length || 0,
 				thumbnail_url: info.thumbnails?.[0]?.url || info.thumbnail?.url || '',

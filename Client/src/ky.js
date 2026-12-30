@@ -7,6 +7,20 @@ export let isLoading = ref(false);
 
 export const API_URL = import.meta.env.VITE_API_URL || '/';
 
+export async function getErrorMessage (error) {
+	if (error?.response) {
+		try {
+			const text = await error.response.text();
+			if (text) return text;
+		}
+		catch {
+			// Fall back to error.message
+		}
+	}
+
+	return error?.message || 'An unexpected error occurred';
+}
+
 function addAuthorization ({ request }) {
 	const { cookies } = useCookies();
 

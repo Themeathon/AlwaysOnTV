@@ -27,7 +27,7 @@ class RandomPlaylistDatabase extends AbstractDatabase {
 		const randomVideos = await this.getKnex()
 			.select('videoId')
 			.orderByRaw('RANDOM()')
-			.limit(10);
+			.limit(amount);
 
 		if (!randomVideos.length) {
 			return false;
@@ -181,7 +181,9 @@ class RandomPlaylistDatabase extends AbstractDatabase {
 	}
 
 	async deleteAllVideos () {
-		await this.delete();
+		await this.knex.transaction(async trx => {
+			await trx(this.table_name).del();
+		});
 
 		return true;
 	}

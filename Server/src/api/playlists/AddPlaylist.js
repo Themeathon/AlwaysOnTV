@@ -16,7 +16,7 @@ class AddPlaylist extends AbstractEndpoint {
 	getSchema () {
 		return Joi.object({
 			body: Joi.object({
-				title: Joi.string(),
+				title: Joi.string().allow(''),
 				gameId: Joi.string().default(GameDatabase.getDefaultGameID()),
 				youTubePlaylistID: Joi.string(),
 				addNewToRandomPlaylist: Joi.bool().default(true),
@@ -25,26 +25,26 @@ class AddPlaylist extends AbstractEndpoint {
 	}
 
 	async checkPlaylist (ctx, next) {
-		const { title, youTubePlaylistID } = ctx.request.body;
+		try {
+			const { title, youTubePlaylistID } = ctx.request.body;
 
-		ctx.title = title;
-		if (youTubePlaylistID) {
-			// Get only the title first for a faster error
-			ctx.youTubePlaylist = await YTDL.getPlaylist(youTubePlaylistID, false);
+			if (youTubePlaylistID) {
+				const canonicalId = YTDL.extractID(youTubePlaylistID, 'playlist');
+				ctx.youTubePlaylist = await YTDL.getPlaylist(canonicalId);
+				ctx.title = title?.trim() || ctx.youTubePlaylist.title;
+			}
+			else {
+				if (!title?.trim()) {
+					return super.error(ctx, 'Playlist title is required');
+				}
+				ctx.title = title.trim();
+			}
 
-			ctx.title = ctx.youTubePlaylist.title;
+			return next();
 		}
-
-		if ((await PlaylistDatabase.getByTitle(ctx.title))) {
-			return super.error(ctx, `Playlist with title "${ctx.title}" already exists`);
+		catch (error) {
+			return super.error(ctx, error);
 		}
-
-		if (youTubePlaylistID) {
-			// Then get the playlist with all videos
-			ctx.youTubePlaylist = await YTDL.getPlaylist(youTubePlaylistID);
-		}
-
-		return next();
 	}
 
 	async checkGame (ctx, next) {

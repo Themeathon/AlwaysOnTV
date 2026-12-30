@@ -238,7 +238,7 @@
 </template>
 
 <script setup>
-import ky, { isLoading } from '@/ky';
+import ky, { isLoading, getErrorMessage } from '@/ky';
 import { onMounted, ref, computed } from 'vue';
 
 import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
@@ -328,7 +328,7 @@ const addNewVideoToPlaylist = async () => {
 		snackbarText.value = 'Successfully added video to playlist.';
 	}
 	catch (error) {
-		const message = await error.response.text();
+		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
 		snackbarText.value = message;
@@ -355,7 +355,7 @@ const removeVideoFromPlaylist = async (videoId) => {
 		snackbarText.value = 'Successfully deleted video from random playlist.';
 	}
 	catch (error) {
-		const message = await error.response.text();
+		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
 		snackbarText.value = message;

@@ -10,7 +10,7 @@ import { PATHS } from '#utils/Paths.js';
 import pino from '#utils/Pino.js';
 
 const LATEST_RELEASE_URL = process.env.AOTV_UPDATE_URL || 'https://api.github.com/repos/Themeathon/AlwaysOnTV/releases/latest';
-const CHECK_INTERVAL = 24 * 60 * 60 * 1000;
+const CHECK_INTERVAL = 60 * 60 * 1000;
 
 // Tolerates old tag styles like "v.2.0" and "v2.0" next to "v2.1.0"
 function parseVersion (version) {
@@ -46,6 +46,7 @@ export default class UpdateChecker {
 
 	// { version, url, download_url, sha256, min_auto_update_version, min_node_version }
 	static latestRelease = null;
+	static lastETag = null;
 
 	static start () {
 		this.check();
@@ -61,11 +62,28 @@ export default class UpdateChecker {
 				'accept': 'application/vnd.github+json',
 				'user-agent': `AlwaysOnTV/${this.currentVersion}`,
 			};
-			const release = await got(LATEST_RELEASE_URL, {
-				headers,
+			const requestHeaders = this.lastETag
+				? { ...headers, 'if-none-match': this.lastETag }
+				: headers;
+
+			const response = await got(LATEST_RELEASE_URL, {
+				headers: requestHeaders,
 				timeout: { request: 10_000 },
 				retry: { limit: 0 },
-			}).json();
+				throwHttpErrors: false,
+			});
+
+			// 304 Not Modified: no new release, and does not count against GitHub's rate limit
+			if (response.statusCode === 304) return;
+			if (response.statusCode < 200 || response.statusCode >= 300) {
+				throw new Error(`HTTP ${response.statusCode}`);
+			}
+
+			if (response.headers.etag) {
+				this.lastETag = response.headers.etag;
+			}
+
+			const release = JSON.parse(response.body);
 
 			const assets = Array.isArray(release.assets) ? release.assets : [];
 			const manifestAsset = assets.find(a => a.name === 'update-manifest.json');

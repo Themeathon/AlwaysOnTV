@@ -174,6 +174,11 @@ class VideoDatabase extends AbstractDatabase {
 					await trx('playlist_videos')
 						.where('videoId', id)
 						.del();
+
+					// Delete video itself in the same transaction
+					await trx(this.table_name)
+						.where({ id })
+						.del();
 				});
 
 				// Update playlist positions
@@ -182,6 +187,8 @@ class VideoDatabase extends AbstractDatabase {
 						await PlaylistVideoDatabase.fixPlaylistPositions(playlist.playlistId);
 					}
 				}
+
+				return true;
 			}
 			catch (error) {
 				pino.error('Error in VideoDatabase.deleteVideo');
