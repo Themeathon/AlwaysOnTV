@@ -1,4 +1,5 @@
 import pino from '#utils/Pino.js';
+import { PATHS } from '#utils/Paths.js';
 
 import chokidar from 'chokidar';
 
@@ -23,7 +24,7 @@ const youtubeDefaults = () => ({
 export default class Config {
 	static {
 		this.savedManually = false;
-		this.path = './config.json';
+		this.path = PATHS.config;
 
 		const adapter = new JSONFileSync(this.path);
 

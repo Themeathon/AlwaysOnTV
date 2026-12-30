@@ -1,10 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import process from 'node:process';
 
 import Joi from 'joi';
 import AbstractEndpoint from '../AbstractEndpoint.js';
 import VideoDatabase from '#db/VideoDatabase.js';
+import { PATHS } from '#utils/Paths.js';
 
 class UploadThumbnail extends AbstractEndpoint {
 	setup () {
@@ -47,7 +47,7 @@ class UploadThumbnail extends AbstractEndpoint {
 
 			const fileName = `${ctx.videoId}${ext}`;
 			const publicPath = `/thumbnails/${fileName}`;
-			const targetPath = path.join(process.cwd(), 'public', 'thumbnails', fileName);
+			const targetPath = path.join(PATHS.thumbnailsDir, fileName);
 
 			await fs.mkdir(path.dirname(targetPath), { recursive: true });
 

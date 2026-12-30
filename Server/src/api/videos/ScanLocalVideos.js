@@ -1,7 +1,6 @@
 import { execSync, spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import process from 'node:process';
 
 import AbstractEndpoint from '../AbstractEndpoint.js';
 import Config from '#utils/Config.js';
@@ -9,6 +8,7 @@ import VideoDatabase from '#db/VideoDatabase.js';
 import GameDatabase from '#db/GameDatabase.js';
 import RandomPlaylistDatabase from '#db/RandomPlaylistDatabase.js';
 import pino from '#utils/Pino.js';
+import { PATHS } from '#utils/Paths.js';
 import Socket from '../../Socket.js';
 
 const SUPPORTED_EXTENSIONS = ['.mp4', '.mkv', '.webm', '.avi', '.mov'];
@@ -37,7 +37,7 @@ class ScanLocalVideos extends AbstractEndpoint {
 	}
 
 	async processVideoFile (filePath, videoId) {
-		const thumbnailDir = path.join(process.cwd(), 'public', 'thumbnails');
+		const thumbnailDir = PATHS.thumbnailsDir;
 		const thumbnailFileName = `${videoId}.png`;
 		const thumbnailPublicPath = `/thumbnails/${thumbnailFileName}`;
 		const absoluteThumbnailPath = path.join(thumbnailDir, thumbnailFileName);
@@ -114,8 +114,7 @@ class ScanLocalVideos extends AbstractEndpoint {
 					let thumbnailMissing = true;
 
 					if (existing.thumbnail_url) {
-						const relativePath = existing.thumbnail_url.startsWith('/') ? existing.thumbnail_url.slice(1) : existing.thumbnail_url;
-						const absoluteThumbnailPath = path.join(process.cwd(), 'public', relativePath);
+						const absoluteThumbnailPath = path.join(PATHS.thumbnailsDir, path.basename(existing.thumbnail_url));
 
 						try {
 							await fs.access(absoluteThumbnailPath);
@@ -194,7 +193,7 @@ class ScanLocalVideos extends AbstractEndpoint {
 			return super.error(ctx, 'No local media base paths configured in config.json');
 		}
 
-		const thumbnailDir = path.join(process.cwd(), 'public', 'thumbnails');
+		const thumbnailDir = PATHS.thumbnailsDir;
 		await fs.mkdir(thumbnailDir, { recursive: true });
 
 		let allVideoFiles = [];

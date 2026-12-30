@@ -11,10 +11,11 @@ import { fetchPlaylist, formatVideos} from '../api/queue/AddRandomPlaylistToQueu
 import { hasCookies } from '#utils/ytdl/Cookies.js';
 import PlaybackHealth, { BOT_CHECK_PATTERN } from '#utils/ytdl/PlaybackHealth.js';
 import DownloadManager from '#utils/ytdl/DownloadManager.js';
+import { PATHS } from '#utils/Paths.js';
 
 class VideoQueue extends AbstractQueue {
 	constructor () {
-		super('./queue.json');
+		super(PATHS.queue);
 	}
 
 	getDefaultData () {

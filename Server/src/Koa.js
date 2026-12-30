@@ -12,6 +12,7 @@ import mount from 'koa-mount';
 import Socket from './Socket.js';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
+import { PATHS } from '#utils/Paths.js';
 
 async function setupKoa () {
 	const app = new Koa();
@@ -54,7 +55,8 @@ async function setupKoa () {
 	app.use(etag());
 	app.use(json());
 
-	app.use(mount(serve('./public')));
+	app.use(mount('/thumbnails', serve(PATHS.thumbnailsDir)));
+	app.use(mount(serve(PATHS.publicDir)));
 	app.use(async (ctx, next) => {
 		const requestUrl = ctx.request.url;
 
@@ -69,7 +71,7 @@ async function setupKoa () {
 		}
 
 		ctx.set('Content-Type', 'text/html');
-		ctx.body = await readFile('./public/index.html', 'utf-8');
+		ctx.body = await readFile(path.join(PATHS.publicDir, 'index.html'), 'utf-8');
 	});
 
 	app.proxy = true;

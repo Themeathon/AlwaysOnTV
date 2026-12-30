@@ -1,9 +1,10 @@
 import Socket from '../Socket.js';
 import AbstractQueue from './AbstractQueue.js';
+import { PATHS } from '#utils/Paths.js';
 
 class HistoryQueue extends AbstractQueue {
 	constructor () {
-		super('./history.json', 10);
+		super(PATHS.history, 10);
 	}
 
 	onQueueChange () {
