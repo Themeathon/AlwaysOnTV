@@ -16,7 +16,8 @@ concurrency:
 jobs:
   lint:
     name: Lint
-    runs-on: ubuntu-24.04
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, linux]
 
     steps:
       - uses: actions/checkout@v7
@@ -24,10 +25,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '26.x'
-          cache: 'npm'
-          cache-dependency-path: |
-            Server/package-lock.json
-            Client/package-lock.json
 
       - name: Install Server dependencies
         working-directory: Server
@@ -42,7 +39,8 @@ jobs:
 
   server-tests:
     name: Server Tests
-    runs-on: ubuntu-24.04
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, linux]
 
     steps:
       - uses: actions/checkout@v7
@@ -50,8 +48,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '26.x'
-          cache: 'npm'
-          cache-dependency-path: Server/package-lock.json
 
       - name: Install dependencies and run Server tests
         working-directory: Server
@@ -61,7 +57,8 @@ jobs:
 
   client-build:
     name: Client Build
-    runs-on: ubuntu-24.04
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, linux]
 
     steps:
       - uses: actions/checkout@v7
@@ -69,8 +66,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '26.x'
-          cache: 'npm'
-          cache-dependency-path: Client/package-lock.json
 
       - name: Install dependencies and build Client
         working-directory: Client
@@ -80,7 +75,8 @@ jobs:
 
   client-tests:
     name: Client Tests
-    runs-on: ubuntu-24.04
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, linux]
 
     steps:
       - uses: actions/checkout@v7
@@ -88,8 +84,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '26.x'
-          cache: 'npm'
-          cache-dependency-path: Client/package-lock.json
 
       - name: Install dependencies and run Client tests
         working-directory: Client
@@ -99,7 +93,8 @@ jobs:
 
   packaging-smoke:
     name: Packaging Smoke Test
-    runs-on: ubuntu-24.04
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, linux]
 
     steps:
       - uses: actions/checkout@v7
@@ -107,10 +102,28 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '26.x'
-          cache: 'npm'
-          cache-dependency-path: |
-            Client/package-lock.json
-            Server/package-lock.json
+
+      - name: Ensure zip and unzip are available
+        run: |
+          missing=""
+          command -v zip >/dev/null 2>&1 || missing="$missing zip"
+          command -v unzip >/dev/null 2>&1 || missing="$missing unzip"
+          if [ -z "$missing" ]; then
+            exit 0
+          fi
+          if command -v apt-get >/dev/null 2>&1; then
+            if [ "$(id -u)" -eq 0 ]; then
+              apt-get update && apt-get install -y --no-install-recommends $missing
+            elif command -v sudo >/dev/null 2>&1; then
+              sudo apt-get update && sudo apt-get install -y --no-install-recommends $missing
+            else
+              echo "Missing required tools:$missing (no root or sudo available to install via apt-get)" >&2
+              exit 1
+            fi
+          else
+            echo "Missing required tools:$missing (install them on the self-hosted runner)" >&2
+            exit 1
+          fi
 
       - name: Run root script tests
         run: npm run test:scripts
@@ -120,6 +133,9 @@ jobs:
         run: |
           npm ci
           npm run build
+
+      - name: Clean previous packaging artifacts
+        run: rm -rf dist-release Server/public Server/README.md
 
       - name: Deploy Client and copy README to Server directory
         run: |
@@ -137,3 +153,7 @@ jobs:
         run: |
           VERSION=$(node -p "require('./Server/package.json').version")
           node scripts/test-release-package.js "dist-release/AlwaysOnTV-v${VERSION}.zip"
+
+      - name: Clean up packaging artifacts
+        if: always()
+        run: rm -rf dist-release Server/public Server/README.md
