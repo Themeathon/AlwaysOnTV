@@ -551,7 +551,7 @@
 								prepend-icon="mdi-update"
 								@click="selfUpdate.startSelfUpdate"
 							>
-								Update AlwaysOnTV now
+								{{ ytdlp?.source === 'managed' ? 'Update packages & yt-dlp' : 'Update packages' }}
 							</v-btn>
 							<div
 								v-if="selfUpdate.isUpdating.value && selfUpdate.status.value?.step"

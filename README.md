@@ -54,9 +54,9 @@ To start Always On TV, follow these steps:
    ```bash
    npm start
    ```
-   By default, Always On TV starts a web server on port **8085**. You can configure the port in `config.json` (`Server/config.json` when installed from source).
+   By default, Always On TV starts a web server on port **8085**. You can configure the port in `data/config.json` (`Server/data/config.json` when installed from source).
 
-The first time you launch Always On TV, a default configuration will be created.
+The first time you launch Always On TV, a default configuration will be created inside the `data/` folder. All persistent user data (`data.db`, `config.json`, `queue.json`, `history.json`, `cookies.txt`, and `thumbnails/`) is stored in `data/`. Older installations automatically move their root files into `data/` on first startup.
 
 > [!IMPORTANT]
 > The default password for the web interface is **`AlwaysOnTV`**. Change it, or turn it off for local use, under Settings > Web Password.
@@ -99,7 +99,7 @@ YouTube sometimes answers requests from servers with "Sign in to confirm you're 
 2. Log into your YouTube account in that browser and export your active cookies.
 3. In Always On TV, open Settings > Playback and click **Add cookies**. Choose the exported file or paste its contents, then click **Save cookies**.
 
-Alternatively, save the exported file as `cookies.txt` (`Server/cookies.txt` when installed from source). No restart is needed. When the cookies expire, a banner asks you to export fresh ones.
+Alternatively, save the exported file as `data/cookies.txt` (`Server/data/cookies.txt` when installed from source). No restart is needed. When the cookies expire, a banner asks you to export fresh ones.
 
 ### Twitch Integration
 
@@ -124,9 +124,15 @@ Only the title follows the video, since the YouTube API cannot set the game. Tit
 5. In Always On TV, open Settings > Streaming Services > YouTube, tick **Enabled**, paste the Client ID and Client Secret and click save.
 6. Click **Connect With YouTube**. Google warns that the app is unverified; that is expected, since it is your own app.
 
-### Update Notifications
+### Updating Always On TV
 
-Always On TV checks GitHub for a new release on startup and then once every 24 hours. When one is out, the web interface shows a banner linking to the release. "Don't remind me of this update" hides it until the next release. To turn the check off completely, use Settings > Updates.
+Always On TV checks GitHub for a new release on startup and then once every 24 hours. When one is out, the web interface shows a banner with two options:
+
+- **Auto Update** *(packaged releases)*: Backs up your `data/` folder into `backups/`, downloads and verifies the new release checksum, installs dependencies, swaps the code in place, runs any database/config migrations automatically, and restarts. If the new version fails to start, Always On TV rolls back automatically.
+- **Manual Update**: Download and extract the latest release, copy your `data/` folder into the new folder, and run `npm run setup` followed by `npm start`. Database and config migrations run automatically on startup.
+- **From Source**: Run `git pull && npm run setup` in the repository root.
+
+"Don't remind me of this update" hides the banner until the next release. To turn the check off completely, use Settings > Updates.
 
 ## Contributions
 
