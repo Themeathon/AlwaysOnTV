@@ -148,6 +148,7 @@ backups/
 .update-staging/
 .update-previous/
 .pending-update.json
+.update-rollback.json
 data.db
 config.json
 queue.json
