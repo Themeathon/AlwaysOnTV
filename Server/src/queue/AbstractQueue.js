@@ -10,7 +10,7 @@ export default class AbstractQueue {
 		const adapter = new JSONFile(path);
 
 		this.db = new Low(adapter, this.getDefaultData());
-		this.db.read();
+		this.ready = this.db.read();
 	}
 
 	getDefaultData() {

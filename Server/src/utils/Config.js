@@ -1,3 +1,5 @@
+import process from 'node:process';
+
 import chokidar from 'chokidar';
 import { LowSync } from 'lowdb';
 import { JSONFileSync } from 'lowdb/node';
@@ -15,7 +17,7 @@ function isPlainObject(value) {
 	return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
-function mergeDefaults(target, defaults) {
+export function mergeDefaults(target, defaults) {
 	let changed = false;
 	for (const [key, defaultValue] of Object.entries(defaults)) {
 		if (target[key] === undefined) {
@@ -47,22 +49,32 @@ export default class Config {
 	static {
 		this.savedManually = false;
 		this.path = PATHS.config;
+		this.watcher = null;
 
 		const adapter = new JSONFileSync(this.path);
 
 		this.db = new LowSync(adapter, this.getDefaultData());
 		this.load();
 
-		chokidar.watch(this.path).on('change', () => {
-			if (this.savedManually) {
-				this.savedManually = false;
-				return;
-			}
+		if (process.env.NODE_ENV !== 'test' && process.env.AOTV_DISABLE_CONFIG_WATCHER !== '1') {
+			this.watcher = chokidar.watch(this.path).on('change', () => {
+				if (this.savedManually) {
+					this.savedManually = false;
+					return;
+				}
 
-			pino.info('Config changed, reloading...');
+				pino.info('Config changed, reloading...');
 
-			this.load();
-		});
+				this.load();
+			});
+		}
+	}
+
+	static async closeWatcher() {
+		if (this.watcher) {
+			await this.watcher.close();
+			this.watcher = null;
+		}
 	}
 
 	static getDefaultData() {

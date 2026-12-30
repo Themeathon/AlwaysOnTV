@@ -120,9 +120,20 @@ export default class Socket {
 	}
 
 	static broadcastQueueHistoryUpdate() {
+		if (!this.io) return;
+
 		this.io.emit('queue_history_update', {
 			queue: VideoQueue.getData(),
 			history: HistoryQueue.getData(),
 		});
+	}
+
+	static async close() {
+		if (this.io) {
+			await this.io.close();
+			this.io = false;
+		}
+		this.playerSockets.clear();
+		this.resetCurrentVideoTime();
 	}
 }

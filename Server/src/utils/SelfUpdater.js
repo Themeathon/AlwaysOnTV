@@ -21,7 +21,7 @@ const NPM = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const NPM_TIMEOUT = 10 * 60_000;
 
 // Verify Node's built-in sqlite and Knex load cleanly before restarting
-const SMOKE_TEST = 'const { DatabaseSync } = await import("node:sqlite"); await import("knex"); const db = new DatabaseSync(":memory:"); try { db.prepare("select 1").get(); } finally { db.close(); }';
+const SMOKE_TEST = 'const Knex = (await import("knex")).default; const { default: NodeSqliteClient } = await import("./src/db/NodeSqliteClient.js"); const knex = Knex({ client: NodeSqliteClient, connection: { filename: ":memory:" }, useNullAsDefault: true }); try { await knex.raw("select 1"); } finally { await knex.destroy(); }';
 
 function npm(args, cwd) {
 	// Windows can only start npm.cmd through a shell; the arguments are fixed strings

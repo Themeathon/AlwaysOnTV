@@ -36,7 +36,7 @@ function readEbmlElement(buf, pos) {
 	};
 }
 
-function parseWebm(buf) {
+export function parseWebm(buf) {
 	const header = readEbmlElement(buf, 0);
 	if (header.id !== EBML_HEADER) throw new Error('Not a WebM file');
 
@@ -62,7 +62,7 @@ function parseWebm(buf) {
 	throw new Error('WebM Cues not found before first Cluster');
 }
 
-function parseMp4(buf) {
+export function parseMp4(buf) {
 	let init;
 	let pos = 0;
 

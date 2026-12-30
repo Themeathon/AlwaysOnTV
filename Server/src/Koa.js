@@ -11,8 +11,11 @@ import mount from 'koa-mount';
 import responseTime from 'koa-response-time';
 import serve from 'koa-static';
 
+import { ServerConfig } from '#utils/Config.js';
 import { PATHS } from '#utils/Paths.js';
+import pino from '#utils/Pino.js';
 
+import setupRouters from './api/index.js';
 import Socket from './Socket.js';
 
 async function setupKoa() {
@@ -79,15 +82,16 @@ async function setupKoa() {
 	return app;
 }
 
-import { ServerConfig } from '#utils/Config.js';
-import pino from '#utils/Pino.js';
-
-import setupRouters from './api/index.js';
-
-export default async function start() {
+export async function createApp() {
 	const app = await setupKoa();
 
 	await setupRouters(app);
+
+	return app;
+}
+
+export default async function start() {
+	const app = await createApp();
 
 	const port = ServerConfig.port;
 
@@ -96,4 +100,6 @@ export default async function start() {
 	});
 
 	Socket.setup(server);
+
+	return { app, server };
 }

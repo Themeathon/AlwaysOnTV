@@ -1,9 +1,9 @@
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import util from 'node:util';
 
+import { PATHS } from '#utils/Paths.js';
 import pino from '#utils/Pino.js';
 import { COOKIES_PATH, hasCookies } from '#utils/ytdl/Cookies.js';
 import PlaybackHealth, { BOT_CHECK_PATTERN } from '#utils/ytdl/PlaybackHealth.js';
@@ -11,8 +11,7 @@ import YtDlpBinary from '#utils/ytdl/YtDlpBinary.js';
 
 const execFilePromise = util.promisify(execFile);
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const cacheDir = path.resolve(__dirname, '..', '..', '..', 'cache_downloads');
+const cacheDir = PATHS.cacheDownloadsDir;
 
 if (!fs.existsSync(cacheDir)) {
 	fs.mkdirSync(cacheDir, { recursive: true });

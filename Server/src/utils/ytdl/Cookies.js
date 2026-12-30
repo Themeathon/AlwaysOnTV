@@ -8,6 +8,10 @@ export const COOKIES_PATH = PATHS.cookies;
 
 let cached = { mtime: 0, cookies: [] };
 
+export function resetCookieCache() {
+	cached = { mtime: 0, cookies: [] };
+}
+
 function loadCookies() {
 	let stat;
 	try {
@@ -39,7 +43,7 @@ function loadCookies() {
 
 // Editors often turn the tabs of a hand-edited cookies.txt into spaces. Cookie names and values
 // contain no whitespace, so a line with 7 space-separated fields converts back safely.
-function withTabs(text) {
+export function withTabs(text) {
 	return text.split(/\r?\n/).map(line => {
 		if (!line || line.includes('\t') || (line.startsWith('#') && !line.startsWith('#HttpOnly_'))) return line;
 
@@ -48,7 +52,7 @@ function withTabs(text) {
 	}).join('\n');
 }
 
-function parseCookies(text) {
+export function parseCookies(text) {
 	return text
 		.split(/\r?\n/)
 		.map(line => line.startsWith('#HttpOnly_') ? line.slice('#HttpOnly_'.length) : line)
