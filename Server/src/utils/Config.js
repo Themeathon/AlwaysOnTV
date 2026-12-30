@@ -6,6 +6,30 @@ import chokidar from 'chokidar';
 import { LowSync } from 'lowdb';
 import { JSONFileSync } from 'lowdb/node';
 
+// Keyed by config_version, NOT app version. Additive fields are filled by mergeDefaults automatically.
+const CURRENT_CONFIG_VERSION = 1;
+const CONFIG_MIGRATIONS = [
+	// Example: { version: 2, up: (data) => { ... } }
+];
+
+function isPlainObject (value) {
+	return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function mergeDefaults (target, defaults) {
+	let changed = false;
+	for (const [key, defaultValue] of Object.entries(defaults)) {
+		if (target[key] === undefined) {
+			target[key] = structuredClone(defaultValue);
+			changed = true;
+		}
+		else if (isPlainObject(defaultValue) && isPlainObject(target[key])) {
+			if (mergeDefaults(target[key], defaultValue)) changed = true;
+		}
+	}
+	return changed;
+}
+
 // A function, not YouTubeConfig.getDefaultData: Config's static block runs before YouTubeConfig is defined
 const youtubeDefaults = () => ({
 	enabled: false,
@@ -45,6 +69,7 @@ export default class Config {
 
 	static getDefaultData () {
 		return {
+			config_version: CURRENT_CONFIG_VERSION,
 			password: 'AlwaysOnTV',
 			password_enabled: true,
 			server: {
@@ -85,7 +110,26 @@ export default class Config {
 	}
 
 	static load () {
-		return this.db.read();
+		this.db.read();
+		const data = this.db.data;
+		let changed = mergeDefaults(data, this.getDefaultData());
+
+		const current = Number(data.config_version ?? 0);
+		for (const step of CONFIG_MIGRATIONS) {
+			if (step.version > current) {
+				step.up(data);
+				data.config_version = step.version;
+				changed = true;
+			}
+		}
+
+		if (data.config_version !== CURRENT_CONFIG_VERSION) {
+			data.config_version = CURRENT_CONFIG_VERSION;
+			changed = true;
+		}
+
+		if (changed) this.save();
+		return data;
 	}
 
 	static save () {
