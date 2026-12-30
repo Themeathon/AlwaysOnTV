@@ -1,14 +1,13 @@
 import VideoQueue from '../../queue/VideoQueue.js';
-
 import AbstractEndpoint from '../AbstractEndpoint.js';
 
 class DeleteVideoFromQueue extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.checkIndex);
 		this.add(this.deleteVideoFromQueue);
 	}
 
-	async checkIndex (ctx, next) {
+	async checkIndex(ctx, next) {
 		const { index } = ctx.params;
 
 		const parsedIndex = parseInt(index, 10);
@@ -22,15 +21,14 @@ class DeleteVideoFromQueue extends AbstractEndpoint {
 		return next();
 	}
 
-	async deleteVideoFromQueue (ctx, next) {
+	async deleteVideoFromQueue(ctx, next) {
 		try {
 			const index = ctx.index;
 
 			const result = await VideoQueue.remove(index);
 
 			return super.success(ctx, next, result);
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

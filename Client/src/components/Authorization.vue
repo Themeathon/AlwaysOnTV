@@ -48,10 +48,11 @@
 </template>
 
 <script setup>
+import { onMounted, ref, watch } from 'vue';
+import { useCookies } from 'vue3-cookies';
+
 import { auth, isLoading } from '@/ky';
 import { ensureSocketConnected } from '@/socket';
-import { useCookies } from 'vue3-cookies';
-import { onMounted, ref, watch } from 'vue';
 
 const emit = defineEmits(['authenticate']);
 
@@ -78,16 +79,14 @@ const tryAuth = async () => {
 		const { authenticated } = await auth.post('').json();
 
 		if (authenticated) {
-			if (cookies.isKey('password'))
-				cookies.set('password', cookies.get('password'), '1y');
+			if (cookies.isKey('password')) {cookies.set('password', cookies.get('password'), '1y');}
 
 			ensureSocketConnected();
 			emit('authenticate');
 		}
-	}
-	catch (error) {
+	} catch (error) {
 		let message = 'A network error occurred. Check the backend console.';
-		
+
 		if (error.response) {
 			message = await error.response.text();
 		} else if (error.message) {
@@ -111,8 +110,7 @@ onMounted(async () => {
 			emit('authenticate');
 			return;
 		}
-	}
-	catch {
+	} catch {
 		// Fall through to the login form
 	}
 

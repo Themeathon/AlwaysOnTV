@@ -29,14 +29,13 @@ const LEGACY_FILES = [
 	'cookies.txt',
 ];
 
-function moveIfNeeded (from, to) {
+function moveIfNeeded(from, to) {
 	if (!fs.existsSync(from) || fs.existsSync(to)) return false;
 
 	fs.mkdirSync(path.dirname(to), { recursive: true });
 	try {
 		fs.renameSync(from, to);
-	}
-	catch {
+	} catch {
 		fs.copyFileSync(from, to);
 		fs.rmSync(from, { force: true });
 	}
@@ -44,7 +43,7 @@ function moveIfNeeded (from, to) {
 }
 
 // Moves legacy root user files into data/ once so existing installs and manual copies upgrade seamlessly
-export function ensureDataDir () {
+export function ensureDataDir() {
 	fs.mkdirSync(PATHS.dataDir, { recursive: true });
 	fs.mkdirSync(PATHS.thumbnailsDir, { recursive: true });
 

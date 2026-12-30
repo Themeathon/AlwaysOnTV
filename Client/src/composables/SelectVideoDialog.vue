@@ -142,12 +142,13 @@
 </template>
 
 <script setup>
-import ky from '@/ky';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
 import { formatClock } from '@/duration';
+import ky from '@/ky';
 
+const emit = defineEmits(['selectVideo', 'select-videos']);
 const loading = ref(false);
 const dialog = ref(false);
 const search = ref(null);
@@ -163,11 +164,11 @@ const toggleSelectionMode = () => {
 	selectedItems.value = [];
 };
 
-const isSelected = (item) => {
+const isSelected = item => {
 	return selectedItems.value.some(v => v.id === item.id);
 };
 
-const toggleItem = (item) => {
+const toggleItem = item => {
 	const index = selectedItems.value.findIndex(v => v.id === item.id);
 	if (index === -1) {
 		selectedItems.value.push(item);
@@ -176,7 +177,7 @@ const toggleItem = (item) => {
 	}
 };
 
-const onItemClick = (item) => {
+const onItemClick = item => {
 	if (selectionMode.value) {
 		toggleItem(item);
 	} else {
@@ -213,8 +214,6 @@ const filteredVideos = computed(() => {
 		return false;
 	});
 });
-
-const emit = defineEmits(['selectVideo', 'select-videos']);
 
 const selectVideo = video => {
 	emit('selectVideo', video);

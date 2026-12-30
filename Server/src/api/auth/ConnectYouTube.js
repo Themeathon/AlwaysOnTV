@@ -1,18 +1,18 @@
 import { URL } from 'node:url';
 
-import AbstractEndpoint from '../AbstractEndpoint.js';
-import { createState, getRedirectURI } from './OAuthState.js';
 import { YouTubeConfig } from '#utils/Config.js';
 import YouTube, { YOUTUBE_SCOPE } from '#utils/YouTube.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+import { createState, getRedirectURI } from './OAuthState.js';
+
 class ConnectYouTube extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.connectYouTube);
 	}
 
-	async connectYouTube (ctx) {
-		if (!YouTube.hasAppCredentials())
-			return super.error(ctx, 'Set your YouTube Client ID and Client Secret in Settings first.', 412);
+	async connectYouTube(ctx) {
+		if (!YouTube.hasAppCredentials()) {return super.error(ctx, 'Set your YouTube Client ID and Client Secret in Settings first.', 412);}
 
 		const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
 		url.searchParams.set('response_type', 'code');

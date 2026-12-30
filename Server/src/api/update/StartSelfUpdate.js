@@ -1,18 +1,17 @@
-import AbstractEndpoint from '../AbstractEndpoint.js';
-
 import SelfUpdater from '#utils/SelfUpdater.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class StartSelfUpdate extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.startSelfUpdate);
 	}
 
-	async startSelfUpdate (ctx, next) {
+	async startSelfUpdate(ctx, next) {
 		try {
 			SelfUpdater.start();
 			return super.success(ctx, next, SelfUpdater.status);
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error, 409);
 		}
 	}

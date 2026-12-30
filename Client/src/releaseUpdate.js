@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+
 import ky from '@/ky';
 
 const POLL_INTERVAL = 2000;
@@ -7,9 +8,11 @@ const status = ref(null);
 const isUpdating = ref(false);
 const error = ref('');
 
-const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const wait = ms => new Promise(resolve => {
+	setTimeout(resolve, ms);
+});
 
-export async function fetchReleaseUpdateStatus () {
+export async function fetchReleaseUpdateStatus() {
 	try {
 		status.value = await ky.get('update/release').json();
 	} catch {
@@ -17,7 +20,7 @@ export async function fetchReleaseUpdateStatus () {
 	}
 }
 
-async function poll () {
+async function poll() {
 	let sawRestart = false;
 
 	for (;;) {
@@ -37,7 +40,7 @@ async function poll () {
 	}
 }
 
-export async function startReleaseUpdate () {
+export async function startReleaseUpdate() {
 	if (isUpdating.value) return;
 
 	try {
@@ -54,6 +57,6 @@ export async function startReleaseUpdate () {
 	}
 }
 
-export function useReleaseUpdate () {
+export function useReleaseUpdate() {
 	return { status, isUpdating, error, fetchReleaseUpdateStatus, startReleaseUpdate };
 }

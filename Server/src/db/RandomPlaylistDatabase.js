@@ -1,12 +1,13 @@
 import VideoDatabase from '#db/VideoDatabase.js';
+
 import AbstractDatabase from './AbstractDatabase.js';
 
 class RandomPlaylistDatabase extends AbstractDatabase {
-	constructor () {
+	constructor() {
 		super('random_playlist');
 	}
 
-	async createTable () {
+	async createTable() {
 		super.createTable();
 
 		if (await this.doesTableExist()) return;
@@ -20,7 +21,7 @@ class RandomPlaylistDatabase extends AbstractDatabase {
 		});
 	}
 
-	async getRandomVideo (amount = 1) {
+	async getRandomVideo(amount = 1) {
 		amount = Math.max(amount, 1);
 		amount = Math.min(amount, 10);
 
@@ -37,14 +38,14 @@ class RandomPlaylistDatabase extends AbstractDatabase {
 
 		const videos = [];
 
-		for(const video of randomVideos) {
+		for (const video of randomVideos) {
 			videos.push(await VideoDatabase.getVideo(video.videoId));
 		}
 
 		return videos;
 	}
 
-	async getAll () {
+	async getAll() {
 		const result = await this.knex
 			.select(
 				'random_playlist.videoId as videoId',
@@ -115,7 +116,7 @@ class RandomPlaylistDatabase extends AbstractDatabase {
 		return playlistData;
 	}
 
-	async addVideos (videoIds = []) {
+	async addVideos(videoIds = []) {
 		if (!videoIds || !videoIds?.length) return false;
 
 		videoIds = Array.isArray(videoIds) ? videoIds : [videoIds];
@@ -130,30 +131,30 @@ class RandomPlaylistDatabase extends AbstractDatabase {
 				.whereIn('videoId', videoIds)
 				.select('videoId');
 
-			const existingVideoIds = existingVideos.map((video) => video.videoId);
-			const videosToInsert = videoIds.filter((videoId) => !existingVideoIds.includes(videoId));
+			const existingVideoIds = existingVideos.map(video => video.videoId);
+			const videosToInsert = videoIds.filter(videoId => !existingVideoIds.includes(videoId));
 
 			// Check if videosToInsert exist in the 'videos' table
 			const videosExist = await trx('videos')
 				.whereIn('id', videosToInsert)
 				.select('id');
 
-			const existingVideoIdsFromVideosTable = videosExist.map((video) => video.id);
-			const videosToInsertFinal = videosToInsert.filter((videoId) => existingVideoIdsFromVideosTable.includes(videoId));
+			const existingVideoIdsFromVideosTable = videosExist.map(video => video.id);
+			const videosToInsertFinal = videosToInsert.filter(videoId => existingVideoIdsFromVideosTable.includes(videoId));
 
 			if (videosToInsertFinal.length > 0) {
 				// Insert the new videos
-				await trx(this.table_name).insert(videosToInsertFinal.map((videoId) => ({ videoId })));
+				await trx(this.table_name).insert(videosToInsertFinal.map(videoId => ({ videoId })));
 			}
 
 			data.inserted = videosToInsertFinal;
-			data.failed = videoIds.filter((videoId) => !videosToInsertFinal.includes(videoId));
+			data.failed = videoIds.filter(videoId => !videosToInsertFinal.includes(videoId));
 		});
 
 		return data;
 	}
 
-	async deleteVideos (videoIds = []) {
+	async deleteVideos(videoIds = []) {
 		if (!videoIds || !videoIds?.length) return false;
 
 		videoIds = Array.isArray(videoIds) ? videoIds : [videoIds];
@@ -180,7 +181,7 @@ class RandomPlaylistDatabase extends AbstractDatabase {
 		return data;
 	}
 
-	async deleteAllVideos () {
+	async deleteAllVideos() {
 		await this.knex.transaction(async trx => {
 			await trx(this.table_name).del();
 		});

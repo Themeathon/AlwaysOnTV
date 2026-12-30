@@ -1,19 +1,18 @@
 import AbstractRouter from '../AbstractRouter.js';
 import checkPassword from '../PasswordMiddleware.js';
-
-import GetUpdate from './GetUpdate.js';
 import DismissUpdate from './DismissUpdate.js';
-import GetSelfUpdate from './GetSelfUpdate.js';
-import StartSelfUpdate from './StartSelfUpdate.js';
 import GetReleaseUpdate from './GetReleaseUpdate.js';
+import GetSelfUpdate from './GetSelfUpdate.js';
+import GetUpdate from './GetUpdate.js';
 import StartReleaseUpdate from './StartReleaseUpdate.js';
+import StartSelfUpdate from './StartSelfUpdate.js';
 
 class UpdateRouter extends AbstractRouter {
-	constructor () {
+	constructor() {
 		super({ prefix: '/api/update' });
 	}
 
-	setupRouter (router) {
+	setupRouter(router) {
 		super.setupRouter(router);
 
 		router.use(checkPassword);

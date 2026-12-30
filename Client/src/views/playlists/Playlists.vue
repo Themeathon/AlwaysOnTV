@@ -1,6 +1,5 @@
 <template>
 	<div class="d-flex flex-column h-100">
-
 		<div class="pa-8 text-center">
 			<v-btn
 				color="primary"
@@ -273,7 +272,8 @@
 					item-height="90"
 				>
 					<template #default="{ item }">
-						<v-list-item class="py-2"
+						<v-list-item
+							class="py-2"
 							link
 						>
 							<template #prepend>
@@ -651,32 +651,31 @@
 
 <script setup>
 import _ from 'lodash';
-import ky, { isLoading, getErrorMessage } from '@/ky';
-import { onMounted, ref, computed, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useDisplay } from 'vuetify';
 
-import SelectGameDialog from '@/composables/SelectGameDialog.vue';
-
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
+import SelectGameDialog from '@/composables/SelectGameDialog.vue';
 import { formatClock } from '@/duration';
+import ky, { getErrorMessage, isLoading } from '@/ky';
 
 const snackbar = ref(false);
 const snackbarText = ref('');
 
 const viewMode = ref(localStorage.getItem('playlists_view_mode') || 'grid');
 
-watch(viewMode, (newValue) => {
+watch(viewMode, newValue => {
 	localStorage.setItem('playlists_view_mode', newValue);
 });
 
 const sortBy = ref(localStorage.getItem('playlists_sort_by') || 'title');
 const sortDesc = ref(localStorage.getItem('playlists_sort_desc') === 'true');
 
-watch(sortBy, (newValue) => {
+watch(sortBy, newValue => {
 	localStorage.setItem('playlists_sort_by', newValue);
 });
 
-watch(sortDesc, (newValue) => {
+watch(sortDesc, newValue => {
 	localStorage.setItem('playlists_sort_desc', newValue);
 });
 
@@ -718,7 +717,7 @@ const searchInput = ref('');
 const selectedYTplaylist = ref(false);
 const addVideosToRandomPlaylist = ref(true);
 
-watch(searchInput, (newValue) => {
+watch(searchInput, newValue => {
 	if (newValue === '') return;
 
 	searchForYTplaylists();
@@ -745,8 +744,7 @@ const searchForYTplaylists = _.debounce(async () => {
 			}
 
 			selectedYTplaylist.value = data;
-		}
-		catch (error) {
+		} catch (error) {
 			const message = await getErrorMessage(error);
 
 			snackbar.value = true;
@@ -771,7 +769,7 @@ const importPlaylistDialog = ref(false);
 const queuePlaylistDialog = ref(false);
 const queuePlaylistSelected = ref(false);
 
-const openQueuePlaylistDialog = (playlist) => {
+const openQueuePlaylistDialog = playlist => {
 	queuePlaylistSelected.value = playlist;
 	queuePlaylistDialog.value = true;
 };
@@ -796,8 +794,7 @@ const queuePlaylist = async () => {
 
 		snackbar.value = true;
 		snackbarText.value = 'Successfully queued playlist.';
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
@@ -810,7 +807,7 @@ const queuePlaylist = async () => {
 const { name } = useDisplay();
 
 const sortedPlaylists = computed(() => {
-	const filtered = _.filter(playlists.value, (playlist) => {
+	const filtered = _.filter(playlists.value, playlist => {
 		if (!playlistSearch.value) return true;
 		return playlist.title.toLowerCase().includes(playlistSearch.value.toLowerCase());
 	});
@@ -839,7 +836,7 @@ const sortedPlaylists = computed(() => {
 });
 
 const chunkedPlaylists = computed(() => {
-	let chunk = 6;
+	let chunk;
 
 	switch (name.value) {
 		case 'xs': chunk = 2; break;
@@ -858,9 +855,8 @@ watch([playlistSearch, sortBy, sortDesc], () => {
 	page.value = 1;
 });
 
-watch(chunkedPlaylists, (newValue) => {
-	if (page.value >= newValue.length)
-		page.value = Math.max(1, newValue.length);
+watch(chunkedPlaylists, newValue => {
+	if (page.value >= newValue.length) {page.value = Math.max(1, newValue.length);}
 });
 
 const fetchPlaylists = async () => {
@@ -897,8 +893,7 @@ const createPlaylist = async () => {
 
 		snackbar.value = true;
 		snackbarText.value = 'Successfully added playlist.';
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
@@ -931,12 +926,10 @@ const importPlaylist = async () => {
 			snackbarText.value = result.addedVideosCount > 0
 				? `Updated playlist: added ${result.addedVideosCount} new video${result.addedVideosCount === 1 ? '' : 's'}.`
 				: 'Playlist is already up to date.';
-		}
-		else {
+		} else {
 			snackbarText.value = 'Successfully imported playlist.';
 		}
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
@@ -948,7 +941,7 @@ const deleteDialog = ref(false);
 const deletingPlaylist = ref({});
 const forceDelete = ref(false);
 
-const openDeleteDialog = (playlist) => {
+const openDeleteDialog = playlist => {
 	deletingPlaylist.value = playlist;
 	forceDelete.value = false;
 	deleteDialog.value = true;
@@ -967,8 +960,7 @@ const deletePlaylistConfirmed = async () => {
 		deleteDialog.value = false;
 		snackbar.value = true;
 		snackbarText.value = 'Successfully deleted playlist.';
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await getErrorMessage(error);
 
 		snackbar.value = true;

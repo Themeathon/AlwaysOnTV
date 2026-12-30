@@ -4,11 +4,11 @@ import SearchGames from './SearchGames.js';
 import UpdateTwitchInfo from './UpdateTwitchInfo.js';
 
 class TwitchRouter extends AbstractRouter {
-	constructor () {
+	constructor() {
 		super({ prefix: '/api/twitch' });
 	}
 
-	setupRouter (router) {
+	setupRouter(router) {
 		super.setupRouter(router);
 
 		router.use(checkPassword);

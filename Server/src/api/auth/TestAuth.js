@@ -1,12 +1,13 @@
-import AbstractEndpoint from '../AbstractEndpoint.js';
 import Config from '#utils/Config.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class TestAuth extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.testAuth);
 	}
 
-	async testAuth (ctx, next) {
+	async testAuth(ctx, next) {
 		if (!Config.isAuthorized(ctx.headers.authorization)) {
 			return super.error(ctx, 'Incorrect password', 401);
 		}

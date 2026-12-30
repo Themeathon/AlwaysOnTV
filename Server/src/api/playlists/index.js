@@ -1,6 +1,5 @@
 import AbstractRouter from '../AbstractRouter.js';
 import checkPassword from '../PasswordMiddleware.js';
-
 import AddPlaylist from './AddPlaylist.js';
 import AddVideoToPlaylist from './AddVideoToPlaylist.js';
 import DeletePlaylistByID from './DeletePlaylistByID.js';
@@ -11,11 +10,11 @@ import UpdatePlaylistByID from './UpdatePlaylistByID.js';
 import UpdateVideoInPlaylist from './UpdateVideoInPlaylist.js';
 
 class PlaylistRouter extends AbstractRouter {
-	constructor () {
+	constructor() {
 		super({ prefix: '/api/playlists' });
 	}
 
-	setupRouter (router) {
+	setupRouter(router) {
 		super.setupRouter(router);
 
 		router.use(checkPassword);

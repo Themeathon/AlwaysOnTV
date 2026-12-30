@@ -1,4 +1,5 @@
 import got from 'got';
+
 import pino from '#utils/Pino.js';
 import { withCookies } from '#utils/ytdl/Cookies.js';
 
@@ -15,22 +16,21 @@ class SegmentCache {
 	entries = new Map();
 	pending = new Map();
 
-	key (videoId, formatId) {
+	key(videoId, formatId) {
 		return `${videoId}/${formatId}`;
 	}
 
 	// Prefetches can overlap (a queue change while one runs), so they share one download per format
-	warm (videoId, format) {
+	warm(videoId, format) {
 		const key = this.key(videoId, format.format_id);
 		if (this.entries.has(key)) return Promise.resolve();
 
-		if (!this.pending.has(key))
-			this.pending.set(key, this.download(key, format).finally(() => this.pending.delete(key)));
+		if (!this.pending.has(key)) {this.pending.set(key, this.download(key, format).finally(() => this.pending.delete(key)));}
 
 		return this.pending.get(key);
 	}
 
-	async download (key, format) {
+	async download(key, format) {
 		const estimate = Math.round((format.tbr || 0) * 1000 / 8 * PREFIX_SECONDS);
 		let end = Math.min(Math.max(estimate, MIN_PREFIX_BYTES), MAX_PREFIX_BYTES) - 1;
 		if (format.filesize) end = Math.min(end, format.filesize - 1);
@@ -54,7 +54,7 @@ class SegmentCache {
 	}
 
 	// Returns a ready 206 response for a range that lies fully in the cached prefix, else null
-	get (videoId, formatId, range) {
+	get(videoId, formatId, range) {
 		const entry = this.entries.get(this.key(videoId, formatId));
 		const match = range?.match(/^bytes=(\d+)-(\d+)$/);
 		if (!entry || !match) return null;

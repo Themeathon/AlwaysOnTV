@@ -1,4 +1,5 @@
 import process from 'node:process';
+
 import { initializeDatabase } from './db/index.js';
 import setupKoa from './Koa.js';
 import Config from './utils/Config.js';
@@ -6,7 +7,7 @@ import { migratedLegacyItems } from './utils/Paths.js';
 import pino from './utils/Pino.js';
 import UpdateChecker from './utils/UpdateChecker.js';
 
-async function start () {
+async function start() {
 	if (migratedLegacyItems.length > 0) {
 		pino.info(`Moved legacy user files into data/: ${migratedLegacyItems.join(', ')}`);
 	}

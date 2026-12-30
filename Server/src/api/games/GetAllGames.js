@@ -1,14 +1,15 @@
 import Joi from 'joi';
 
-import AbstractEndpoint from '../AbstractEndpoint.js';
 import GameDatabase from '#db/GameDatabase.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class GetAllGames extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.getAllGames);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			params: Joi.object({
 				orderBy: Joi.string().valid('asc', 'desc'),
@@ -16,7 +17,7 @@ class GetAllGames extends AbstractEndpoint {
 		});
 	}
 
-	async getAllGames (ctx, next) {
+	async getAllGames(ctx, next) {
 		try {
 			let order = 'asc';
 
@@ -26,8 +27,7 @@ class GetAllGames extends AbstractEndpoint {
 			}
 
 			return super.success(ctx, next, await GameDatabase.getAllGames(order));
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

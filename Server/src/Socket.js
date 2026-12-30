@@ -1,9 +1,11 @@
 import { Server } from 'socket.io';
+
+import Config from '#utils/Config.js';
+import pino from '#utils/Pino.js';
+
+import VideoDatabase from './db/VideoDatabase.js';
 import HistoryQueue from './queue/HistoryQueue.js';
 import VideoQueue from './queue/VideoQueue.js';
-import VideoDatabase from './db/VideoDatabase.js';
-import pino from '#utils/Pino.js';
-import Config from '#utils/Config.js';
 
 export default class Socket {
 	static {
@@ -14,7 +16,7 @@ export default class Socket {
 		this.playerSockets = new Set();
 	}
 
-	static setup (server) {
+	static setup(server) {
 		this.io = new Server(server, {
 			cors: true,
 		});
@@ -25,7 +27,7 @@ export default class Socket {
 			next(new Error('Unauthorized'));
 		});
 
-		this.io.on('connection', (socket) => {
+		this.io.on('connection', socket => {
 			socket.on('player_register', () => {
 				this.playerSockets.add(socket.id);
 				this.io.emit('player_status', { active: this.playerSockets.size > 0 });
@@ -43,7 +45,7 @@ export default class Socket {
 				}
 			});
 
-			socket.on('playback_update', (msg) => {
+			socket.on('playback_update', msg => {
 				this.currentVideoTime = msg.time;
 				this.currentVideoLength = msg.length;
 
@@ -78,7 +80,7 @@ export default class Socket {
 				});
 			});
 
-			socket.on('update_video_length', async (data) => {
+			socket.on('update_video_length', async data => {
 				if (data && data.id && typeof data.length === 'number' && data.length > 0) {
 					try {
 						const updated = await VideoDatabase.updateVideoLengthIfZero(data.id, data.length);
@@ -96,28 +98,28 @@ export default class Socket {
 		});
 	}
 
-	static get currentVideoTime () {
+	static get currentVideoTime() {
 		return this.current_video_time;
 	}
 
-	static set currentVideoTime (time) {
+	static set currentVideoTime(time) {
 		this.current_video_time = time;
 	}
 
-	static get currentVideoLength () {
+	static get currentVideoLength() {
 		return this.current_video_length;
 	}
 
-	static set currentVideoLength (length) {
+	static set currentVideoLength(length) {
 		this.current_video_length = length;
 	}
 
-	static resetCurrentVideoTime () {
+	static resetCurrentVideoTime() {
 		this.current_video_time = 0;
 		this.current_video_length = 0;
 	}
 
-	static broadcastQueueHistoryUpdate () {
+	static broadcastQueueHistoryUpdate() {
 		this.io.emit('queue_history_update', {
 			queue: VideoQueue.getData(),
 			history: HistoryQueue.getData(),

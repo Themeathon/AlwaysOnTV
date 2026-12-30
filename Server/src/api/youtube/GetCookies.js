@@ -1,14 +1,14 @@
-import AbstractEndpoint from '../AbstractEndpoint.js';
-
 import { getCookieStatus } from '#utils/ytdl/Cookies.js';
 import PlaybackHealth from '#utils/ytdl/PlaybackHealth.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class GetCookies extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.getCookies);
 	}
 
-	async getCookies (ctx, next) {
+	async getCookies(ctx, next) {
 		return super.success(ctx, next, {
 			...getCookieStatus(),
 			rejected: PlaybackHealth.botCheck?.with_cookies ?? false,

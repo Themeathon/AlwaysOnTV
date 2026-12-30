@@ -1,15 +1,17 @@
 import Joi from 'joi';
-import AbstractEndpoint from '../AbstractEndpoint.js';
+
 import Config from '#utils/Config.js';
 import pino from '#utils/Pino.js';
 import YTDL from '#utils/ytdl/index.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class GetMPDFromYouTube extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.getMPDFromYouTube);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			query: Joi.object({
 				videoId: Joi.string().required(),
@@ -18,7 +20,7 @@ class GetMPDFromYouTube extends AbstractEndpoint {
 		});
 	}
 
-	async getMPDFromYouTube (ctx, next) {
+	async getMPDFromYouTube(ctx, next) {
 		try {
 			const { videoId } = ctx.request.query;
 			const videoQuality = Number(ctx.request.query.videoQuality) || Config.maxVideoQuality;
@@ -27,8 +29,7 @@ class GetMPDFromYouTube extends AbstractEndpoint {
 			ctx.body = await YTDL.getDashMPD(videoId, videoQuality);
 
 			return next();
-		}
-		catch (error) {
+		} catch (error) {
 			pino.error({ err: error }, 'Error in GetMPDFromYouTube.getMPDFromYouTube');
 			return super.error(ctx, error, 500);
 		}

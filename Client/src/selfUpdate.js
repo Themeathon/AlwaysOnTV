@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+
 import ky from '@/ky';
 
 const POLL_INTERVAL = 2000;
@@ -8,9 +9,11 @@ const status = ref(null);
 const isUpdating = ref(false);
 const error = ref('');
 
-const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const wait = ms => new Promise(resolve => {
+	setTimeout(resolve, ms);
+});
 
-async function poll () {
+async function poll() {
 	let sawRestart = false;
 
 	for (;;) {
@@ -32,7 +35,7 @@ async function poll () {
 	}
 }
 
-export async function startSelfUpdate () {
+export async function startSelfUpdate() {
 	if (isUpdating.value) return;
 
 	try {
@@ -49,6 +52,6 @@ export async function startSelfUpdate () {
 	}
 }
 
-export function useSelfUpdate () {
+export function useSelfUpdate() {
 	return { status, isUpdating, error, startSelfUpdate };
 }

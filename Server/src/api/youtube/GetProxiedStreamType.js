@@ -1,19 +1,22 @@
 import { pipeline } from 'node:stream';
+
 import got from 'got';
-import AbstractEndpoint from '../AbstractEndpoint.js';
-import YTDL from '#utils/ytdl/index.js';
+
 import pino from '#utils/Pino.js';
 import { withCookies } from '#utils/ytdl/Cookies.js';
+import YTDL from '#utils/ytdl/index.js';
 import SegmentCache from '#utils/ytdl/SegmentCache.js';
+
+import AbstractEndpoint from '../AbstractEndpoint.js';
 
 const FORWARDED_HEADERS = ['content-type', 'content-length', 'content-range', 'accept-ranges'];
 
 class GetProxiedStreamType extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.proxyStream);
 	}
 
-	async openUpstream (videoId, formatId, range, force) {
+	async openUpstream(videoId, formatId, range, force) {
 		const format = await YTDL.getStreamFormat(videoId, formatId, force);
 		if (!format) return null;
 
@@ -34,7 +37,7 @@ class GetProxiedStreamType extends AbstractEndpoint {
 		return { stream, response };
 	}
 
-	async proxyStream (ctx) {
+	async proxyStream(ctx) {
 		const { videoId, formatId } = ctx.params;
 		const { range } = ctx.headers;
 
@@ -64,7 +67,7 @@ class GetProxiedStreamType extends AbstractEndpoint {
 
 			if (response.statusCode >= 400) {
 				stream.destroy();
-				pino.warn(`[GetProxiedStreamType] Upstream returned ${response.statusCode} for ${videoId}/${formatId} (range ${range ?? "none"})`);
+				pino.warn(`[GetProxiedStreamType] Upstream returned ${response.statusCode} for ${videoId}/${formatId} (range ${range ?? 'none'})`);
 				return super.error(ctx, `Upstream returned ${response.statusCode}`, 502);
 			}
 
@@ -81,8 +84,7 @@ class GetProxiedStreamType extends AbstractEndpoint {
 					pino.error(`[GetProxiedStreamType] Pipeline error for ${videoId}/${formatId}: ${error.message}`);
 				}
 			});
-		}
-		catch (error) {
+		} catch (error) {
 			pino.error({ err: error }, `[GetProxiedStreamType] Failed to proxy ${videoId}/${formatId}`);
 			if (ctx.respond !== false) {
 				return super.error(ctx, 'Error proxying stream', 502);

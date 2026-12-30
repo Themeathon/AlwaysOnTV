@@ -1,13 +1,13 @@
-import AbstractEndpoint from '../AbstractEndpoint.js';
-
 import { deleteCookies, getCookieStatus } from '#utils/ytdl/Cookies.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class DeleteCookies extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.deleteCookies);
 	}
 
-	async deleteCookies (ctx, next) {
+	async deleteCookies(ctx, next) {
 		deleteCookies();
 
 		return super.success(ctx, next, getCookieStatus());

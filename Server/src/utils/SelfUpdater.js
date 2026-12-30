@@ -23,7 +23,7 @@ const NPM_TIMEOUT = 10 * 60_000;
 // Verify Node's built-in sqlite and Knex load cleanly before restarting
 const SMOKE_TEST = 'const { DatabaseSync } = await import("node:sqlite"); await import("knex"); const db = new DatabaseSync(":memory:"); try { db.prepare("select 1").get(); } finally { db.close(); }';
 
-function npm (args, cwd) {
+function npm(args, cwd) {
 	// Windows can only start npm.cmd through a shell; the arguments are fixed strings
 	return execFilePromise(NPM, args, { cwd, timeout: NPM_TIMEOUT, maxBuffer: 1024 * 1024 * 20, shell: process.platform === 'win32' });
 }
@@ -31,19 +31,19 @@ function npm (args, cwd) {
 export default class SelfUpdater {
 	static status = { running: false, step: null, error: null, notes: [], restarting: false };
 
-	static start () {
+	static start() {
 		if (this.status.running || this.status.restarting) throw new Error('An update is already running');
 
 		this.status = { running: true, step: null, error: null, notes: [], restarting: false };
 		this.run().finally(() => this.status.running = false);
 	}
 
-	static setStep (step) {
+	static setStep(step) {
 		this.status.step = step;
 		pino.info(`[SelfUpdater] ${step}`);
 	}
 
-	static async run () {
+	static async run() {
 		const hasClient = fs.existsSync(path.join(CLIENT_DIR, 'package.json')) && fs.existsSync(path.join(ROOT_DIR, 'scripts', 'deploy-client.js'));
 		const dirs = [SERVER_DIR, ...(hasClient ? [CLIENT_DIR] : [])];
 		const lockfiles = new Map(dirs.map(dir => {
@@ -66,8 +66,7 @@ export default class SelfUpdater {
 				await npm(['run', 'build'], CLIENT_DIR);
 				await execFilePromise(process.execPath, [path.join(ROOT_DIR, 'scripts', 'deploy-client.js')], { cwd: ROOT_DIR, timeout: 60_000 });
 			}
-		}
-		catch (error) {
+		} catch (error) {
 			pino.error({ err: error }, `[SelfUpdater] ${this.status.step} failed, restoring the previous packages`);
 			this.status.error = `${this.status.step} failed: ${error.stderr?.trim().split('\n').at(-1) || error.message}`;
 
@@ -86,8 +85,7 @@ export default class SelfUpdater {
 		try {
 			const { skipped, version } = await YtDlpBinary.ensureLatest();
 			if (skipped) this.status.notes.push(`yt-dlp ${version} is installed by your system. Update it with your package manager.`);
-		}
-		catch (error) {
+		} catch (error) {
 			// Packages are already updated, so this is worth a note but not a rollback
 			this.status.notes.push(`yt-dlp update failed: ${error.message}`);
 		}

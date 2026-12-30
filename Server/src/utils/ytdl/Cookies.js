@@ -8,12 +8,11 @@ export const COOKIES_PATH = PATHS.cookies;
 
 let cached = { mtime: 0, cookies: [] };
 
-function loadCookies () {
+function loadCookies() {
 	let stat;
 	try {
 		stat = fs.statSync(COOKIES_PATH);
-	}
-	catch {
+	} catch {
 		cached = { mtime: 0, cookies: [] };
 		return cached.cookies;
 	}
@@ -40,7 +39,7 @@ function loadCookies () {
 
 // Editors often turn the tabs of a hand-edited cookies.txt into spaces. Cookie names and values
 // contain no whitespace, so a line with 7 space-separated fields converts back safely.
-function withTabs (text) {
+function withTabs(text) {
 	return text.split(/\r?\n/).map(line => {
 		if (!line || line.includes('\t') || (line.startsWith('#') && !line.startsWith('#HttpOnly_'))) return line;
 
@@ -49,7 +48,7 @@ function withTabs (text) {
 	}).join('\n');
 }
 
-function parseCookies (text) {
+function parseCookies(text) {
 	return text
 		.split(/\r?\n/)
 		.map(line => line.startsWith('#HttpOnly_') ? line.slice('#HttpOnly_'.length) : line)
@@ -65,16 +64,16 @@ function parseCookies (text) {
 		}));
 }
 
-export function hasCookies () {
+export function hasCookies() {
 	return loadCookies().length > 0;
 }
 
-export function withCookies (headers, url) {
+export function withCookies(headers, url) {
 	const cookie = getCookieHeader(url);
 	return cookie ? { ...headers, cookie } : headers;
 }
 
-export function getCookieHeader (url) {
+export function getCookieHeader(url) {
 	const { hostname, protocol } = new URL(url);
 	const now = Date.now() / 1000;
 
@@ -93,7 +92,7 @@ const isExpired = (cookie, now) => cookie.expires > 0 && cookie.expires <= now;
 const AUTH_COOKIES = new Set(['SID', '__Secure-1PSID', '__Secure-3PSID', 'LOGIN_INFO']);
 
 // Never returns cookie values: the web UI only gets names, domains and expiry
-export function getCookieStatus () {
+export function getCookieStatus() {
 	const now = Date.now() / 1000;
 	const cookies = loadCookies().filter(isYouTube);
 	const auth = cookies.filter(cookie => AUTH_COOKIES.has(cookie.name));
@@ -118,7 +117,7 @@ export function getCookieStatus () {
 	};
 }
 
-export function writeCookies (text) {
+export function writeCookies(text) {
 	text = withTabs(text);
 	const cookies = parseCookies(text);
 
@@ -133,6 +132,6 @@ export function writeCookies (text) {
 	fs.chmodSync(COOKIES_PATH, 0o600);
 }
 
-export function deleteCookies () {
+export function deleteCookies() {
 	fs.rmSync(COOKIES_PATH, { force: true });
 }

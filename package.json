@@ -14,7 +14,15 @@
     "setup": "npm run install-all && npm run deploy:client && npm run install:yt-dlp",
     "start": "cd Server && npm start",
     "set-version": "node scripts/set-version.js",
-    "install:yt-dlp": "cd Server && node scripts/install-yt-dlp.js"
+    "install:yt-dlp": "cd Server && node scripts/install-yt-dlp.js",
+    "lint": "npm run lint:server && npm run lint:client && npm run lint:scripts",
+    "lint:fix": "npm run lint:server:fix && npm run lint:client:fix && npm run lint:scripts:fix",
+    "lint:server": "cd Server && npm run lint",
+    "lint:server:fix": "cd Server && npm run lint:fix",
+    "lint:client": "cd Client && npm run lint",
+    "lint:client:fix": "cd Client && npm run lint:fix",
+    "lint:scripts": "node Server/scripts/lint-root-scripts.js",
+    "lint:scripts:fix": "node Server/scripts/lint-root-scripts.js --fix"
   },
   "author": "AlwaysOnTV",
   "license": "MIT"

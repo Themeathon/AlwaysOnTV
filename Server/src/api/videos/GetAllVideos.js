@@ -1,13 +1,15 @@
 import Joi from 'joi';
-import AbstractEndpoint from '../AbstractEndpoint.js';
+
 import VideoDatabase from '#db/VideoDatabase.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class GetAllVideos extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.getAllVideos);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			params: Joi.object({
 				orderBy: Joi.string().valid('asc', 'desc'),
@@ -15,7 +17,7 @@ class GetAllVideos extends AbstractEndpoint {
 		});
 	}
 
-	async getAllVideos (ctx, next) {
+	async getAllVideos(ctx, next) {
 		try {
 			let order = 'asc';
 
@@ -37,8 +39,7 @@ class GetAllVideos extends AbstractEndpoint {
 			});
 
 			return super.success(ctx, next, videosWithUrls);
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

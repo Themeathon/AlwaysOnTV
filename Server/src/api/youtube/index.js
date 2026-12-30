@@ -1,23 +1,23 @@
 import AbstractRouter from '../AbstractRouter.js';
 import checkPassword from '../PasswordMiddleware.js';
+import DeleteCookies from './DeleteCookies.js';
+import GetCookies from './GetCookies.js';
 import GetMPDFromYouTube from './GetMPDFromYouTube.js';
+import GetPlaybackHealth from './GetPlaybackHealth.js';
 import GetPlaylistFromYouTube from './GetPlaylistFromYouTube.js';
 import GetProxiedStreamType from './GetProxiedStreamType.js';
 import GetSourceFromYouTube from './GetSourceFromYouTube.js';
 import GetVideoFromYouTube from './GetVideoFromYouTube.js';
-import GetPlaybackHealth from './GetPlaybackHealth.js';
-import GetCookies from './GetCookies.js';
-import UpdateCookies from './UpdateCookies.js';
-import DeleteCookies from './DeleteCookies.js';
 import GetYtDlp from './GetYtDlp.js';
+import UpdateCookies from './UpdateCookies.js';
 import UpdateYtDlp from './UpdateYtDlp.js';
 
 class YouTubeRouter extends AbstractRouter {
-	constructor () {
+	constructor() {
 		super({ prefix: '/api/youtube' });
 	}
 
-	setupRouter (router) {
+	setupRouter(router) {
 		super.setupRouter(router);
 
 		router.post('/get-video', checkPassword, ...GetVideoFromYouTube);

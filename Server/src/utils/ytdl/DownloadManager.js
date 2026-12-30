@@ -47,7 +47,7 @@ class DownloadManager {
 	cleanStaleCache(activeQueueIds) {
 		try {
 			const physicalFiles = fs.readdirSync(cacheDir);
-			
+
 			for (const fileName of physicalFiles) {
 				const ext = path.extname(fileName);
 				const videoId = path.basename(fileName, ext);

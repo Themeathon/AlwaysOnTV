@@ -1,14 +1,16 @@
 import Joi from 'joi';
-import Config, {LocalMediaConfig, TwitchConfig, YouTubeConfig} from '#utils/Config.js';
+
+import Config, { LocalMediaConfig, TwitchConfig, YouTubeConfig } from '#utils/Config.js';
 import UpdateChecker from '#utils/UpdateChecker.js';
+
 import AbstractEndpoint from '../AbstractEndpoint.js';
 
 class UpdateSettings extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.updateSettings);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			body: Joi.object({
 				twitch_enabled: Joi.bool(),
@@ -52,7 +54,7 @@ class UpdateSettings extends AbstractEndpoint {
 		});
 	}
 
-	async updateSettings (ctx, next) {
+	async updateSettings(ctx, next) {
 		try {
 			const {
 				twitch_enabled,
@@ -120,8 +122,7 @@ class UpdateSettings extends AbstractEndpoint {
 					update_check_enabled,
 				},
 			});
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

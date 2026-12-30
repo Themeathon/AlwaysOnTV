@@ -6,13 +6,13 @@ import VideoDatabase from '#db/VideoDatabase.js';
 import AbstractEndpoint from '../AbstractEndpoint.js';
 
 class UpdateVideoByID extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.checkVideo);
 		this.add(this.checkGame);
 		this.add(this.updateVideoByID);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			params: Joi.object({
 				id: Joi.string().required(),
@@ -25,7 +25,7 @@ class UpdateVideoByID extends AbstractEndpoint {
 		});
 	}
 
-	async checkVideo (ctx, next) {
+	async checkVideo(ctx, next) {
 		const videoId = ctx.params.id;
 
 		if (!(await VideoDatabase.getByID(videoId))) {
@@ -37,7 +37,7 @@ class UpdateVideoByID extends AbstractEndpoint {
 		return next();
 	}
 
-	async checkGame (ctx, next) {
+	async checkGame(ctx, next) {
 		const { gameId } = ctx.request.body;
 
 		if (gameId) {
@@ -49,7 +49,7 @@ class UpdateVideoByID extends AbstractEndpoint {
 		return next();
 	}
 
-	async updateVideoByID (ctx, next) {
+	async updateVideoByID(ctx, next) {
 		try {
 			const { title, gameId, thumbnail_url } = ctx.request.body;
 
@@ -58,8 +58,7 @@ class UpdateVideoByID extends AbstractEndpoint {
 				gameId,
 				thumbnail_url,
 			}));
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

@@ -1,17 +1,17 @@
-import AbstractEndpoint from '../AbstractEndpoint.js';
-
+import VideoDatabase from '#db/VideoDatabase.js';
+import Config from '#utils/Config.js';
 import { getCookieStatus } from '#utils/ytdl/Cookies.js';
 import PlaybackHealth from '#utils/ytdl/PlaybackHealth.js';
-import Config from '#utils/Config.js';
-import VideoDatabase from '#db/VideoDatabase.js';
 import YtDlpBinary from '#utils/ytdl/YtDlpBinary.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class GetPlaybackHealth extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.getPlaybackHealth);
 	}
 
-	async getPlaybackHealth (ctx, next) {
+	async getPlaybackHealth(ctx, next) {
 		return super.success(ctx, next, {
 			playback: PlaybackHealth.toJSON(),
 			cookies: getCookieStatus().state,

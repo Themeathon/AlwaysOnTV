@@ -173,8 +173,9 @@
 
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue';
-import ky from '@/ky';
+
 import emitter from '@/event-bus';
+import ky from '@/ky';
 import { useReleaseUpdate } from '@/releaseUpdate';
 
 // Only asks the local server, which itself checks GitHub every hour

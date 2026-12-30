@@ -1,14 +1,13 @@
 import AbstractRouter from '../AbstractRouter.js';
 import checkPassword from '../PasswordMiddleware.js';
-
 import GetHistory from './GetHistory.js';
 
 class HistoryRouter extends AbstractRouter {
-	constructor () {
+	constructor() {
 		super({ prefix: '/api/history' });
 	}
 
-	setupRouter (router) {
+	setupRouter(router) {
 		super.setupRouter(router);
 
 		router.use(checkPassword);

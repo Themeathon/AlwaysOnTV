@@ -1,15 +1,17 @@
 import Joi from 'joi';
-import VideoQueue from '../../queue/VideoQueue.js';
-import Config from '#utils/Config.js';
+
 import PlaylistDatabase from '#db/PlaylistDatabase.js';
+import Config from '#utils/Config.js';
+
+import VideoQueue from '../../queue/VideoQueue.js';
 import AbstractEndpoint from '../AbstractEndpoint.js';
 
 class AddRandomPlaylistToQueueMiddleware extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.addRandomPlaylistToQueue);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			body: Joi.object({
 				use_entire_random_playlist: Joi.boolean(),
@@ -18,7 +20,7 @@ class AddRandomPlaylistToQueueMiddleware extends AbstractEndpoint {
 		});
 	}
 
-	async addRandomPlaylistToQueue (ctx, next) {
+	async addRandomPlaylistToQueue(ctx, next) {
 		try {
 			const playlist = await this.fetchPlaylist(ctx.request.body);
 
@@ -33,7 +35,7 @@ class AddRandomPlaylistToQueueMiddleware extends AbstractEndpoint {
 		}
 	}
 }
-export async function fetchPlaylist ({ use_entire_random_playlist, playlist_id }) {
+export async function fetchPlaylist({ use_entire_random_playlist, playlist_id }) {
 	if (use_entire_random_playlist || Config.useEntireRandomPlaylist) {
 		const playlists = await PlaylistDatabase.getAllPlaylists();
 		if (!playlists?.length) throw new Error('No playlists available');
@@ -46,7 +48,7 @@ export async function fetchPlaylist ({ use_entire_random_playlist, playlist_id }
 	return PlaylistDatabase.getPlaylistWithVideosAndGames(playlist_id);
 }
 
-export function formatVideos ({ videos, videoInfo, gameInfo }) {
+export function formatVideos({ videos, videoInfo, gameInfo }) {
 	return videos.map(video => {
 		const info = videoInfo[video.id] || {};
 		return {

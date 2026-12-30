@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import util from 'node:util';
 
 import got from 'got';
+
 import pino from '#utils/Pino.js';
 
 const execFilePromise = util.promisify(execFile);
@@ -32,7 +33,7 @@ export default class YtDlpBinary {
 
 	// A system install wins: the user keeps it current with their package manager.
 	// The copy in Server/bin only exists on machines without one.
-	static get systemPath () {
+	static get systemPath() {
 		const names = process.platform === 'win32' ? ['yt-dlp.exe', 'yt-dlp.cmd'] : ['yt-dlp'];
 
 		for (const dir of (process.env.PATH || '').split(path.delimiter)) {
@@ -45,31 +46,30 @@ export default class YtDlpBinary {
 		return null;
 	}
 
-	static get source () {
+	static get source() {
 		if (this.systemPath) return 'system';
 		if (fs.existsSync(MANAGED_PATH)) return 'managed';
 		return 'missing';
 	}
 
-	static get path () {
+	static get path() {
 		return this.systemPath ?? MANAGED_PATH;
 	}
 
-	static get supported () {
+	static get supported() {
 		return Boolean(RELEASE_ASSETS[`${process.platform}-${process.arch}`]);
 	}
 
-	static async version () {
+	static async version() {
 		try {
 			const { stdout } = await execFilePromise(this.path, ['--version'], { timeout: 15_000 });
 			return stdout.trim();
-		}
-		catch {
+		} catch {
 			return null;
 		}
 	}
 
-	static async info () {
+	static async info() {
 		return {
 			version: await this.version(),
 			source: this.source,
@@ -79,18 +79,18 @@ export default class YtDlpBinary {
 	}
 
 	// Installs the managed copy when no yt-dlp is found, or refreshes the managed copy. A system install is left alone.
-	static async ensureLatest () {
+	static async ensureLatest() {
 		if (this.source === 'system') return { skipped: true, version: await this.version() };
 
 		return { skipped: false, version: await this.update() };
 	}
 
-	static update () {
+	static update() {
 		this.updating ??= this.download().finally(() => this.updating = null);
 		return this.updating;
 	}
 
-	static async download () {
+	static async download() {
 		const assetName = RELEASE_ASSETS[`${process.platform}-${process.arch}`];
 		if (!assetName) throw new Error(`No yt-dlp build for ${process.platform}-${process.arch}. Update yt-dlp with your package manager.`);
 
@@ -117,8 +117,7 @@ export default class YtDlpBinary {
 
 		try {
 			await execFilePromise(tmpPath, ['--version'], { timeout: 60_000 });
-		}
-		catch (error) {
+		} catch (error) {
 			fs.rmSync(tmpPath, { force: true });
 			throw new Error(`The downloaded yt-dlp does not run on this machine: ${error.message}`, { cause: error });
 		}

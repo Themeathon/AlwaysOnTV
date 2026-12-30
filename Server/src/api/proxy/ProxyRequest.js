@@ -1,33 +1,34 @@
 import { URL } from 'node:url';
 
-import AbstractEndpoint from '../AbstractEndpoint.js';
 import got from 'got';
+
 import pino from '#utils/Pino.js';
+
+import AbstractEndpoint from '../AbstractEndpoint.js';
 
 const rangePattern = /^bytes=?(\d*)-?(\d*)$/;
 
 class ProxyRequest extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.addHeaders);
 		this.add(this.proxyRequest);
 	}
 
-	parseRange (range) {
+	parseRange(range) {
 		try {
 			const matches = range.match(rangePattern);
 			if (!matches) return false;
 
 			const [, start, end] = matches;
 
-			let startByte = start ? parseInt(start, 10) : undefined;
-			let endByte = end ? parseInt(end, 10) : undefined;
+			const startByte = start ? parseInt(start, 10) : undefined;
+			const endByte = end ? parseInt(end, 10) : undefined;
 
 			return {
 				start: startByte,
 				end: endByte,
 			};
-		}
-		catch {
+		} catch {
 			return {
 				start: 0,
 				end: 0,
@@ -35,7 +36,7 @@ class ProxyRequest extends AbstractEndpoint {
 		}
 	}
 
-	async addHeaders (ctx, next) {
+	async addHeaders(ctx, next) {
 		ctx.set('Access-Control-Allow-Origin', '*');
 		ctx.set('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
 		ctx.set('Access-Control-Allow-Methods', 'POST, GET, PUT, DELETE, OPTIONS, PATCH');
@@ -44,7 +45,7 @@ class ProxyRequest extends AbstractEndpoint {
 		return next();
 	}
 
-	async proxyRequest (ctx, next) {
+	async proxyRequest(ctx, next) {
 		const url = ctx.request.url.replace('/api/proxy/', '');
 
 		if (!url) {
@@ -75,11 +76,9 @@ class ProxyRequest extends AbstractEndpoint {
 		let rangeString = '';
 		if (range.start !== undefined && range.end !== undefined) {
 			rangeString = `${range.start}-${range.end}`;
-		}
-		else if (range.start !== undefined) {
+		} else if (range.start !== undefined) {
 			rangeString = `${range.start}-`;
-		}
-		else if (range.end !== undefined) {
+		} else if (range.end !== undefined) {
 			rangeString = `${contentLengthNumber - range.end}-${contentLengthNumber}`;
 		}
 

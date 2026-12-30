@@ -1,6 +1,6 @@
 export default class AbstractParser {
 	// eslint-disable-next-line no-unused-vars
-	async getVideoAndAudioStreams (youtubeID) {
+	async getVideoAndAudioStreams(youtubeID) {
 		return {
 			audioFormats: [],
 			videoFormats: [],

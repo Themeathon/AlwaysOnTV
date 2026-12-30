@@ -1,13 +1,13 @@
-import AbstractEndpoint from '../AbstractEndpoint.js';
-
 import UpdateChecker from '#utils/UpdateChecker.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class GetUpdate extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.getUpdate);
 	}
 
-	async getUpdate (ctx, next) {
+	async getUpdate(ctx, next) {
 		const eligibility = UpdateChecker.getAutoUpdateEligibility();
 
 		return super.success(ctx, next, {

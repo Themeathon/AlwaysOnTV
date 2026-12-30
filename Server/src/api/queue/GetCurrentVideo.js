@@ -1,13 +1,14 @@
-import VideoQueue from '../../queue/VideoQueue.js';
-import AbstractEndpoint from '../AbstractEndpoint.js';
 import Config from '#utils/Config.js';
 
+import VideoQueue from '../../queue/VideoQueue.js';
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class GetCurrentVideo extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.getCurrentVideo);
 	}
 
-	async getCurrentVideo (ctx, next) {
+	async getCurrentVideo(ctx, next) {
 		try {
 			let video = VideoQueue.getCurrentVideo();
 
@@ -36,8 +37,7 @@ class GetCurrentVideo extends AbstractEndpoint {
 			}
 
 			return super.success(ctx, next, responseData);
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

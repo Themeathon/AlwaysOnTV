@@ -1,26 +1,25 @@
 import { URLSearchParams } from 'node:url';
 
 import got from 'got';
+
 import { TwitchConfig } from '#utils/Config.js';
 import Utils from '#utils/index.js';
 import pino from '#utils/Pino.js';
 
 export const TWITCH_CREDENTIALS_MISSING = 'Searching and adding games requires the Twitch integration. Set your Twitch Client ID and Client Secret in Settings.';
 
-
 // Expiry dates are ISO strings; luxon saved them with an offset, which Instant also reads.
 // A fresh config holds 0 there, and anything unreadable counts as expired so the token is renewed.
-function isStillValid (expiresAt) {
+function isStillValid(expiresAt) {
 	try {
 		return Temporal.Instant.compare(Temporal.Now.instant(), Temporal.Instant.from(expiresAt)) < 0;
-	}
-	catch {
+	} catch {
 		return false;
 	}
 }
 
 class Twitch {
-	async getTwitchInfo (access_token) {
+	async getTwitchInfo(access_token) {
 		try {
 			const client_id = this.getClientID();
 
@@ -34,27 +33,26 @@ class Twitch {
 			});
 
 			return json?.data[0];
-		}
-		catch (error) {
+		} catch (error) {
 			pino.error('Error in Twitch.getTwitchInfo');
 			pino.error(error);
 			throw error;
 		}
 	}
 
-	getBroadcasterID () {
+	getBroadcasterID() {
 		return TwitchConfig.data?.id;
 	}
 
-	getClientID () {
+	getClientID() {
 		return TwitchConfig.clientID;
 	}
 
-	hasAppCredentials () {
+	hasAppCredentials() {
 		return Boolean(TwitchConfig.clientID && TwitchConfig.clientSecret);
 	}
 
-	async updateTwitchData (access_token, refresh_token, expires_in) {
+	async updateTwitchData(access_token, refresh_token, expires_in) {
 		const expires_at = Temporal.Now.instant().add({ seconds: expires_in });
 
 		TwitchConfig.accessToken = access_token;
@@ -65,7 +63,7 @@ class Twitch {
 	}
 
 	// Credentials go in the form body: in the query string they ended up in error messages and logs
-	async requestToken (params) {
+	async requestToken(params) {
 		try {
 			return await got.post('https://id.twitch.tv/oauth2/token', {
 				form: {
@@ -74,15 +72,14 @@ class Twitch {
 					...params,
 				},
 			}).json();
-		}
-		catch (error) {
+		} catch (error) {
 			// No `cause`: got's error keeps the request options, client_secret included, and the logger would print them
 			// eslint-disable-next-line preserve-caught-error
 			throw new Error(`Twitch rejected the token request (${error.response?.statusCode ?? error.code}): ${error.response?.body || error.message}`);
 		}
 	}
 
-	async connectWithCode (code, redirect_uri) {
+	async connectWithCode(code, redirect_uri) {
 		const { access_token, refresh_token, expires_in } = await this.requestToken({
 			grant_type: 'authorization_code',
 			code,
@@ -92,20 +89,18 @@ class Twitch {
 		await this.updateTwitchData(access_token, refresh_token, expires_in);
 	}
 
-	async getAccessToken (force_renew = false) {
+	async getAccessToken(force_renew = false) {
 		if (
 			!TwitchConfig.refreshToken ||
 			!TwitchConfig.clientID ||
 			!TwitchConfig.clientSecret
-		)
-			return null;
+		) {return null;}
 
 		if (
 			isStillValid(TwitchConfig.expiresAt) &&
 			TwitchConfig.accessToken &&
 			!force_renew
-		)
-			return TwitchConfig.accessToken;
+		) {return TwitchConfig.accessToken;}
 
 		pino.info('Renewing access token because it expired...');
 
@@ -126,24 +121,21 @@ class Twitch {
 			this.updateTwitchData(access_token, refresh_token, expires_in);
 
 			return access_token;
-		}
-		catch (error) {
+		} catch (error) {
 			pino.error('Error in Twitch.getAccessToken');
 			pino.error(error);
 			throw error;
 		}
 	}
 
-	async getAppAccessToken (force_renew = false) {
+	async getAppAccessToken(force_renew = false) {
 		if (
 			isStillValid(TwitchConfig.appExpiresAt) &&
 			TwitchConfig.appAccessToken &&
 			!force_renew
-		)
-			return TwitchConfig.appAccessToken;
+		) {return TwitchConfig.appAccessToken;}
 
-		if (!this.hasAppCredentials())
-			throw new Error(TWITCH_CREDENTIALS_MISSING);
+		if (!this.hasAppCredentials()) {throw new Error(TWITCH_CREDENTIALS_MISSING);}
 
 		pino.info('Renewing app access token because it expired...');
 
@@ -163,8 +155,7 @@ class Twitch {
 			TwitchConfig.appExpiresAt = expires_at.toString();
 
 			return access_token;
-		}
-		catch (error) {
+		} catch (error) {
 			pino.error('Error in Twitch.getAppAccessToken');
 			pino.error(error);
 			throw error;
@@ -172,7 +163,7 @@ class Twitch {
 	}
 
 	// Covers every Twitch category, including ones that are no game (Just Chatting, Music)
-	async searchCategories (query) {
+	async searchCategories(query) {
 		try {
 			const client_id = this.getClientID();
 			const access_token = await this.getAppAccessToken();
@@ -187,15 +178,14 @@ class Twitch {
 			});
 
 			return json.data || [];
-		}
-		catch (error) {
+		} catch (error) {
 			pino.error('Error in Twitch.searchCategories');
 			pino.error(error);
 			throw error;
 		}
 	}
 
-	async getGamesByTwitchID (twitch_id) {
+	async getGamesByTwitchID(twitch_id) {
 		try {
 			const client_id = this.getClientID();
 			const access_token = await this.getAppAccessToken();
@@ -220,7 +210,7 @@ class Twitch {
 		}
 	}
 
-	async updateChannelInformation ({ title, game_id }) {
+	async updateChannelInformation({ title, game_id }) {
 		if (!TwitchConfig.isEnabled) return true;
 
 		try {
@@ -248,8 +238,7 @@ class Twitch {
 			});
 
 			return json;
-		}
-		catch (error) {
+		} catch (error) {
 			pino.error('Error in Twitch.updateChannelInformation');
 			pino.error(error);
 			throw error;

@@ -1,13 +1,15 @@
 import Joi from 'joi';
-import AbstractEndpoint from '../AbstractEndpoint.js';
+
 import GameDatabase from '#db/GameDatabase.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class UpdateGameOrder extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.updateOrder);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			body: Joi.object({
 				id: Joi.string().required(),
@@ -16,7 +18,7 @@ class UpdateGameOrder extends AbstractEndpoint {
 		});
 	}
 
-	async updateOrder (ctx, next) {
+	async updateOrder(ctx, next) {
 		try {
 			const { id, newIndex } = ctx.request.body;
 
@@ -24,11 +26,10 @@ class UpdateGameOrder extends AbstractEndpoint {
 
 			if (success) {
 				return super.success(ctx, next);
-			} else {
-				return super.error(ctx, 'Failed to move game');
 			}
-		}
-		catch (error) {
+			return super.error(ctx, 'Failed to move game');
+
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

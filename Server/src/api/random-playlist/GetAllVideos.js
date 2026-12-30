@@ -1,17 +1,16 @@
-import AbstractEndpoint from '../AbstractEndpoint.js';
-
 import RandomPlaylistDatabase from '#db/RandomPlaylistDatabase.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class GetAllVideos extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.getAllVideos);
 	}
 
-	async getAllVideos (ctx, next) {
+	async getAllVideos(ctx, next) {
 		try {
 			return super.success(ctx, next, await RandomPlaylistDatabase.getAll());
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

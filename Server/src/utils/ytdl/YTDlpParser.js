@@ -1,9 +1,8 @@
-import AbstractParser from '#utils/ytdl/AbstractParser.js';
-
 import { execFile } from 'node:child_process';
 import util from 'node:util';
 
 import pino from '#utils/Pino.js';
+import AbstractParser from '#utils/ytdl/AbstractParser.js';
 import { COOKIES_PATH, hasCookies } from '#utils/ytdl/Cookies.js';
 import PlaybackHealth, { BOT_CHECK_PATTERN } from '#utils/ytdl/PlaybackHealth.js';
 import YtDlpBinary from '#utils/ytdl/YtDlpBinary.js';
@@ -33,7 +32,7 @@ const VP9_LEVELS = [
 	[62, 35651584, 4706009088],
 ];
 
-function videoCodecString (format) {
+function videoCodecString(format) {
 	if (format.vcodec !== 'vp9') return format.vcodec;
 
 	const pictureSize = (format.width || 0) * (format.height || 0);
@@ -44,7 +43,7 @@ function videoCodecString (format) {
 }
 
 export default class YTDlpParser extends AbstractParser {
-	async getVideoAndAudioStreams (youtubeID) {
+	async getVideoAndAudioStreams(youtubeID) {
 		try {
 			pino.info(`[YTDlpParser] Resolving streams for ${youtubeID}`);
 
@@ -88,8 +87,7 @@ export default class YTDlpParser extends AbstractParser {
 					age_limit: data.age_limit || 0,
 				},
 			};
-		}
-		catch (error) {
+		} catch (error) {
 			pino.error(`[YTDlpParser] yt-dlp failed for ${youtubeID}: ${error.message}`);
 
 			if (BOT_CHECK_PATTERN.test(error.stderr || error.message)) {

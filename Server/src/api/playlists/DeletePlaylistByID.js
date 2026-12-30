@@ -1,15 +1,16 @@
 import Joi from 'joi';
 
-import AbstractEndpoint from '../AbstractEndpoint.js';
 import PlaylistDatabase from '#db/PlaylistDatabase.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class DeletePlaylistByID extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.checkPlaylist);
 		this.add(this.deletePlaylistByID);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			params: Joi.object({
 				id: Joi.number().required(),
@@ -20,7 +21,7 @@ class DeletePlaylistByID extends AbstractEndpoint {
 		});
 	}
 
-	async checkPlaylist (ctx, next) {
+	async checkPlaylist(ctx, next) {
 		const playlistId = ctx.params.id;
 
 		const playlist = await PlaylistDatabase.getPlaylistWithVideosAndGames(playlistId);
@@ -33,7 +34,7 @@ class DeletePlaylistByID extends AbstractEndpoint {
 		return next();
 	}
 
-	async deletePlaylistByID (ctx, next) {
+	async deletePlaylistByID(ctx, next) {
 		const playlistId = ctx.playlistId;
 		const { force } = ctx.request.body;
 
@@ -42,11 +43,9 @@ class DeletePlaylistByID extends AbstractEndpoint {
 			if (status === true) {
 				return super.success(ctx, next);
 			}
-			else {
-				return super.error(ctx, `Failed to delete playlist with ID ${playlistId}`);
-			}
-		}
-		catch (error) {
+			return super.error(ctx, `Failed to delete playlist with ID ${playlistId}`);
+
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

@@ -1,15 +1,16 @@
 import Joi from 'joi';
 
-import AbstractEndpoint from '../AbstractEndpoint.js';
 import PlaylistDatabase from '#db/PlaylistDatabase.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class GetPlaylistByID extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.checkPlaylist);
 		this.add(this.getPlaylistByID);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			params: Joi.object({
 				id: Joi.number().required(),
@@ -17,7 +18,7 @@ class GetPlaylistByID extends AbstractEndpoint {
 		});
 	}
 
-	async checkPlaylist (ctx, next) {
+	async checkPlaylist(ctx, next) {
 		const playlistId = ctx.params.id;
 
 		const playlist = await PlaylistDatabase.getPlaylistWithVideosAndGames(playlistId);
@@ -30,11 +31,10 @@ class GetPlaylistByID extends AbstractEndpoint {
 		return next();
 	}
 
-	async getPlaylistByID (ctx, next) {
+	async getPlaylistByID(ctx, next) {
 		try {
 			return super.success(ctx, next, ctx.playlist);
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

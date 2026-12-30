@@ -211,20 +211,27 @@
 </template>
 
 <script setup>
-import placeholderImage from '@/assets/placeholder-500x700.jpg';
-import { formatClock } from '@/duration';
 import { useDisplay } from 'vuetify';
 
-const props = defineProps(['item', 'index', 'isLoading', 'isDragSource', 'isDragTarget']);
+import placeholderImage from '@/assets/placeholder-500x700.jpg';
+import { formatClock } from '@/duration';
 
-const { xs: compact } = useDisplay();
+const props = defineProps({
+	item: { type: Object, required: true },
+	index: { type: Number, required: true },
+	isLoading: { type: Boolean, default: false },
+	isDragSource: { type: Boolean, default: false },
+	isDragTarget: { type: Boolean, default: false },
+});
 
 const emit = defineEmits([
 	'openEditPos', 'deleteFromQueue', 'editPosStart', 'editPosEnd',
 	'drag-start', 'drag-enter', 'drag-end', 'drop',
 ]);
 
-const onDragStart = (event) => {
+const { xs: compact } = useDisplay();
+
+const onDragStart = event => {
 	event.dataTransfer.effectAllowed = 'move';
 	emit('drag-start', event, props.item, props.index);
 };
@@ -237,7 +244,7 @@ const onDragEnd = () => {
 	emit('drag-end');
 };
 
-const onDrop = (event) => {
+const onDrop = event => {
 	emit('drop', event, props.item, props.index);
 };
 

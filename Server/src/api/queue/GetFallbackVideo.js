@@ -1,13 +1,14 @@
-import AbstractEndpoint from '../AbstractEndpoint.js';
 import VideoDatabase from '#db/VideoDatabase.js';
+
+import AbstractEndpoint from '../AbstractEndpoint.js';
 
 // A random local video to play while YouTube playback is broken. Leaves the queue untouched.
 class GetFallbackVideo extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.getFallbackVideo);
 	}
 
-	async getFallbackVideo (ctx, next) {
+	async getFallbackVideo(ctx, next) {
 		const video = await VideoDatabase.getRandomLocalVideo();
 		if (!video) return super.error(ctx, 'No local videos to fall back to', 404);
 

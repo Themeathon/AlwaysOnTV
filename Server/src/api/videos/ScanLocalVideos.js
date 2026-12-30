@@ -2,23 +2,24 @@ import { execSync, spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import AbstractEndpoint from '../AbstractEndpoint.js';
-import Config from '#utils/Config.js';
-import VideoDatabase from '#db/VideoDatabase.js';
 import GameDatabase from '#db/GameDatabase.js';
 import RandomPlaylistDatabase from '#db/RandomPlaylistDatabase.js';
-import pino from '#utils/Pino.js';
+import VideoDatabase from '#db/VideoDatabase.js';
+import Config from '#utils/Config.js';
 import { PATHS } from '#utils/Paths.js';
+import pino from '#utils/Pino.js';
+
 import Socket from '../../Socket.js';
+import AbstractEndpoint from '../AbstractEndpoint.js';
 
 const SUPPORTED_EXTENSIONS = ['.mp4', '.mkv', '.webm', '.avi', '.mov'];
 
 class ScanLocalVideos extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.scanVideos);
 	}
 
-	async findVideoFiles (dir) {
+	async findVideoFiles(dir) {
 		let files = [];
 		try {
 			const entries = await fs.readdir(dir, { withFileTypes: true });
@@ -36,7 +37,7 @@ class ScanLocalVideos extends AbstractEndpoint {
 		return files;
 	}
 
-	async processVideoFile (filePath, videoId) {
+	async processVideoFile(filePath, videoId) {
 		const thumbnailDir = PATHS.thumbnailsDir;
 		const thumbnailFileName = `${videoId}.png`;
 		const thumbnailPublicPath = `/thumbnails/${thumbnailFileName}`;
@@ -44,7 +45,7 @@ class ScanLocalVideos extends AbstractEndpoint {
 
 		const ffprobeCmd = `ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${filePath}"`;
 		try {
-			const stdout = execSync(ffprobeCmd, { stdio: "pipe" });
+			const stdout = execSync(ffprobeCmd, { stdio: 'pipe' });
 			const duration = parseFloat(stdout.toString().trim()) || 0;
 
 			let timestamp = '1';
@@ -61,15 +62,15 @@ class ScanLocalVideos extends AbstractEndpoint {
 					'-update', '1',		  // Expect only one frame, not a sequence
 					'-s', '644x360',      // Resize width/height
 					'-f', 'image2',       // Force image format writer
-					absoluteThumbnailPath
+					absoluteThumbnailPath,
 				]);
-	
-				ffmpegProcess.on('close', (code) => {
+
+				ffmpegProcess.on('close', code => {
 					if (code === 0) resolve();
 					else reject(new Error(`ffmpeg thumbnail process exited with code ${code}`));
 				});
-	
-				ffmpegProcess.on('error', (error) => reject(error));
+
+				ffmpegProcess.on('error', error => reject(error));
 			});
 
 			return {
@@ -81,12 +82,12 @@ class ScanLocalVideos extends AbstractEndpoint {
 
 			return {
 				length: 0,
-				thumbnail_url: ''
+				thumbnail_url: '',
 			};
 		}
 	};
 
-	async runBackgroundScan (allVideoFiles) {
+	async runBackgroundScan(allVideoFiles) {
 		const addedVideos = [];
 		const skippedVideos = [];
 		const failedVideos = [];
@@ -105,7 +106,7 @@ class ScanLocalVideos extends AbstractEndpoint {
 			Socket.io.emit('scan_progress', {
 				current: processedCount,
 				total: totalFiles,
-				filename: filename,
+				filename,
 			});
 
 			try {
@@ -141,7 +142,7 @@ class ScanLocalVideos extends AbstractEndpoint {
 				}
 
 				videoCounter++;
-				const newVideoId = 'local-' + videoCounter;
+				const newVideoId = `local-${  videoCounter}`;
 
 				pino.info(`Processing new video: ${filePath} (ID: ${newVideoId})...`);
 				const metadata = await this.processVideoFile(filePath, newVideoId);
@@ -177,13 +178,13 @@ class ScanLocalVideos extends AbstractEndpoint {
 		});
 	}
 
-	async scanVideos (ctx, next) {
+	async scanVideos(ctx, next) {
 		try {
 			// Validate that ffmpeg/ffprobe aere installed on the PATH environment
 			execSync('ffmpeg -version', { stdio: 'ignore' });
 			execSync('ffprobe -version', { stdio: 'ignore' });
 
-		} catch(error) {
+		} catch (error) {
 			pino.error(`Global ffmpeg validation failed: ${error.message}`);
 			return super.error(ctx, 'Missing system dependencies: Please make sure ffmpeg and ffprobe are installed globally and mapped in your environment PATH.');
 		}

@@ -1,10 +1,9 @@
-import pino from '#utils/Pino.js';
-import { PATHS } from '#utils/Paths.js';
-
 import chokidar from 'chokidar';
-
 import { LowSync } from 'lowdb';
 import { JSONFileSync } from 'lowdb/node';
+
+import { PATHS } from '#utils/Paths.js';
+import pino from '#utils/Pino.js';
 
 // Keyed by config_version, NOT app version. Additive fields are filled by mergeDefaults automatically.
 const CURRENT_CONFIG_VERSION = 1;
@@ -12,18 +11,17 @@ const CONFIG_MIGRATIONS = [
 	// Example: { version: 2, up: (data) => { ... } }
 ];
 
-function isPlainObject (value) {
+function isPlainObject(value) {
 	return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
-function mergeDefaults (target, defaults) {
+function mergeDefaults(target, defaults) {
 	let changed = false;
 	for (const [key, defaultValue] of Object.entries(defaults)) {
 		if (target[key] === undefined) {
 			target[key] = structuredClone(defaultValue);
 			changed = true;
-		}
-		else if (isPlainObject(defaultValue) && isPlainObject(target[key])) {
+		} else if (isPlainObject(defaultValue) && isPlainObject(target[key])) {
 			if (mergeDefaults(target[key], defaultValue)) changed = true;
 		}
 	}
@@ -67,7 +65,7 @@ export default class Config {
 		});
 	}
 
-	static getDefaultData () {
+	static getDefaultData() {
 		return {
 			config_version: CURRENT_CONFIG_VERSION,
 			password: 'AlwaysOnTV',
@@ -109,7 +107,7 @@ export default class Config {
 		};
 	}
 
-	static load () {
+	static load() {
 		this.db.read();
 		const data = this.db.data;
 		let changed = mergeDefaults(data, this.getDefaultData());
@@ -132,21 +130,21 @@ export default class Config {
 		return data;
 	}
 
-	static save () {
+	static save() {
 		this.savedManually = true;
 		return this.db.write();
 	}
 
-	static get data () {
+	static get data() {
 		return this.db.data;
 	}
 
 	// password
-	static get password () {
+	static get password() {
 		return this.data.password;
 	}
 
-	static set password (password) {
+	static set password(password) {
 		if (!password) return;
 
 		this.data.password = password;
@@ -155,11 +153,11 @@ export default class Config {
 	}
 
 	// passwordEnabled
-	static get passwordEnabled () {
+	static get passwordEnabled() {
 		return this.data.password_enabled ?? true;
 	}
 
-	static set passwordEnabled (password_enabled) {
+	static set passwordEnabled(password_enabled) {
 		if (password_enabled === undefined) return;
 
 		this.data.password_enabled = password_enabled;
@@ -167,16 +165,16 @@ export default class Config {
 		this.save();
 	}
 
-	static isAuthorized (password) {
+	static isAuthorized(password) {
 		return !this.passwordEnabled || !this.password || password === this.password;
 	}
 
 	// maxVideoQuality
-	static get maxVideoQuality () {
+	static get maxVideoQuality() {
 		return this.data.max_video_quality;
 	}
 
-	static set maxVideoQuality (max_video_quality) {
+	static set maxVideoQuality(max_video_quality) {
 		if (max_video_quality === undefined) return;
 
 		this.data.max_video_quality = max_video_quality;
@@ -185,11 +183,11 @@ export default class Config {
 	}
 
 	// useRandomPlaylist
-	static get useRandomPlaylist () {
+	static get useRandomPlaylist() {
 		return this.data.use_random_playlist;
 	}
 
-	static set useRandomPlaylist (use_random_playlist) {
+	static set useRandomPlaylist(use_random_playlist) {
 		if (use_random_playlist === undefined) return;
 
 		this.data.use_random_playlist = use_random_playlist;
@@ -198,11 +196,11 @@ export default class Config {
 	}
 
 	// useEntireRandomPlaylist
-	static get useEntireRandomPlaylist () {
+	static get useEntireRandomPlaylist() {
 		return this.data.use_entire_random_playlist;
 	}
 
-	static set useEntireRandomPlaylist (use_entire_random_playlist) {
+	static set useEntireRandomPlaylist(use_entire_random_playlist) {
 		if (use_entire_random_playlist === undefined) return;
 
 		this.data.use_entire_random_playlist = use_entire_random_playlist;
@@ -211,23 +209,23 @@ export default class Config {
 	}
 
 	// prefetchQueueAmount
-    static get prefetchQueueAmount () {
-        return this.data.prefetch_queue_amount ?? 1;
-    }
+	static get prefetchQueueAmount() {
+		return this.data.prefetch_queue_amount ?? 1;
+	}
 
-    static set prefetchQueueAmount (prefetch_queue_amount) {
-        if (prefetch_queue_amount === undefined) return;
+	static set prefetchQueueAmount(prefetch_queue_amount) {
+		if (prefetch_queue_amount === undefined) return;
 
-        this.data.prefetch_queue_amount = prefetch_queue_amount;
+		this.data.prefetch_queue_amount = prefetch_queue_amount;
 
-        this.save();
-    }
+		this.save();
+	}
 
-	static get youtubePlaybackMode () {
+	static get youtubePlaybackMode() {
 		return this.data.youtube_playback_mode ?? 'stream';
 	}
 
-	static set youtubePlaybackMode (youtube_playback_mode) {
+	static set youtubePlaybackMode(youtube_playback_mode) {
 		if (youtube_playback_mode === undefined) return;
 
 		this.data.youtube_playback_mode = youtube_playback_mode;
@@ -236,11 +234,11 @@ export default class Config {
 	}
 
 	// localMediaFallback
-	static get localMediaFallback () {
+	static get localMediaFallback() {
 		return this.data.local_media_fallback ?? false;
 	}
 
-	static set localMediaFallback (local_media_fallback) {
+	static set localMediaFallback(local_media_fallback) {
 		if (local_media_fallback === undefined) return;
 
 		this.data.local_media_fallback = local_media_fallback;
@@ -249,17 +247,17 @@ export default class Config {
 	}
 
 	// Configs from before 2.1.0 have no update_check block
-	static get updateCheck () {
+	static get updateCheck() {
 		this.data.update_check ??= { enabled: true, dismissed_version: '' };
 		return this.data.update_check;
 	}
 
 	// updateCheckEnabled
-	static get updateCheckEnabled () {
+	static get updateCheckEnabled() {
 		return this.data.update_check?.enabled ?? true;
 	}
 
-	static set updateCheckEnabled (enabled) {
+	static set updateCheckEnabled(enabled) {
 		if (enabled === undefined) return;
 
 		this.updateCheck.enabled = enabled;
@@ -268,11 +266,11 @@ export default class Config {
 	}
 
 	// dismissedUpdateVersion
-	static get dismissedUpdateVersion () {
+	static get dismissedUpdateVersion() {
 		return this.data.update_check?.dismissed_version ?? '';
 	}
 
-	static set dismissedUpdateVersion (version) {
+	static set dismissedUpdateVersion(version) {
 		if (version === undefined) return;
 
 		this.updateCheck.dismissed_version = version;
@@ -282,34 +280,34 @@ export default class Config {
 }
 
 export class ServerConfig {
-	static get config () {
+	static get config() {
 		return Config.data.server;
 	}
 
-	static get port () {
+	static get port() {
 		return this.config.port;
 	}
 
-	static get api_url () {
+	static get api_url() {
 		return this.config.api_url;
 	}
 }
 
 export class LocalMediaConfig {
-	static get config () {
+	static get config() {
 		return Config.data.local_media;
 	}
 
-	static save () {
+	static save() {
 		Config.save();
 	}
 
 	// localBasePaths
-	static get localBasePaths () {
+	static get localBasePaths() {
 		return this.config.base_paths;
 	}
 
-	static set localBasePaths (base_paths) {
+	static set localBasePaths(base_paths) {
 		if (base_paths === undefined) return;
 
 		this.config.base_paths = base_paths;
@@ -319,20 +317,20 @@ export class LocalMediaConfig {
 }
 
 export class TwitchConfig {
-	static get config () {
+	static get config() {
 		return Config.data.twitch;
 	}
 
-	static save () {
+	static save() {
 		Config.save();
 	}
 
 	// isEnabled
-	static get isEnabled () {
+	static get isEnabled() {
 		return this.config.enabled;
 	}
 
-	static set isEnabled (enabled) {
+	static set isEnabled(enabled) {
 		if (enabled === undefined) return;
 
 		this.config.enabled = enabled;
@@ -341,11 +339,11 @@ export class TwitchConfig {
 	}
 
 	// titleReplacement
-	static get titleReplacement () {
+	static get titleReplacement() {
 		return this.config.title_replacement;
 	}
 
-	static set titleReplacement (title_replacement) {
+	static set titleReplacement(title_replacement) {
 		if (title_replacement === undefined) return;
 
 		this.config.title_replacement = title_replacement;
@@ -354,11 +352,11 @@ export class TwitchConfig {
 	}
 
 	// clientID
-	static get clientID () {
+	static get clientID() {
 		return this.config.client_id;
 	}
 
-	static set clientID (client_id) {
+	static set clientID(client_id) {
 		if (client_id === undefined) return;
 
 		this.config.client_id = client_id;
@@ -367,11 +365,11 @@ export class TwitchConfig {
 	}
 
 	// clientSecret
-	static get clientSecret () {
+	static get clientSecret() {
 		return this.config.client_secret;
 	}
 
-	static set clientSecret (client_secret) {
+	static set clientSecret(client_secret) {
 		if (client_secret === undefined) return;
 
 		this.config.client_secret = client_secret;
@@ -380,11 +378,11 @@ export class TwitchConfig {
 	}
 
 	// accessToken
-	static get accessToken () {
+	static get accessToken() {
 		return this.config.access_token;
 	}
 
-	static set accessToken (access_token) {
+	static set accessToken(access_token) {
 		if (access_token === undefined) return;
 
 		this.config.access_token = access_token;
@@ -393,11 +391,11 @@ export class TwitchConfig {
 	}
 
 	// refreshToken
-	static get refreshToken () {
+	static get refreshToken() {
 		return this.config.refresh_token;
 	}
 
-	static set refreshToken (refresh_token) {
+	static set refreshToken(refresh_token) {
 		if (refresh_token === undefined) return;
 
 		this.config.refresh_token = refresh_token;
@@ -406,11 +404,11 @@ export class TwitchConfig {
 	}
 
 	// expiresAt
-	static get expiresAt () {
+	static get expiresAt() {
 		return this.config.expires_at;
 	}
 
-	static set expiresAt (expires_at) {
+	static set expiresAt(expires_at) {
 		if (expires_at === undefined) return;
 
 		this.config.expires_at = expires_at;
@@ -419,11 +417,11 @@ export class TwitchConfig {
 	}
 
 	// channelID
-	static get channelID () {
+	static get channelID() {
 		return this.config.channel_id;
 	}
 
-	static set channelID (channel_id) {
+	static set channelID(channel_id) {
 		if (channel_id === undefined) return;
 
 		this.config.channel_id = channel_id;
@@ -432,11 +430,11 @@ export class TwitchConfig {
 	}
 
 	// data - The data we get back from Twitch for the connected broadcaster
-	static get data () {
+	static get data() {
 		return this.config.data;
 	}
 
-	static set data (data) {
+	static set data(data) {
 		if (data === undefined) return;
 
 		this.config.data = data;
@@ -445,11 +443,11 @@ export class TwitchConfig {
 	}
 
 	// appAccessToken
-	static get appAccessToken () {
+	static get appAccessToken() {
 		return this.config.app_access_token;
 	}
 
-	static set appAccessToken (app_access_token) {
+	static set appAccessToken(app_access_token) {
 		if (app_access_token === undefined) return;
 
 		this.config.app_access_token = app_access_token;
@@ -458,11 +456,11 @@ export class TwitchConfig {
 	}
 
 	// appExpiresAt
-	static get appExpiresAt () {
+	static get appExpiresAt() {
 		return this.config.app_expires_at;
 	}
 
-	static set appExpiresAt (app_expires_at) {
+	static set appExpiresAt(app_expires_at) {
 		if (app_expires_at === undefined) return;
 
 		this.config.app_expires_at = app_expires_at;
@@ -471,17 +469,17 @@ export class TwitchConfig {
 	}
 }
 export class YouTubeConfig {
-	static getDefaultData () {
+	static getDefaultData() {
 		return youtubeDefaults();
 	}
 
 	// Configs from before 2.2.0 have no youtube block
-	static get config () {
+	static get config() {
 		Config.data.youtube ??= this.getDefaultData();
 		return Config.data.youtube;
 	}
 
-	static set (key, value) {
+	static set(key, value) {
 		if (value === undefined) return;
 
 		this.config[key] = value;
@@ -489,27 +487,27 @@ export class YouTubeConfig {
 		Config.save();
 	}
 
-	static get isEnabled () { return this.config.enabled; }
-	static set isEnabled (value) { this.set('enabled', value); }
+	static get isEnabled() { return this.config.enabled; }
+	static set isEnabled(value) { this.set('enabled', value); }
 
-	static get titleReplacement () { return this.config.title_replacement; }
-	static set titleReplacement (value) { this.set('title_replacement', value); }
+	static get titleReplacement() { return this.config.title_replacement; }
+	static set titleReplacement(value) { this.set('title_replacement', value); }
 
-	static get clientID () { return this.config.client_id; }
-	static set clientID (value) { this.set('client_id', value); }
+	static get clientID() { return this.config.client_id; }
+	static set clientID(value) { this.set('client_id', value); }
 
-	static get clientSecret () { return this.config.client_secret; }
-	static set clientSecret (value) { this.set('client_secret', value); }
+	static get clientSecret() { return this.config.client_secret; }
+	static set clientSecret(value) { this.set('client_secret', value); }
 
-	static get accessToken () { return this.config.access_token; }
-	static set accessToken (value) { this.set('access_token', value); }
+	static get accessToken() { return this.config.access_token; }
+	static set accessToken(value) { this.set('access_token', value); }
 
-	static get refreshToken () { return this.config.refresh_token; }
-	static set refreshToken (value) { this.set('refresh_token', value); }
+	static get refreshToken() { return this.config.refresh_token; }
+	static set refreshToken(value) { this.set('refresh_token', value); }
 
-	static get expiresAt () { return this.config.expires_at; }
-	static set expiresAt (value) { this.set('expires_at', value); }
+	static get expiresAt() { return this.config.expires_at; }
+	static set expiresAt(value) { this.set('expires_at', value); }
 
-	static get channel () { return this.config.channel; }
-	static set channel (value) { this.set('channel', value); }
+	static get channel() { return this.config.channel; }
+	static set channel(value) { this.set('channel', value); }
 }

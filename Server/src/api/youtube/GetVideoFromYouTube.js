@@ -1,14 +1,15 @@
 import Joi from 'joi';
 
-import AbstractEndpoint from '../AbstractEndpoint.js';
 import YTDL from '#utils/ytdl/index.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class GetVideoFromYouTube extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.getVideoFromYouTube);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			body: Joi.object({
 				videoId: Joi.string().required(),
@@ -17,7 +18,7 @@ class GetVideoFromYouTube extends AbstractEndpoint {
 		});
 	}
 
-	async getVideoFromYouTube (ctx, next) {
+	async getVideoFromYouTube(ctx, next) {
 		try {
 			const { videoId, all } = ctx.request.body;
 
@@ -35,8 +36,7 @@ class GetVideoFromYouTube extends AbstractEndpoint {
 			};
 
 			return super.success(ctx, next, ytdlData);
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

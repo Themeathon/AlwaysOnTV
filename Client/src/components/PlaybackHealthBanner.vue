@@ -67,8 +67,9 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import ky from '@/ky';
+
 import emitter from '@/event-bus';
+import ky from '@/ky';
 import { useSelfUpdate } from '@/selfUpdate';
 
 const REFRESH_INTERVAL = 60 * 1000;
@@ -81,22 +82,30 @@ const problem = computed(() => {
 	const playback = health.value?.playback;
 	if (!playback) return null;
 
-	if (playback.state === 'bot_check' && !playback.bot_check_with_cookies) return {
-		color: 'error', icon: 'mdi-robot-angry', cookies: true, update: false, help: true,
-		text: 'YouTube blocked playback with its "confirm you\'re not a bot" check. Adding your YouTube cookies usually fixes this.',
-	};
-	if (playback.state === 'bot_check') return {
-		color: 'error', icon: 'mdi-robot-angry', cookies: true, update: true, help: true,
-		text: 'YouTube blocked playback with its bot check even with your cookies. Export fresh cookies, or update AlwaysOnTV.',
-	};
-	if (playback.state === 'failing') return {
-		color: 'warning', icon: 'mdi-alert', cookies: false, update: true, help: true,
-		text: `YouTube playback failed ${playback.failures} times in a row. Outdated YouTube libraries are the usual cause, so updating AlwaysOnTV should fix this.`,
-	};
-	if (health.value.cookies === 'expired') return {
-		color: 'warning', icon: 'mdi-cookie-alert', cookies: true, update: false, help: false,
-		text: 'Your YouTube cookies have expired. Export fresh ones before YouTube starts blocking playback.',
-	};
+	if (playback.state === 'bot_check' && !playback.bot_check_with_cookies) {
+		return {
+			color: 'error', icon: 'mdi-robot-angry', cookies: true, update: false, help: true,
+			text: 'YouTube blocked playback with its "confirm you\'re not a bot" check. Adding your YouTube cookies usually fixes this.',
+		};
+	}
+	if (playback.state === 'bot_check') {
+		return {
+			color: 'error', icon: 'mdi-robot-angry', cookies: true, update: true, help: true,
+			text: 'YouTube blocked playback with its bot check even with your cookies. Export fresh cookies, or update AlwaysOnTV.',
+		};
+	}
+	if (playback.state === 'failing') {
+		return {
+			color: 'warning', icon: 'mdi-alert', cookies: false, update: true, help: true,
+			text: `YouTube playback failed ${playback.failures} times in a row. Outdated YouTube libraries are the usual cause, so updating AlwaysOnTV should fix this.`,
+		};
+	}
+	if (health.value.cookies === 'expired') {
+		return {
+			color: 'warning', icon: 'mdi-cookie-alert', cookies: true, update: false, help: false,
+			text: 'Your YouTube cookies have expired. Export fresh ones before YouTube starts blocking playback.',
+		};
+	}
 	return null;
 });
 

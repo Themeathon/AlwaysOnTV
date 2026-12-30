@@ -1,15 +1,14 @@
 import Joi from 'joi';
 
 import VideoQueue from '../../queue/VideoQueue.js';
-
 import AbstractEndpoint from '../AbstractEndpoint.js';
 
 class AddRandomVideosToQueue extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.addRandomVideosToQueue);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			body: Joi.object({
 				amount: Joi.number().required().min(1).max(10),
@@ -17,15 +16,14 @@ class AddRandomVideosToQueue extends AbstractEndpoint {
 		});
 	}
 
-	async addRandomVideosToQueue (ctx, next) {
+	async addRandomVideosToQueue(ctx, next) {
 		try {
 			const { amount } = ctx.request.body;
 
 			const videos = await VideoQueue.getRandomVideo(amount);
 
 			return super.success(ctx, next, await VideoQueue.add(videos));
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

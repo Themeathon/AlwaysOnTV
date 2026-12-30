@@ -39,12 +39,13 @@
 </template>
 
 <script setup>
-import ky, { queue, API_URL } from '@/ky';
-import emitter from '@/event-bus';
-import { onMounted, ref, onBeforeUnmount } from 'vue';
-import { useRouter } from 'vue-router';
 import { MediaPlayer } from 'dashjs';
-import { socket, asyncEmit } from '@/socket';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
+
+import emitter from '@/event-bus';
+import ky, { API_URL, queue } from '@/ky';
+import { asyncEmit, socket } from '@/socket';
 
 // One <video> plays everything: local files and downloads natively, YouTube DASH streams through dash.js
 const videoRef = ref(null);
@@ -64,7 +65,7 @@ const OBS_HINT_KEY = 'obs_hint_seen';
 const router = useRouter();
 const showObsHint = ref(false);
 
-const dismissObsHint = (openGuide) => {
+const dismissObsHint = openGuide => {
 	localStorage.setItem(OBS_HINT_KEY, 'true');
 	showObsHint.value = false;
 	if (openGuide) router.push('/settings?tab=obs');
@@ -87,7 +88,7 @@ const clearPlaybackProblem = () => {
 	problemRetries = 0;
 };
 
-const handleKeyPress = (event) => {
+const handleKeyPress = event => {
 	if (event.key === 'k') {
 		hideControls.value = !hideControls.value;
 		showControls.value = !hideControls.value;
@@ -139,8 +140,7 @@ const startPlayback = async () => {
 	const video = videoRef.value;
 	try {
 		await video.play();
-	}
-	catch (error) {
+	} catch (error) {
 		if (error.name !== 'NotAllowedError') return;
 		video.muted = true;
 		await video.play().catch(() => socket.emit('update_playing_state', false));
@@ -236,7 +236,7 @@ const fetchVideo = async (nextVideo = false) => {
 	}
 };
 
-const playFile = (url) => {
+const playFile = url => {
 	const video = videoRef.value;
 	// A media fragment makes the browser start at the resume point without a separate seek
 	video.src = resumeTime > 0 ? `${url}#t=${resumeTime}` : url;
@@ -244,7 +244,7 @@ const playFile = (url) => {
 	startPlayback();
 };
 
-const playDash = (mpdUrl) => new Promise((resolve, reject) => {
+const playDash = mpdUrl => new Promise((resolve, reject) => {
 	dash = MediaPlayer().create();
 
 	dash.on(MediaPlayer.events.STREAM_INITIALIZED, () => {
@@ -266,8 +266,7 @@ const playVideo = async () => {
 			const viteApiUrl = import.meta.env.VITE_API_URL;
 			const origin = viteApiUrl?.startsWith('http') ? new URL(viteApiUrl).origin : '';
 			playFile(`${origin}${currentVideo.value.stream_url}`);
-		}
-		else if (currentVideo.value.source_type === 'youtube' && currentVideo.value.id) {
+		} else if (currentVideo.value.source_type === 'youtube' && currentVideo.value.id) {
 			const videoQuality = currentVideo.value.video_quality || 1080;
 			const source = await ky.get('youtube/get-source', {
 				searchParams: { videoId: currentVideo.value.id, videoQuality },

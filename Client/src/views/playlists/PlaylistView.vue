@@ -593,16 +593,14 @@
 </template>
 
 <script setup>
-import ky, { isLoading, getErrorMessage } from '@/ky';
-
-import { onMounted, ref, computed, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
-import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
-import SelectGameDialog from '@/composables/SelectGameDialog.vue';
-
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
+import SelectGameDialog from '@/composables/SelectGameDialog.vue';
+import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
 import { formatClock, formatLong } from '@/duration';
+import ky, { getErrorMessage, isLoading } from '@/ky';
 
 const draggedItem = ref(null);
 const dragOverIndex = ref(null);
@@ -612,7 +610,7 @@ const onDragStart = (event, item) => {
 	event.dataTransfer.effectAllowed = 'move';
 };
 
-const onDragEnter = (item) => {
+const onDragEnter = item => {
 	if (item.index !== draggedItem.value?.index) {
 		dragOverIndex.value = item.index;
 	}
@@ -643,7 +641,7 @@ const moveVideo = async (oldIndex, newIndex) => {
 			.post(`playlists/id/${id}/video`, {
 				json: {
 					index: oldIndex,
-					newIndex: newIndex,
+					newIndex,
 				},
 			})
 			.json();
@@ -652,8 +650,7 @@ const moveVideo = async (oldIndex, newIndex) => {
 
 		snackbar.value = true;
 		snackbarText.value = `Moved video from position ${oldIndex} to ${newIndex}.`;
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await error.response?.text() || error.message;
 		snackbar.value = true;
 		snackbarText.value = message;
@@ -707,16 +704,16 @@ const canSaveEdit = computed(() => {
 		selectedGame.value?.id !== originalEditingVideo.value.gameId;
 });
 
-watch(editVideoDialog, (newValue) => {
+watch(editVideoDialog, newValue => {
 	if (!newValue && defaultGame.value) {
 		selectedGame.value = defaultGame.value;
 	}
 });
 
 const openSelectGameDialog = () => selectGameDialog.value.open();
-const selectGame = (game) => selectedGame.value = game;
+const selectGame = game => selectedGame.value = game;
 
-const openEditVideoDialog = async (item) => {
+const openEditVideoDialog = async item => {
 	const videoId = item.id;
 	const videoInfo = playlistData.value.videoInfo[videoId];
 
@@ -738,7 +735,7 @@ const openEditVideoDialog = async (item) => {
 	editVideoDialog.value = true;
 };
 
-const editVideo = async (videoId) => {
+const editVideo = async videoId => {
 	if (!canSaveEdit.value) return;
 	try {
 		isLoading.value = true;
@@ -770,7 +767,7 @@ const editVideo = async (videoId) => {
 
 	} catch (error) {
 		let msg = error.message;
-		try { msg = await error.response.text(); } catch(e){}
+		try { msg = await error.response.text(); } catch { /* keep error.message */ }
 		snackbar.value = true;
 		snackbarText.value = `Error editing video: ${msg}`;
 	} finally {
@@ -832,7 +829,7 @@ const selectVideo = video => {
 	selectedVideo.value = video;
 };
 
-const addVideosDirectly = async (videos) => {
+const addVideosDirectly = async videos => {
 	if (!videos || videos.length === 0) return;
 
 	try {
@@ -853,8 +850,7 @@ const addVideosDirectly = async (videos) => {
 
 		snackbar.value = true;
 		snackbarText.value = `Successfully added ${videos.length} videos to playlist.`;
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await error.response?.text() || error.message;
 		snackbar.value = true;
 		snackbarText.value = message;
@@ -902,8 +898,7 @@ const queuePlaylist = async () => {
 
 		snackbar.value = true;
 		snackbarText.value = 'Successfully queued playlist.';
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await error.response?.text() || error.message;
 		snackbar.value = true;
 		snackbarText.value = message;
@@ -913,7 +908,7 @@ const queuePlaylist = async () => {
 	}
 };
 
-const queueVideo = async (videoId) => {
+const queueVideo = async videoId => {
 	try {
 		isLoading.value = true;
 
@@ -951,8 +946,7 @@ const addNewVideoToPlaylist = async () => {
 
 		snackbar.value = true;
 		snackbarText.value = 'Successfully added video to playlist.';
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
@@ -964,7 +958,7 @@ onMounted(async () => {
 	playlistData.value = await ky.get(`playlists/id/${id}`).json();
 	try {
 		defaultGame.value = await ky.get('games/id/499973').json();
-	} catch {}
+	} catch { /* keep default game unset */ }
 });
 
 const deletePlaylist = async () => {
@@ -978,8 +972,7 @@ const deletePlaylist = async () => {
 		router.push({
 			name: 'playlists',
 		});
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
@@ -987,12 +980,12 @@ const deletePlaylist = async () => {
 	}
 };
 
-const removeVideoFromPlaylist = async (index) => {
+const removeVideoFromPlaylist = async index => {
 	try {
 		await ky
 			.post(`playlists/id/${id}/video/delete`, {
 				json: {
-					index: index,
+					index,
 				},
 			})
 			.json();
@@ -1001,8 +994,7 @@ const removeVideoFromPlaylist = async (index) => {
 
 		snackbar.value = true;
 		snackbarText.value = 'Successfully deleted video from playlist.';
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await getErrorMessage(error);
 
 		snackbar.value = true;

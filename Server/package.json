@@ -8,7 +8,9 @@
 	"scripts": {
 		"setup": "npm install && npm run install:yt-dlp",
 		"install:yt-dlp": "node scripts/install-yt-dlp.js",
-		"start": "node index.js"
+		"start": "node index.js",
+		"lint": "eslint . --max-warnings 0",
+		"lint:fix": "eslint . --fix"
 	},
 	"keywords": [],
 	"author": "AlwaysOnTV",
@@ -37,7 +39,9 @@
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
+		"@stylistic/eslint-plugin": "^6.1.2",
 		"eslint": "^10.11.0",
+		"eslint-plugin-simple-import-sort": "^14.0.0",
 		"globals": "^17.15.1"
 	},
 	"imports": {

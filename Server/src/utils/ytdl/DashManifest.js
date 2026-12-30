@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
 
 import got from 'got';
+
 import { withCookies } from '#utils/ytdl/Cookies.js';
 
 const PROBE_BYTES = 256 * 1024;
@@ -10,7 +11,7 @@ const EBML_SEGMENT = 0x18538067;
 const EBML_CUES = 0x1C53BB6B;
 const EBML_CLUSTER = 0x1F43B675;
 
-function readVint (buf, pos, keepMarker) {
+function readVint(buf, pos, keepMarker) {
 	const first = buf[pos];
 	if (first === undefined || first === 0) throw new Error('Invalid EBML vint');
 
@@ -23,7 +24,7 @@ function readVint (buf, pos, keepMarker) {
 	return { value, length };
 }
 
-function readEbmlElement (buf, pos) {
+function readEbmlElement(buf, pos) {
 	const id = readVint(buf, pos, true);
 	const size = readVint(buf, pos + id.length, false);
 
@@ -35,7 +36,7 @@ function readEbmlElement (buf, pos) {
 	};
 }
 
-function parseWebm (buf) {
+function parseWebm(buf) {
 	const header = readEbmlElement(buf, 0);
 	if (header.id !== EBML_HEADER) throw new Error('Not a WebM file');
 
@@ -61,7 +62,7 @@ function parseWebm (buf) {
 	throw new Error('WebM Cues not found before first Cluster');
 }
 
-function parseMp4 (buf) {
+function parseMp4(buf) {
 	let init;
 	let pos = 0;
 
@@ -82,7 +83,7 @@ function parseMp4 (buf) {
 	throw new Error('MP4 moov/sidx not found');
 }
 
-export async function probeRanges (format) {
+export async function probeRanges(format) {
 	const body = await got(format.url, {
 		headers: withCookies({
 			...format.http_headers,
@@ -94,7 +95,7 @@ export async function probeRanges (format) {
 	return format.container === 'webm' ? parseWebm(buf) : parseMp4(buf);
 }
 
-function representation (format, ranges, baseUrl) {
+function representation(format, ranges, baseUrl) {
 	const bandwidth = Math.round((format.tbr || 0) * 1000) || 1;
 	const attrs = [
 		`id="${format.format_id}"`,
@@ -115,7 +116,7 @@ function representation (format, ranges, baseUrl) {
       </Representation>`;
 }
 
-export function buildManifest (streams, duration) {
+export function buildManifest(streams, duration) {
 	const adaptationSets = streams.map(({ format, ranges, baseUrl }, i) => {
 		const contentType = format.width ? 'video' : 'audio';
 

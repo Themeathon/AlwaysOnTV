@@ -1,14 +1,15 @@
 import Joi from 'joi';
 
-import AbstractEndpoint from '../AbstractEndpoint.js';
 import RandomPlaylistDatabase from '#db/RandomPlaylistDatabase.js';
 
+import AbstractEndpoint from '../AbstractEndpoint.js';
+
 class DeleteVideosFromPlaylist extends AbstractEndpoint {
-	setup () {
+	setup() {
 		this.add(this.deleteVideosFromPlaylist);
 	}
 
-	getSchema () {
+	getSchema() {
 		return Joi.object({
 			body: Joi.object({
 				videoIds: Joi.alternatives().try(
@@ -19,15 +20,14 @@ class DeleteVideosFromPlaylist extends AbstractEndpoint {
 		});
 	}
 
-	async deleteVideosFromPlaylist (ctx, next) {
+	async deleteVideosFromPlaylist(ctx, next) {
 		try {
 			const { videoIds } = ctx.request.body;
 
 			const data = await RandomPlaylistDatabase.deleteVideos(videoIds);
 
 			return super.success(ctx, next, data);
-		}
-		catch (error) {
+		} catch (error) {
 			return super.error(ctx, error);
 		}
 	}

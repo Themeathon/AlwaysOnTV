@@ -1,10 +1,10 @@
-import pino from '#utils/Pino.js';
-
 import { Low } from 'lowdb';
 import { JSONFile } from 'lowdb/node';
 
+import pino from '#utils/Pino.js';
+
 export default class AbstractQueue {
-	constructor (path, maxLength = -1) {
+	constructor(path, maxLength = -1) {
 		this.maxLength = maxLength;
 
 		const adapter = new JSONFile(path);
@@ -13,15 +13,15 @@ export default class AbstractQueue {
 		this.db.read();
 	}
 
-	getDefaultData () {
+	getDefaultData() {
 		return {
 			items: [],
 		};
 	}
 
-	onQueueChange () {}
+	onQueueChange() {}
 
-	async limitLength () {
+	async limitLength() {
 		if (this.maxLength === -1) return;
 
 		const items = this.getAll();
@@ -29,7 +29,7 @@ export default class AbstractQueue {
 		items.length = Math.min(items.length, this.maxLength);
 	}
 
-	async clear () {
+	async clear() {
 		const items = this.getAll();
 
 		items.length = 0;
@@ -41,7 +41,7 @@ export default class AbstractQueue {
 		return this.db.data;
 	}
 
-	get (index) {
+	get(index) {
 		const items = this.getAll();
 
 		if (index < 0 || index >= items.length) {
@@ -53,15 +53,15 @@ export default class AbstractQueue {
 		return items[index];
 	}
 
-	getData () {
+	getData() {
 		return this.db.data;
 	}
 
-	getAll () {
+	getAll() {
 		return this.getData().items;
 	}
 
-	async add (elements) {
+	async add(elements) {
 		elements = Array.isArray(elements) ? elements : [elements];
 
 		const items = this.getAll();
@@ -76,7 +76,7 @@ export default class AbstractQueue {
 		return this.db.data;
 	}
 
-	async addFirst (elements) {
+	async addFirst(elements) {
 		elements = Array.isArray(elements) ? elements : [elements];
 
 		const items = this.getAll();
@@ -91,7 +91,7 @@ export default class AbstractQueue {
 		return this.db.data;
 	}
 
-	async remove (index) {
+	async remove(index) {
 		const items = this.getAll();
 
 		if (index < 0 || index >= items.length) {
@@ -109,7 +109,7 @@ export default class AbstractQueue {
 		return this.db.data;
 	}
 
-	async move (index, newIndex) {
+	async move(index, newIndex) {
 		const items = this.getAll();
 
 		if (!this.hasItems()) {
@@ -117,7 +117,7 @@ export default class AbstractQueue {
 		}
 
 		if (newIndex === 'start') newIndex = 0;
-		else if(newIndex === 'end') newIndex = items.length - 1;
+		else if (newIndex === 'end') newIndex = items.length - 1;
 
 		index = Math.min(Math.max(index, 0), items.length - 1);
 		newIndex = Math.min(Math.max(newIndex, 0), items.length - 1);
@@ -137,17 +137,17 @@ export default class AbstractQueue {
 		return this.db.data;
 	}
 
-	hasItems () {
+	hasItems() {
 		return this.getAll().length > 0;
 	}
 
-	getFirst () {
+	getFirst() {
 		if (!(this.hasItems())) return false;
 
 		return this.get(0);
 	}
 
-	async getAndAdvance () {
+	async getAndAdvance() {
 		if (!(this.hasItems())) return false;
 
 		const items = this.getAll();
@@ -161,7 +161,7 @@ export default class AbstractQueue {
 		return result;
 	}
 
-	async advanceQueue () {
+	async advanceQueue() {
 		if (!(this.hasItems())) return false;
 
 		const items = this.getAll();

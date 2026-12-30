@@ -238,13 +238,12 @@
 </template>
 
 <script setup>
-import ky, { isLoading, getErrorMessage } from '@/ky';
-import { onMounted, ref, computed } from 'vue';
-
-import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
+import { computed, onMounted, ref } from 'vue';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
+import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
 import { formatClock, formatLong } from '@/duration';
+import ky, { getErrorMessage, isLoading } from '@/ky';
 
 const queueLength = computed(() => {
 	let total = 0;
@@ -298,7 +297,7 @@ const snackbarText = ref('');
 const disableAddVideoToPlaylist = computed(() => {
 	if (!selectedVideo.value) return false;
 
-	const hasVideo = playlistData.value.videos.some((video) =>
+	const hasVideo = playlistData.value.videos.some(video =>
 		video.id === selectedVideo.value.id,
 	);
 
@@ -326,8 +325,7 @@ const addNewVideoToPlaylist = async () => {
 
 		snackbar.value = true;
 		snackbarText.value = 'Successfully added video to playlist.';
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
@@ -339,7 +337,7 @@ onMounted(async () => {
 	playlistData.value = await ky.get('random-playlist').json();
 });
 
-const removeVideoFromPlaylist = async (videoId) => {
+const removeVideoFromPlaylist = async videoId => {
 	try {
 		await ky
 			.post('random-playlist/delete', {
@@ -353,8 +351,7 @@ const removeVideoFromPlaylist = async (videoId) => {
 
 		snackbar.value = true;
 		snackbarText.value = 'Successfully deleted video from random playlist.';
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await getErrorMessage(error);
 
 		snackbar.value = true;
@@ -362,7 +359,7 @@ const removeVideoFromPlaylist = async (videoId) => {
 	}
 };
 
-const addVideosDirectly = async (videos) => {
+const addVideosDirectly = async videos => {
 	if (!videos || videos.length === 0) return;
 
 	try {
@@ -373,7 +370,7 @@ const addVideosDirectly = async (videos) => {
 		await ky
 			.put('random-playlist', {
 				json: {
-					videoIds: videoIds,
+					videoIds,
 				},
 			})
 			.json();
@@ -384,8 +381,7 @@ const addVideosDirectly = async (videos) => {
 
 		snackbar.value = true;
 		snackbarText.value = `Successfully added ${videos.length} videos to random playlist.`;
-	}
-	catch (error) {
+	} catch (error) {
 		const message = await error.response?.text() || error.message;
 		snackbar.value = true;
 		snackbarText.value = message;

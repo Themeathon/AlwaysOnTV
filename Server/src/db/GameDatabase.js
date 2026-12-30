@@ -1,12 +1,13 @@
-import AbstractDatabase from './AbstractDatabase.js';
 import pino from '#utils/Pino.js';
 
+import AbstractDatabase from './AbstractDatabase.js';
+
 class GameDatabase extends AbstractDatabase {
-	constructor () {
+	constructor() {
 		super('games');
 	}
 
-	async createTable () {
+	async createTable() {
 		super.createTable();
 
 		if (!(await this.doesTableExist())) {
@@ -24,11 +25,11 @@ class GameDatabase extends AbstractDatabase {
 		}
 	}
 
-	getDefaultGameID () {
+	getDefaultGameID() {
 		return '499973';
 	}
 
-	async getAllGames (orderBy = 'asc') {
+	async getAllGames(orderBy = 'asc') {
 		return this.getKnex()
 			.select(
 				'games.id as id',
@@ -39,10 +40,10 @@ class GameDatabase extends AbstractDatabase {
 			.leftJoin('videos', 'games.id', 'videos.gameId')
 			.groupBy('games.id')
 			.count('videos.id as videoCount')
-			.orderBy('games.index', 'asc');
+			.orderBy('games.index', orderBy);
 	}
 
-	async getGamesByName (title) {
+	async getGamesByName(title) {
 		return this.getKnex()
 			.select(
 				'games.id as id',
@@ -57,14 +58,14 @@ class GameDatabase extends AbstractDatabase {
 			.orderBy('games.index', 'asc');
 	}
 
-	async getLatestIndex () {
+	async getLatestIndex() {
 		const result = await this.getKnex()
 			.max('index as maxIndex')
 			.first();
 		return result?.maxIndex || 0;
 	}
 
-	async createGame (id, title, thumbnail_url) {
+	async createGame(id, title, thumbnail_url) {
 		if (!id || !title || !thumbnail_url) return false;
 
 		if (await super.getByID(id)) {
@@ -83,7 +84,7 @@ class GameDatabase extends AbstractDatabase {
 		return super.getByID(id);
 	}
 
-	async updateGame (id, data) {
+	async updateGame(id, data) {
 		if (!id || !data) return false;
 
 		const game = await super.getByID(id);
@@ -98,7 +99,7 @@ class GameDatabase extends AbstractDatabase {
 		return super.getByID(id);
 	}
 
-	async deleteGame (id, force = false) {
+	async deleteGame(id, force = false) {
 		if (!id) return false;
 
 		const game = await super.getByID(id);
@@ -115,8 +116,7 @@ class GameDatabase extends AbstractDatabase {
 							gameId: this.getDefaultGameID(),
 						});
 				});
-			}
-			catch (error) {
+			} catch (error) {
 				pino.error('Error in GameDatabase.deleteGame');
 				pino.error(error);
 				throw error;
@@ -138,7 +138,7 @@ class GameDatabase extends AbstractDatabase {
 		}
 	}
 
-	async moveGame (gameId, newIndex) {
+	async moveGame(gameId, newIndex) {
 		const game = await this.getByID(gameId);
 		if (!game) return false;
 
