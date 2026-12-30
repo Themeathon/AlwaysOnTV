@@ -1,23 +1,34 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SERVER_DIR = path.resolve(__dirname, '..', '..');
-const DATA_DIR = path.join(SERVER_DIR, 'data');
+const DATA_DIR = process.env.AOTV_DATA_DIR
+	? path.resolve(process.env.AOTV_DATA_DIR)
+	: path.join(SERVER_DIR, 'data');
+const CACHE_DOWNLOADS_DIR = process.env.AOTV_CACHE_DIR
+	? path.resolve(process.env.AOTV_CACHE_DIR)
+	: path.join(SERVER_DIR, 'cache_downloads');
 
-export const PATHS = {
-	serverDir: SERVER_DIR,
-	dataDir: DATA_DIR,
-	db: path.join(DATA_DIR, 'data.db'),
-	config: path.join(DATA_DIR, 'config.json'),
-	queue: path.join(DATA_DIR, 'queue.json'),
-	history: path.join(DATA_DIR, 'history.json'),
-	cookies: path.join(DATA_DIR, 'cookies.txt'),
-	thumbnailsDir: path.join(DATA_DIR, 'thumbnails'),
-	publicDir: path.join(SERVER_DIR, 'public'),
-	backupsDir: path.join(SERVER_DIR, 'backups'),
-};
+export function createPaths(serverDir, dataDir, cacheDownloadsDir = path.join(serverDir, 'cache_downloads')) {
+	return {
+		serverDir,
+		dataDir,
+		db: path.join(dataDir, 'data.db'),
+		config: path.join(dataDir, 'config.json'),
+		queue: path.join(dataDir, 'queue.json'),
+		history: path.join(dataDir, 'history.json'),
+		cookies: path.join(dataDir, 'cookies.txt'),
+		thumbnailsDir: path.join(dataDir, 'thumbnails'),
+		publicDir: path.join(serverDir, 'public'),
+		backupsDir: path.join(serverDir, 'backups'),
+		cacheDownloadsDir,
+	};
+}
+
+export const PATHS = createPaths(SERVER_DIR, DATA_DIR, CACHE_DOWNLOADS_DIR);
 
 const LEGACY_FILES = [
 	'data.db',
@@ -43,23 +54,28 @@ function moveIfNeeded(from, to) {
 }
 
 // Moves legacy root user files into data/ once so existing installs and manual copies upgrade seamlessly
-export function ensureDataDir() {
-	fs.mkdirSync(PATHS.dataDir, { recursive: true });
-	fs.mkdirSync(PATHS.thumbnailsDir, { recursive: true });
+export function ensureDataDir(
+	paths = PATHS,
+	{ skipLegacyMigration = Boolean(process.env.AOTV_DATA_DIR) } = {},
+) {
+	fs.mkdirSync(paths.dataDir, { recursive: true });
+	fs.mkdirSync(paths.thumbnailsDir, { recursive: true });
+
+	if (skipLegacyMigration) return [];
 
 	const migrated = [];
 
 	for (const file of LEGACY_FILES) {
-		if (moveIfNeeded(path.join(PATHS.serverDir, file), path.join(PATHS.dataDir, file))) {
+		if (moveIfNeeded(path.join(paths.serverDir, file), path.join(paths.dataDir, file))) {
 			migrated.push(file);
 		}
 	}
 
-	const legacyThumbnails = path.join(PATHS.publicDir, 'thumbnails');
+	const legacyThumbnails = path.join(paths.publicDir, 'thumbnails');
 	if (fs.existsSync(legacyThumbnails)) {
 		let movedThumbs = 0;
 		for (const entry of fs.readdirSync(legacyThumbnails)) {
-			if (moveIfNeeded(path.join(legacyThumbnails, entry), path.join(PATHS.thumbnailsDir, entry))) {
+			if (moveIfNeeded(path.join(legacyThumbnails, entry), path.join(paths.thumbnailsDir, entry))) {
 				movedThumbs++;
 			}
 		}

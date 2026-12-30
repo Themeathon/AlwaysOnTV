@@ -124,7 +124,7 @@ class VideoQueue extends AbstractQueue {
 
 		this.prefetchUpcomingVideos();
 
-		Socket.io.emit('next_video');
+		if (Socket.io) Socket.io.emit('next_video');
 
 		return nextVideo;
 	}

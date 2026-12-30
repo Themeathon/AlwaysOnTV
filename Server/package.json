@@ -9,6 +9,7 @@
 		"setup": "npm install && npm run install:yt-dlp",
 		"install:yt-dlp": "node scripts/install-yt-dlp.js",
 		"start": "node index.js",
+		"test": "NODE_ENV=test node --test 'test/**/*.test.js'",
 		"lint": "eslint . --max-warnings 0",
 		"lint:fix": "eslint . --fix"
 	},
@@ -42,7 +43,8 @@
 		"@stylistic/eslint-plugin": "^6.1.2",
 		"eslint": "^10.11.0",
 		"eslint-plugin-simple-import-sort": "^14.0.0",
-		"globals": "^17.15.1"
+		"globals": "^17.15.1",
+		"socket.io-client": "^4.8.4"
 	},
 	"imports": {
 		"#db/*": "./src/db/*",
