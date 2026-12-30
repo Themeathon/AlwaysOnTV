@@ -103,7 +103,7 @@
 												class="mt-5"
 												:min="0"
 												:max="videoLength"
-												:disabled="videoLoading"
+												:disabled="controlsDisabled || videoLoading"
 												density="compact"
 												hide-details
 												thumb-label
@@ -122,6 +122,7 @@
 												<v-btn
 													class="mr-2"
 													:icon="videoPlaying ? 'mdi-pause' : 'mdi-play'"
+													:disabled="controlsDisabled"
 													:loading="videoLoading"
 													@click="updatePlayingState"
 												>
@@ -130,13 +131,14 @@
 														location="top"
 														:eager="false"
 													>
-														{{ videoPlaying ? 'Pause' : 'Play' }}
+														{{ controlsDisabledReason || (videoPlaying ? 'Pause' : 'Play') }}
 													</v-tooltip>
 													<v-icon />
 												</v-btn>
 												<v-btn
 													class="mr-2"
 													icon="mdi-skip-next"
+													:disabled="controlsDisabled"
 													:loading="videoLoading"
 													@click="skipVideo"
 												>
@@ -145,12 +147,13 @@
 														location="top"
 														:eager="false"
 													>
-														Skip
+														{{ controlsDisabledReason || 'Skip' }}
 													</v-tooltip>
 													<v-icon />
 												</v-btn>
 												<v-btn
 													icon="mdi-refresh"
+													:disabled="controlsDisabled"
 													:loading="videoLoading"
 													@click="refreshVideo"
 												>
@@ -159,7 +162,7 @@
 														location="top"
 														:eager="false"
 													>
-														Refresh
+														{{ controlsDisabledReason || 'Refresh' }}
 													</v-tooltip>
 													<v-icon />
 												</v-btn>
@@ -483,7 +486,7 @@
 
 <script setup>
 import ky, { isLoading, getErrorMessage } from '@/ky';
-import { onMounted, ref, computed } from 'vue';
+import { onMounted, onBeforeUnmount, ref, computed } from 'vue';
 import { socket, asyncEmit } from '@/socket';
 
 import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
@@ -497,9 +500,24 @@ import { formatClock, formatLong } from '@/duration';
 const videoProgress = ref(0);
 const videoLength = ref(0);
 const videoPlaying = ref(false);
+const playerActive = ref(false);
 
 const currentVideo = computed(() => {
 	return queueData.value.current_video;
+});
+
+const hasCurrentVideo = computed(() => {
+	return Boolean(currentVideo.value?.id);
+});
+
+const controlsDisabled = computed(() => {
+	return !playerActive.value || !hasCurrentVideo.value;
+});
+
+const controlsDisabledReason = computed(() => {
+	if (!playerActive.value) return 'Video player is not active';
+	if (!hasCurrentVideo.value) return 'No video is currently loaded';
+	return '';
 });
 
 const videoThumb = computed(() => {
@@ -523,66 +541,112 @@ const queueLength = computed(() => {
 const sliderValue = ref(0);
 const requestUpdate = ref(false);
 
+const VIDEO_LOADING_TIMEOUT_MS = 5000;
+let videoLoadingTimer = null;
+
+const videoLoading = ref(false);
+
+const stopVideoLoading = () => {
+	if (videoLoadingTimer) {
+		clearTimeout(videoLoadingTimer);
+		videoLoadingTimer = null;
+	}
+	videoLoading.value = false;
+	requestUpdate.value = false;
+};
+
+const startVideoLoading = ({ expectAnyUpdate = false } = {}) => {
+	if (videoLoadingTimer) clearTimeout(videoLoadingTimer);
+	videoLoading.value = true;
+	if (expectAnyUpdate) requestUpdate.value = true;
+	videoLoadingTimer = setTimeout(() => {
+		stopVideoLoading();
+	}, VIDEO_LOADING_TIMEOUT_MS);
+};
+
 const sliderDragging = ref(false);
 const sliderStartDrag = () => {
 	sliderDragging.value = true;
 };
 
 const sliderEndDrag = (value) => {
-	socket.emit('set_video_time', value);
-
-	videoLoading.value = true;
 	sliderDragging.value = false;
-	requestUpdate.value = true;
+	if (controlsDisabled.value) return;
+
+	socket.emit('set_video_time', value);
+	startVideoLoading({ expectAnyUpdate: true });
 };
 
-const videoLoading = ref(false);
 const skipVideo = () => {
-	videoLoading.value = true;
+	if (controlsDisabled.value) return;
 
+	startVideoLoading();
 	socket.emit('skip_video');
 };
 
 const refreshVideo = () => {
-	videoLoading.value = true;
+	if (controlsDisabled.value) return;
 
+	startVideoLoading({ expectAnyUpdate: true });
 	socket.emit('refresh_video');
 };
 
-socket.on('update_dashboard', msg => {
-	if (msg.time <= 1 || requestUpdate.value) {
-		videoLoading.value = false;
-		requestUpdate.value = false;
-	}
-
-	videoProgress.value = Math.round(msg.time);
-	videoLength.value = msg.length;
-
-	videoPlaying.value = msg.isPlaying;
-
-	if (sliderDragging.value) return;
-	sliderValue.value = videoProgress.value;
-});
-
 const updatePlayingState = () => {
+	if (controlsDisabled.value) return;
+
 	socket.emit('update_playing_state', !videoPlaying.value);
 };
 
-socket.on('update_playing_state', isPlaying => {
-	videoPlaying.value = isPlaying;
-});
+const socketHandlers = {
+	player_status: ({ active }) => {
+		playerActive.value = Boolean(active);
+		if (!playerActive.value) {
+			videoPlaying.value = false;
+			stopVideoLoading();
+		}
+	},
+	update_dashboard: msg => {
+		playerActive.value = true;
 
-socket.on('next_video', async () => {
-	videoLoading.value = true;
+		if (msg.time <= 1 || requestUpdate.value) {
+			stopVideoLoading();
+		}
 
-	queueData.value = await ky.get('queue').json();
-	historyData.value = await ky.get('history').json();
-});
+		videoProgress.value = Math.round(msg.time);
+		videoLength.value = msg.length;
 
-socket.on('queue_history_update', ({ queue, history }) => {
-	queueData.value = queue;
-	historyData.value = history;
-});
+		videoPlaying.value = msg.isPlaying;
+
+		if (sliderDragging.value) return;
+		sliderValue.value = videoProgress.value;
+	},
+	update_playing_state: isPlaying => {
+		videoPlaying.value = isPlaying;
+	},
+	next_video: async () => {
+		if (playerActive.value) startVideoLoading();
+
+		try {
+			queueData.value = await ky.get('queue').json();
+			historyData.value = await ky.get('history').json();
+		}
+		finally {
+			if (!playerActive.value || !queueData.value.current_video?.id) {
+				stopVideoLoading();
+			}
+		}
+	},
+	queue_history_update: ({ queue, history }) => {
+		queueData.value = queue;
+		historyData.value = history;
+
+		if (!queue?.current_video?.id) {
+			stopVideoLoading();
+		}
+	},
+};
+
+for (const [event, handler] of Object.entries(socketHandlers)) socket.on(event, handler);
 
 const selectVideoDialog = ref(null);
 
@@ -809,18 +873,27 @@ const snackbar = ref(false);
 const snackbarText = ref('');
 
 onMounted(async () => {
-	videoLoading.value = true;
+	startVideoLoading();
 
-	queueData.value = await ky.get('queue').json();
-	historyData.value = await ky.get('history').json();
+	try {
+		queueData.value = await ky.get('queue').json();
+		historyData.value = await ky.get('history').json();
 
-	const { progress, length } = await asyncEmit('request_video_time');
-	videoProgress.value = progress || 0;
-	videoLength.value = queueData.value.current_video.length || length || 0;
+		const { progress, length, playerActive: active } = await asyncEmit('request_video_time');
+		playerActive.value = Boolean(active);
+		videoProgress.value = progress || 0;
+		videoLength.value = queueData.value.current_video?.length || length || 0;
 
-	sliderValue.value = videoProgress.value;
+		sliderValue.value = videoProgress.value;
+	}
+	finally {
+		stopVideoLoading();
+	}
+});
 
-	videoLoading.value = false;
+onBeforeUnmount(() => {
+	stopVideoLoading();
+	for (const [event, handler] of Object.entries(socketHandlers)) socket.off(event, handler);
 });
 
 const getQueueLength = computed(() => {

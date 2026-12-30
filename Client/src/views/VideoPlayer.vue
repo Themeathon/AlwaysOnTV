@@ -162,6 +162,8 @@ onMounted(async () => {
 	video.addEventListener('playing', onPlaying);
 	video.addEventListener('pause', onPause);
 
+	socket.emit('player_register');
+
 	try {
 		const { progress } = await asyncEmit('request_video_time');
 		resumeTime = progress || 0;
@@ -182,6 +184,8 @@ onBeforeUnmount(() => {
 	video?.removeEventListener('ended', onEnded);
 	video?.removeEventListener('playing', onPlaying);
 	video?.removeEventListener('pause', onPause);
+
+	socket.emit('player_unregister');
 
 	for (const [event, handler] of Object.entries(socketHandlers)) socket.off(event, handler);
 
@@ -323,6 +327,9 @@ const onFallbackEnded = async () => {
 
 // Named, so they can be removed again; otherwise every visit to the player adds another set
 const socketHandlers = {
+	connect: () => {
+		socket.emit('player_register');
+	},
 	set_video_time: value => {
 		// Setting currentTime directly stalls dash.js: it keeps loading audio from the old position
 		if (dash) dash.seek(value);
