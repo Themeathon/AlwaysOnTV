@@ -805,41 +805,6 @@
 	</v-dialog>
 
 	<v-dialog
-		v-model="deleteDialog"
-		width="auto"
-	>
-		<v-card>
-			<v-card-title>Deleting {{ deletingVideo.title }}</v-card-title>
-			<v-card-text>
-				Do you really want to delete "{{ deletingVideo.title }}"?
-				<v-checkbox
-					v-if="deletingVideo && (deletingVideo.playlistCount > 0 || deletingVideo.isInRandomList)"
-					v-model="forceDelete"
-					label="Force delete (removes from all playlists and random list)"
-				/>
-			</v-card-text>
-			<v-card-actions>
-				<v-spacer />
-				<v-btn
-					color="red-darken-1"
-					variant="text"
-					@click="closeDeleteDialog"
-				>
-					Cancel
-				</v-btn>
-				<v-btn
-					color="green-darken-1"
-					variant="text"
-					:loading="isLoading"
-					@click="deleteVideo(deletingVideo.id)"
-				>
-					Delete
-				</v-btn>
-			</v-card-actions>
-		</v-card>
-	</v-dialog>
-
-	<v-dialog
 		v-model="addToPlaylistDialog"
 		width="800"
 	>
@@ -1422,28 +1387,6 @@ const deleteSelectedVideos = async () => {
 
 	} catch (error) {
 		showSnackbar(`Error during bulk delete: ${error.message}`);
-	} finally {
-		isLoading.value = false;
-	}
-};
-
-const deleteVideo = async videoId => {
-	try {
-		isLoading.value = true;
-
-		await ky.post(`videos/id/${videoId}/delete`, {
-			json: {
-				force: forceDelete.value,
-			},
-		}).json();
-
-		await fetchVideos();
-
-		closeDeleteDialog();
-		showSnackbar('Successfully deleted video.');
-
-	} catch (error) {
-		showSnackbar(`Error deleting video: ${await error?.response?.text() || error.message}`);
 	} finally {
 		isLoading.value = false;
 	}
