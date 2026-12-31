@@ -276,6 +276,7 @@ onMounted(async () => {
 			if (stalledChecks > 1) socketHandlers.refresh_video();
 			stalledChecks = 0;
 		},
+		onRestarted: () => seek(0),
 	});
 
 	const { progress } = await asyncEmit('request_video_time').catch(() => ({}));
@@ -336,6 +337,7 @@ const clearSource = () => {
 const fetchVideo = async (nextVideo = false) => {
 	const load = startLoad();
 	const next = nextVideo || Boolean(advancing && playId);
+	if (next) obsControl?.videoEnded();
 	advancing = next;
 
 	clearSource();
@@ -465,6 +467,7 @@ const playFallback = async () => {
 };
 
 const onFallbackEnded = async () => {
+	obsControl?.videoEnded();
 	const load = loadId;
 	const health = await ky.get('youtube/health').json().catch(() => null);
 	if (load !== loadId) return;

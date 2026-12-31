@@ -15,7 +15,8 @@ const mocks = vi.hoisted(() => {
 		get: vi.fn(),
 		asyncEmit: vi.fn(),
 		answer,
-		obsControl: { showFallbackScene: vi.fn(), videosPlay: vi.fn(), stop: vi.fn() },
+		obsControl: { showFallbackScene: vi.fn(), videoEnded: vi.fn(), videosPlay: vi.fn(), stop: vi.fn() },
+		obsCallbacks: null,
 		socket: {
 			emit: vi.fn(),
 			on: (event, handler) => listeners.set(event, handler),
@@ -30,7 +31,7 @@ vi.mock('@/ky', () => ({
 	default: { get: (...args) => mocks.answer(mocks.get, args) },
 }));
 vi.mock('@/socket', () => ({ socket: mocks.socket, asyncEmit: mocks.asyncEmit }));
-vi.mock('@/obs', () => ({ controlObs: () => mocks.obsControl }));
+vi.mock('@/obs', () => ({ controlObs: callbacks => { mocks.obsCallbacks = callbacks; return mocks.obsControl; } }));
 vi.mock('@/event-bus', () => ({ default: { $emit: vi.fn() } }));
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('dashjs', () => {
@@ -497,6 +498,17 @@ describe('VideoPlayer.vue', () => {
 			expect(mocks.obsControl.showFallbackScene).not.toHaveBeenCalled();
 			await vi.advanceTimersByTimeAsync(0.2 * 60_000);
 			expect(mocks.obsControl.showFallbackScene).toHaveBeenCalledTimes(1);
+		});
+
+		it('tells OBS about the end of a video, and starts the next one over after a restart', async () => {
+			const video = await mountPlayer();
+			expect(mocks.obsControl.videoEnded).not.toHaveBeenCalled();
+			video.dispatchEvent(new Event('ended'));
+			await flushPromises();
+			expect(mocks.obsControl.videoEnded).toHaveBeenCalledTimes(1);
+
+			mocks.obsCallbacks.onRestarted();
+			expect(alive()[0].seek).toHaveBeenCalledWith(0);
 		});
 
 		it('reports that videos play again only after 30 seconds without a longer break', async () => {

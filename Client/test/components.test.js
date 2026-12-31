@@ -442,6 +442,22 @@ describe('ObsIncidentBanner.vue', () => {
 	});
 });
 
+describe('Settings.vue restart tips', () => {
+	it('open on click, one at a time', async () => {
+		mocks.kyGet.mockResolvedValue({ twitch: {}, youtube: {}, local_media: {}, obs: { restart_enabled: true, restart_minutes: 720 } });
+		const wrapper = await mountWithVuetify(Settings);
+		await flushPromises();
+		wrapper.vm.$.setupState.tab = 'obs';
+		await flushPromises();
+
+		const shown = () => wrapper.findAllComponents({ name: 'VTooltip' }).filter(tip => tip.props('modelValue')).map(tip => tip.props('text'));
+		await wrapper.find('[aria-label="Recommended time for YouTube"]').trigger('click');
+		expect(shown()).toEqual([expect.stringContaining('11 hours 55 minutes')]);
+		await wrapper.find('[aria-label="Recommended time for Twitch"]').trigger('click');
+		expect(shown()).toEqual([expect.stringContaining('47 hours 55 minutes')]);
+	});
+});
+
 describe('Settings.vue sign-in window', () => {
 	it('only accepts the result from its own origin', async () => {
 		mocks.kyGet.mockResolvedValue({ twitch: { client_id: 'id', client_secret: 'secret' }, youtube: {}, local_media: {} });
