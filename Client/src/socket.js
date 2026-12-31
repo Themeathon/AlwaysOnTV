@@ -7,6 +7,8 @@ export const state = reactive({
 	connected: false,
 	currentTime: 0,
 	videoLength: 0,
+	// OBS settings, the open incident and the player inside OBS, as the server last sent them
+	obs: null,
 });
 
 export const socket = io({
@@ -37,10 +39,15 @@ export async function asyncEmit(eventName, data) {
 
 socket.on('connect', () => {
 	state.connected = true;
+	socket.emit('obs_state');
 });
 
 socket.on('disconnect', () => {
 	state.connected = false;
+});
+
+socket.on('obs_state', obs => {
+	state.obs = obs;
 });
 
 socket.on('time_update', (newTime, videoLength) => {

@@ -123,10 +123,12 @@ vi.mock('@/event-bus', () => ({
 }));
 
 import Authorization from '@/components/Authorization.vue';
+import ObsIncidentBanner from '@/components/ObsIncidentBanner.vue';
 import PlaybackHealthBanner from '@/components/PlaybackHealthBanner.vue';
 import UpdateBanner from '@/components/UpdateBanner.vue';
 import { useReleaseUpdate } from '@/releaseUpdate';
 import { useSelfUpdate } from '@/selfUpdate';
+import { state } from '@/socket';
 import Dashboard from '@/views/Dashboard.vue';
 import Settings from '@/views/Settings.vue';
 import Videos from '@/views/videos/Videos.vue';
@@ -417,6 +419,26 @@ describe('PlaybackHealthBanner.vue', () => {
 		expect(wrapper.text()).toContain('expired');
 		expect(findBtnByText(wrapper, 'Update cookies')).toBeDefined();
 		expect(findBtnByText(wrapper, 'Update AlwaysOnTV')).toBeUndefined();
+	});
+});
+
+describe('ObsIncidentBanner.vue', () => {
+	it('is only shown during an incident, and resolves it', async () => {
+		state.obs = { incident: null, player: null };
+		const wrapper = await mountWithVuetify(ObsIncidentBanner);
+		expect(wrapper.find('button').exists()).toBe(false);
+
+		state.obs = { incident: { scene: 'TV', since: 1 }, player: { level: 5, scenes: [] } };
+		await flushPromises();
+		expect(wrapper.text()).toContain('"TV"');
+		expect(wrapper.text()).not.toContain('yourself');
+		await wrapper.find('button').trigger('click');
+		expect(mocks.socketEmit).toHaveBeenCalledWith('obs_resolve');
+
+		state.obs = { ...state.obs, player: null };
+		await flushPromises();
+		expect(wrapper.text()).toContain('yourself');
+		state.obs = null;
 	});
 });
 

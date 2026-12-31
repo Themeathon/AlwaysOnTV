@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => {
 		get: vi.fn(),
 		asyncEmit: vi.fn(),
 		answer,
+		obsControl: { showFallbackScene: vi.fn(), videosPlay: vi.fn(), stop: vi.fn() },
 		socket: {
 			emit: vi.fn(),
 			on: (event, handler) => listeners.set(event, handler),
@@ -29,6 +30,7 @@ vi.mock('@/ky', () => ({
 	default: { get: (...args) => mocks.answer(mocks.get, args) },
 }));
 vi.mock('@/socket', () => ({ socket: mocks.socket, asyncEmit: mocks.asyncEmit }));
+vi.mock('@/obs', () => ({ controlObs: () => mocks.obsControl }));
 vi.mock('@/event-bus', () => ({ default: { $emit: vi.fn() } }));
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('dashjs', () => {
@@ -92,6 +94,7 @@ beforeEach(() => {
 
 	mocks.listeners.clear();
 	mocks.dashPlayers.length = 0;
+	for (const mock of Object.values(mocks.obsControl)) mock.mockReset();
 	mocks.socket.emit.mockReset();
 	mocks.asyncEmit.mockReset().mockResolvedValue({ progress: 0 });
 	Object.assign(server, { videos: [1, 2, 3, 4].map(play), index: 0, health: { playback: { state: 'ok' } }, fallback: local(9) });
@@ -481,6 +484,50 @@ describe('VideoPlayer.vue', () => {
 			await stop(video);
 			for (let i = 0; i < 5; i++) await waitForFreezeCheck();
 			expect(mocks.queue).toHaveBeenCalledTimes(1);
+		});
+
+		it('switches the OBS scene after five minutes in which nothing really played', async () => {
+			server.health = { playback: { state: 'bot_check' } };
+			mocks.get.mockImplementation(route => {
+				if (route === 'youtube/health') return reply(server.health);
+				throw new Error('blocked');
+			});
+			await mountPlayer();
+			await vi.advanceTimersByTimeAsync(4.9 * 60_000);
+			expect(mocks.obsControl.showFallbackScene).not.toHaveBeenCalled();
+			await vi.advanceTimersByTimeAsync(0.2 * 60_000);
+			expect(mocks.obsControl.showFallbackScene).toHaveBeenCalledTimes(1);
+		});
+
+		it('reports that videos play again only after 30 seconds without a longer break', async () => {
+			const video = await mountPlayer();
+			const playFor = async seconds => {
+				video.dispatchEvent(new Event('playing'));
+				for (let i = 0; i < seconds; i++) {
+					showFrame(video, video.currentTime + 1);
+					await vi.advanceTimersByTimeAsync(1000);
+				}
+			};
+			setState(video, { currentTime: 0 });
+			await playFor(25);
+			await vi.advanceTimersByTimeAsync(30_000);
+			await playFor(25);
+			expect(mocks.obsControl.videosPlay).not.toHaveBeenCalled();
+			await playFor(7);
+			expect(mocks.obsControl.videosPlay).toHaveBeenCalledTimes(1);
+		});
+
+		it('does not switch the OBS scene while videos play or someone paused them', async () => {
+			const video = await mountPlayer();
+			video.dispatchEvent(new Event('playing'));
+			for (let time = 0; time < 600; time++) {
+				showFrame(video, time);
+				await vi.advanceTimersByTimeAsync(1000);
+			}
+			setState(video, { paused: true, networkState: 1 });
+			video.dispatchEvent(new Event('pause'));
+			await vi.advanceTimersByTimeAsync(60 * 60_000);
+			expect(mocks.obsControl.showFallbackScene).not.toHaveBeenCalled();
 		});
 
 		it('is not assumed while waiting for a bot check or for a video in the queue', async () => {

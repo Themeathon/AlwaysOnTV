@@ -10,6 +10,7 @@ Always On TV is a powerful tool that allows you to manage YouTube videos and pla
 - **Queue System:** Queue videos and playlists that will play continuously. Once the queue is empty, Always On TV can randomly select videos from a default playlist.
 - **Local File Support:** Scan and add video files directly from your server's local storage. The system automatically detects video duration and generates thumbnails using FFmpeg.
 - **Twitch Integration:** Always On TV automatically updates your Twitch streaming title and game based on the currently playing video. This feature requires a Twitch connection to be set up.
+- **OBS Control:** Always On TV can switch OBS to a fallback scene when videos stop playing.
 - **YouTube Integration:** Always On TV updates the title of your YouTube live stream to match the currently playing video. This feature requires a YouTube connection to be set up.
 
 ## Installation
@@ -94,6 +95,17 @@ To show only the video, hide the navigation bar and the player controls:
 3. Close the Interact window.
 
 OBS remembers this, so the player stays clean after the source reloads or OBS restarts. Press `c` in Interact mode to show or hide only the player controls.
+
+### Controlling OBS (Optional)
+
+The player can switch OBS to another scene when videos stop playing. This uses the page permissions of the OBS browser source, so nothing else needs to be installed.
+
+1. In OBS, open the properties of the browser source and set **Page permissions** to **Full access to OBS**.
+2. Leave **Shutdown source when not visible** and **Refresh browser when scene becomes active** unticked. Otherwise the player is closed as soon as the fallback scene is shown and cannot switch back.
+3. In Always On TV, open Settings > OBS / Streaming. A green message there confirms the permission.
+4. Turn on **Switch the scene when videos stop playing**, which is off by default.
+
+**Switch the scene when videos stop playing** shows the scene you chose after 5 minutes without a playing video, when Always On TV could not recover by itself. A paused video does not count. Fix the problem, then click **Resolved** in the banner at the top of Always On TV to return to the previous scene. With **Switch back automatically when videos play again**, OBS returns by itself once videos have played for 30 seconds.
 
 ### Use your own Cookies (Optional)
 
