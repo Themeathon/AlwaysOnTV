@@ -447,7 +447,7 @@ describe('Settings.vue restart tips', () => {
 		mocks.kyGet.mockResolvedValue({ twitch: {}, youtube: {}, local_media: {}, obs: { restart_enabled: true, restart_minutes: 720 } });
 		const wrapper = await mountWithVuetify(Settings);
 		await flushPromises();
-		wrapper.vm.$.setupState.tab = 'obs';
+		wrapper.vm.$.setupState.tab = 'automation';
 		await flushPromises();
 
 		const shown = () => wrapper.findAllComponents({ name: 'VTooltip' }).filter(tip => tip.props('modelValue')).map(tip => tip.props('text'));
@@ -497,6 +497,36 @@ describe('Settings.vue notifications', () => {
 			obs: { ...obs, restart_minutes: 30 },
 			notifications: { ...notifications, ...ping, discord_enabled: true, discord_webhook_url: url },
 		}) });
+	});
+});
+
+describe('Settings.vue unsaved changes', () => {
+	it('marks the tabs that changed or miss a value, and says so next to the save button', async () => {
+		mocks.kyGet.mockResolvedValue({
+			twitch: { title_replacement: 'T', enabled: false, client_id: 'a', client_secret: 'b' }, youtube: {}, local_media: {}, password_enabled: true,
+			use_random_playlist: true, use_entire_random_playlist: false, max_video_quality: 1080, prefetch_queue_amount: 1,
+			obs: { fallback_enabled: false, fallback_scene: '' }, notifications: { discord_enabled: false, discord_webhook_url: '' },
+		});
+		const wrapper = await mountWithVuetify(Settings);
+		await flushPromises();
+		const form = wrapper.vm.$.setupState;
+		const marks = () => wrapper.findAll('.v-tab').filter(tab => tab.find('[aria-label]').exists())
+			.map(tab => `${tab.text()}: ${tab.find('[aria-label]').attributes('aria-label')}`);
+		const saveBar = () => wrapper.find('.save-bar').text();
+		expect(marks()).toEqual([]);
+
+		form.updateCheckEnabled = false;
+		form.obs.fallback_enabled = true;
+		await flushPromises();
+		expect(marks()).toEqual(['Stream Automation: A value is missing', 'Updates: Unsaved changes']);
+		expect(saveBar()).toContain('A value is missing under Stream Automation');
+		expect(form.canSave).toBe(false);
+
+		form.obs.fallback_scene = 'Broken';
+		await flushPromises();
+		expect(marks()).toEqual(['Stream Automation: Unsaved changes', 'Updates: Unsaved changes']);
+		expect(saveBar()).toContain('Unsaved changes');
+		expect(form.canSave).toBe(true);
 	});
 });
 

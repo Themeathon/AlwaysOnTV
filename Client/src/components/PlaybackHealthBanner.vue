@@ -33,7 +33,7 @@
 			</span>
 			<v-btn
 				v-if="problem.cookies"
-				to="/settings?tab=playback"
+				to="/settings?tab=youtube-access"
 				variant="outlined"
 				size="small"
 				prepend-icon="mdi-cookie"
