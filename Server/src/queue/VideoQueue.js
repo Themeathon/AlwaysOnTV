@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import RandomPlaylistDatabase from '#db/RandomPlaylistDatabase.js';
 import Config from '#utils/Config.js';
 import { PATHS } from '#utils/Paths.js';
@@ -15,6 +17,8 @@ import AbstractQueue from './AbstractQueue.js';
 import HistoryQueue from './HistoryQueue.js';
 
 class VideoQueue extends AbstractQueue {
+	advancing = null;
+
 	constructor() {
 		super(PATHS.queue);
 	}
@@ -58,7 +62,8 @@ class VideoQueue extends AbstractQueue {
 	}
 
 	async updateCurrentVideo(video) {
-		this.db.data.current_video = video;
+		// The video id cannot tell two plays apart: the random playlist may pick the same video twice in a row
+		this.db.data.current_video = { ...video, play_id: randomUUID() };
 
 		await this.db.write();
 
@@ -72,7 +77,18 @@ class VideoQueue extends AbstractQueue {
 		return RandomPlaylistDatabase.getRandomVideo(amount);
 	}
 
-	async advanceQueue() {
+	// Every open player asks for the next video, so only the first request per play may advance.
+	// playId is the play the caller is leaving; without one the queue always advances.
+	async advanceQueue(playId) {
+		const currentVideo = this.getCurrentVideo();
+		if (playId && currentVideo.id && playId !== currentVideo.play_id) return currentVideo;
+
+		this.advancing ??= this.advanceToNextVideo().finally(() => { this.advancing = null; });
+
+		return this.advancing;
+	}
+
+	async advanceToNextVideo() {
 		const oldVideo = this.getCurrentVideo();
 		const oldVideoId = oldVideo?.id;
 		const oldSourceType = oldVideo?.source_type;
@@ -112,7 +128,7 @@ class VideoQueue extends AbstractQueue {
 		pino.info(`advanceQueue: Validating video ID ${nextVideo.id} (Type: ${nextVideo.source_type || 'unknown'})...`);
 		if (!(await this.isVideoValid(nextVideo))) {
 			pino.warn(`advanceQueue: Video ${nextVideo.id} is not valid, advancing queue again recursively.`);
-			return this.advanceQueue();
+			return this.advanceToNextVideo();
 		}
 
 		await this.updateCurrentVideo(nextVideo);
@@ -126,7 +142,7 @@ class VideoQueue extends AbstractQueue {
 
 		if (Socket.io) Socket.io.emit('next_video');
 
-		return nextVideo;
+		return this.getCurrentVideo();
 	}
 
 	async prefetchUpcomingVideos() {

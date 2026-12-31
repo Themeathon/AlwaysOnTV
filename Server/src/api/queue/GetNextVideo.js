@@ -11,7 +11,7 @@ class GetNextVideo extends AbstractEndpoint {
 
 	async getNextVideo(ctx, next) {
 		try {
-			const video = await VideoQueue.advanceQueue();
+			const video = await VideoQueue.advanceQueue(ctx.request.body?.playId);
 
 			if (!video) {
 				return super.error(ctx, 'No more items in the queue');

@@ -52,6 +52,9 @@ const videoRef = ref(null);
 let dash = null;
 
 const currentVideo = ref({});
+// Tells the server which play we are leaving, so several open players advance the queue only once.
+// Kept apart from currentVideo, which is emptied while loading and replaced by fallback videos.
+let playId;
 // Where to start the next load: the server's position after a page reload, or ours after a refresh
 let resumeTime = 0;
 let isLoading = true;
@@ -70,6 +73,13 @@ const dismissObsHint = openGuide => {
 	showObsHint.value = false;
 	if (openGuide) router.push('/settings?tab=obs');
 };
+
+// Following the leading player: small gaps close by playing slightly faster or slower, larger ones by a seek
+const SYNC_TOLERANCE = 0.1;
+const SYNC_SEEK_THRESHOLD = 1;
+const SYNC_RATE_CHANGE = 0.1;
+let lastSync = 0;
+let ignoreSyncUntil = 0;
 
 let freezeCheckInterval = null;
 let freezeCounter = 0;
@@ -104,6 +114,12 @@ const onTimeUpdate = () => {
 	const video = videoRef.value;
 	const duration = Number.isFinite(video.duration) ? video.duration : 0;
 
+	// No leader to follow any more, or we became the leader
+	if (video.playbackRate !== 1 && lastSync && Date.now() - lastSync > 1000) {
+		video.playbackRate = 1;
+		lastSync = 0;
+	}
+
 	if (!lengthUpdateSent && currentVideo.value?.id && !currentVideo.value.length && duration > 1) {
 		socket.emit('update_video_length', { id: currentVideo.value.id, length: Math.round(duration) });
 		lengthUpdateSent = true;
@@ -115,6 +131,8 @@ const onTimeUpdate = () => {
 			time: video.currentTime,
 			length: duration || currentVideo.value?.length || 0,
 			isPlaying: !video.paused,
+			playId,
+			isObs: Boolean(window.obsstudio),
 		});
 	}
 	freezeCounter = 0;
@@ -132,7 +150,10 @@ const onPlaying = () => {
 	freezeCounter = 0;
 };
 
-const onPause = () => socket.emit('update_playing_state', false);
+// Browsers also pause at the end and while the next video loads, which must not pause the other players
+const onPause = () => {
+	if (!isLoading && !videoRef.value.ended) socket.emit('update_playing_state', false);
+};
 
 // Browsers block autoplay with sound until the page was clicked once; OBS does not.
 // Muted playback beats a frozen first frame there, and the controls can unmute.
@@ -221,7 +242,7 @@ const fetchVideo = async (nextVideo = false) => {
 	try {
 		const response = await queue(
 			nextVideo ? 'next' : 'current',
-			{ method: nextVideo ? 'POST' : 'GET' },
+			nextVideo ? { method: 'POST', json: { playId } } : { method: 'GET' },
 		);
 
 		if (response.status !== 200) {
@@ -230,6 +251,7 @@ const fetchVideo = async (nextVideo = false) => {
 		}
 
 		currentVideo.value = await response.json();
+		playId = currentVideo.value.play_id;
 		playVideo();
 	} catch {
 		setTimeout(() => fetchVideo(nextVideo), 5000);
@@ -324,15 +346,42 @@ const onFallbackEnded = async () => {
 	else playFallback();
 };
 
+const seek = value => {
+	// Updates sent before the seek still carry the old position
+	ignoreSyncUntil = Date.now() + 1000;
+	// Setting currentTime directly stalls dash.js: it keeps loading audio from the old position
+	if (dash) dash.seek(value);
+	else if (videoRef.value) videoRef.value.currentTime = value;
+};
+
 // Named, so they can be removed again; otherwise every visit to the player adds another set
 const socketHandlers = {
 	connect: () => {
 		socket.emit('player_register');
 	},
-	set_video_time: value => {
-		// Setting currentTime directly stalls dash.js: it keeps loading audio from the old position
-		if (dash) dash.seek(value);
-		else if (videoRef.value) videoRef.value.currentTime = value;
+	set_video_time: seek,
+	// Sent by the leading player only, and never to itself
+	update_dashboard: ({ time, playId: leaderPlayId }) => {
+		const video = videoRef.value;
+		if (!video || !leaderPlayId || isLoading) return;
+
+		if (leaderPlayId !== playId) {
+			resumeTime = time;
+			fetchVideo();
+			return;
+		}
+
+		if (isFallback || video.seeking || video.ended || Date.now() < ignoreSyncUntil) return;
+
+		lastSync = Date.now();
+		const drift = time - video.currentTime;
+
+		if (Math.abs(drift) > SYNC_SEEK_THRESHOLD) {
+			video.playbackRate = 1;
+			seek(time);
+		} else {
+			video.playbackRate = Math.abs(drift) > SYNC_TOLERANCE ? 1 + Math.sign(drift) * SYNC_RATE_CHANGE : 1;
+		}
 	},
 	skip_video: () => {
 		fetchVideo(true);
