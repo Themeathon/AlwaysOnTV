@@ -496,6 +496,51 @@
 							>
 								Full guide &amp; troubleshooting
 							</v-btn>
+
+							<v-divider class="my-4" />
+							<div class="text-subtitle-1 mb-2">
+								Let AlwaysOnTV control OBS
+							</div>
+							<v-alert
+								:color="obsAlert.color"
+								:icon="obsAlert.icon"
+								variant="tonal"
+								density="compact"
+								class="mb-4"
+							>
+								{{ obsAlert.text }}
+							</v-alert>
+
+							<v-switch
+								v-model="obs.fallback_enabled"
+								color="primary"
+								hide-details
+								label="Switch the scene when videos stop playing"
+							/>
+							<div class="text-caption text-medium-emphasis mb-2">
+								OBS switches to another scene when no video has played for 5 minutes. After you fix the problem, click Resolved
+								in the banner at the top of AlwaysOnTV to switch back.
+							</div>
+							<v-combobox
+								v-if="obs.fallback_enabled"
+								:model-value="obs.fallback_scene"
+								:items="state.obs?.player?.scenes ?? []"
+								:error="!obs.fallback_scene"
+								:hint="obsSceneHint"
+								persistent-hint
+								clearable
+								label="Scene name"
+								@update:model-value="value => obs.fallback_scene = (value ?? '').trim()"
+							/>
+							<v-switch
+								v-if="obs.fallback_enabled"
+								v-model="obs.auto_resolve_enabled"
+								color="primary"
+								persistent-hint
+								hint="Returns to the previous scene without a click, once videos have played for 30 seconds"
+								label="Switch back automatically when videos play again"
+								class="ml-4 mt-2"
+							/>
 						</v-card-text>
 					</v-tabs-window-item>
 
@@ -727,6 +772,7 @@ import emitter from '@/event-bus';
 import ky, { API_URL, isLoading } from '@/ky';
 import { savePassword } from '@/password';
 import { useSelfUpdate } from '@/selfUpdate';
+import { state } from '@/socket';
 
 const selfUpdate = useSelfUpdate();
 
@@ -923,6 +969,42 @@ const obsSize = computed(() => {
 	return `${option.width}×${option.quality}`;
 });
 
+// Form copy of the saved section. The open incident belongs to the server.
+const obs = ref({});
+
+// Cleared number fields are null and keep their saved value
+const withSaved = (values, saved) => Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value ?? saved[key]]));
+const isChanged = (values, saved) => Object.entries(values).some(([key, value]) => (value ?? saved[key]) !== saved[key]);
+
+// Turned on, but without the value it needs
+const isIncomplete = computed(() => obs.value.fallback_enabled && !obs.value.fallback_scene);
+
+const obsAlert = computed(() => {
+	const player = state.obs?.player;
+	if (!player) {
+		return {
+			color: 'info', icon: 'mdi-lan-disconnect',
+			text: 'No player is open in OBS. Set it up as described above first.',
+		};
+	}
+	if (player.level < 5) {
+		return {
+			color: 'warning', icon: 'mdi-lock-alert',
+			text: 'The player needs your permission. In OBS, open the properties of the browser source, set "Page permissions" to '
+				+ '"Full access to OBS" and leave "Shutdown source when not visible" and "Refresh browser when scene becomes active" unticked.',
+		};
+	}
+	return { color: 'success', icon: 'mdi-check', text: 'The player in OBS is connected and has full access.' };
+});
+
+const obsSceneHint = computed(() => {
+	const scenes = state.obs?.player?.scenes ?? [];
+	const scene = obs.value.fallback_scene;
+	return scene && scenes.length && !scenes.includes(scene)
+		? 'OBS has no scene with this name'
+		: 'Pick a scene or type its exact name';
+});
+
 const playbackModeOptions = [
 	{ mode: 'stream', name: 'Stream (DASH)' },
 	{ mode: 'download', name: 'Download first' },
@@ -938,7 +1020,7 @@ const youtubeCredentialsSaved = computed(() => Boolean(settingsData.value?.youtu
 const canAuthenticate = computed(() => !!clientID.value && !!clientSecret.value);
 
 const canSave = computed(() => {
-	if (passwordRequired.value) return false;
+	if (passwordRequired.value || isIncomplete.value) return false;
 
 	const currentPaths = localBasePaths.value.filter(p => p.trim() !== '');
 	const originalPaths = originalLocalBasePaths.value.filter(p => p.trim() !== '');
@@ -959,6 +1041,7 @@ const canSave = computed(() => {
       localMediaFallback.value !== (settingsData.value?.local_media_fallback ?? false) ||
       passwordEnabled.value !== (settingsData.value?.password_enabled ?? true) ||
       updateCheckEnabled.value !== (settingsData.value?.update_check_enabled ?? true) ||
+      isChanged(obs.value, settingsData.value.obs) ||
       newPassword.value !== '' ||
       JSON.stringify(currentPaths.sort()) !== JSON.stringify(originalPaths.sort());
 });
@@ -992,6 +1075,9 @@ const getSettings = async () => {
 		passwordEnabled.value = settingsData.value.password_enabled ?? true;
 		updateCheckEnabled.value = settingsData.value.update_check_enabled ?? true;
 		newPassword.value = '';
+
+		obs.value = { ...settingsData.value.obs };
+		delete obs.value.incident;
 
 		const loadedPaths = settingsData.value.local_media?.base_paths || [];
 		localBasePaths.value = loadedPaths.length > 0 ? [...loadedPaths] : [''];
@@ -1079,6 +1165,7 @@ const saveSettings = async () => {
 				youtube_playback_mode: youtubePlaybackMode.value,
 				local_media_fallback: localMediaFallback.value,
 				local_base_paths: pathsToSave,
+				obs: withSaved(obs.value, settingsData.value.obs),
 				password_enabled: passwordEnabled.value,
 				update_check_enabled: updateCheckEnabled.value,
 				...(newPassword.value && { password: newPassword.value }),

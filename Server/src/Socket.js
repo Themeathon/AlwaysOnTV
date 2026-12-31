@@ -33,6 +33,11 @@ const MESSAGES = {
 		id: Joi.string().required(),
 		length: Joi.number().greater(0).required(),
 	}).required(),
+	obs_player: Joi.object({
+		level: Joi.number().integer().min(0).max(5).required(),
+		scenes: Joi.array().items(Joi.string()).required(),
+	}).required(),
+	obs_stuck: Joi.string().required(),
 };
 
 // An exception in a socket handler ends the whole process, so handlers only ever see valid messages
@@ -54,6 +59,8 @@ export default class Socket {
 		this.playerSockets = new Set();
 		// The one player whose position counts; the dashboard and all other players follow it
 		this.leader = {};
+		// Players inside OBS, with the page permission level and the scenes they reported
+		this.obsPlayers = new Map();
 	}
 
 	static setup(server) {
@@ -72,6 +79,7 @@ export default class Socket {
 			for (const socket of this.io.sockets.sockets.values()) {
 				if (!Config.isAuthorized(socket.handshake.auth?.password)) socket.conn.close();
 			}
+			this.broadcastObsState();
 		};
 
 		this.io.on('connection', socket => {
@@ -80,18 +88,26 @@ export default class Socket {
 				this.io.emit('player_status', { active: this.playerSockets.size > 0 });
 			});
 
-			socket.on('player_unregister', () => {
-				if (this.leader.id === socket.id) this.leader = {};
-				if (this.playerSockets.delete(socket.id)) {
-					this.io.emit('player_status', { active: this.playerSockets.size > 0 });
-				}
+			socket.on('player_unregister', () => this.removePlayer(socket.id));
+			socket.on('disconnect', () => this.removePlayer(socket.id));
+
+			socket.on('obs_state', () => socket.emit('obs_state', this.obsState));
+
+			onMessage(socket, 'obs_player', player => {
+				this.obsPlayers.set(socket.id, player);
+				this.broadcastObsState();
 			});
 
-			socket.on('disconnect', () => {
-				if (this.leader.id === socket.id) this.leader = {};
-				if (this.playerSockets.delete(socket.id)) {
-					this.io.emit('player_status', { active: this.playerSockets.size > 0 });
-				}
+			onMessage(socket, 'obs_stuck', scene => {
+				if (Config.data.obs.incident) return;
+
+				pino.warn(`OBS: No video plays any more, switched away from the scene "${scene}"`);
+				Config.update('obs', { incident: { scene, since: Date.now() } });
+			});
+
+			// The players in OBS switch back when they see that the incident is gone
+			socket.on('obs_resolve', () => {
+				Config.update('obs', { incident: null });
 			});
 
 			onMessage(socket, 'playback_update', msg => {
@@ -156,6 +172,28 @@ export default class Socket {
 		});
 	}
 
+	static removePlayer(id) {
+		if (this.leader.id === id) this.leader = {};
+		if (this.playerSockets.delete(id)) {
+			this.io.emit('player_status', { active: this.playerSockets.size > 0 });
+		}
+		if (this.obsPlayers.delete(id)) this.broadcastObsState();
+	}
+
+	static get obsState() {
+		const [player = null] = [...this.obsPlayers.values()].sort((a, b) => b.level - a.level);
+		return { ...Config.data.obs, player };
+	}
+
+	// Runs on every config change, most of which have nothing to do with OBS
+	static broadcastObsState() {
+		const state = JSON.stringify(this.obsState);
+		if (!this.io || state === this.sentObsState) return;
+
+		this.sentObsState = state;
+		this.io.emit('obs_state', this.obsState);
+	}
+
 	// OBS takes the lead from browser windows: it is what viewers see, so it should never have to jump
 	static claimLead(id, { playId, isObs }) {
 		if (playId && playId !== VideoQueue.getCurrentVideo().play_id) return false;
@@ -207,6 +245,8 @@ export default class Socket {
 			this.io = false;
 		}
 		this.playerSockets.clear();
+		this.obsPlayers.clear();
+		this.sentObsState = undefined;
 		this.leader = {};
 		this.resetCurrentVideoTime();
 	}

@@ -295,6 +295,31 @@ describe('security', () => {
 	});
 
 	describe('sockets', { timeout: 5000 }, () => {
+		it('keeps an OBS incident until it is resolved, and tells everyone', async () => {
+			const [player, dashboard] = [await connect(), await connect()];
+			const nextState = () => new Promise(resolve => { dashboard.once('obs_state', resolve); });
+
+			let state = nextState();
+			player.emit('obs_player', { level: 5, scenes: ['TV', 'Broken'] });
+			assert.deepEqual((await state).player, { level: 5, scenes: ['TV', 'Broken'] });
+
+			state = nextState();
+			player.emit('obs_stuck', 'TV');
+			assert.equal((await state).incident.scene, 'TV');
+
+			// The scene to return to is the first one, and fixing the problem may take a server restart
+			player.emit('obs_stuck', 'Broken');
+			state = nextState();
+			player.disconnect();
+			assert.equal((await state).player, null);
+			Config.load();
+			assert.equal(Config.data.obs.incident.scene, 'TV');
+
+			state = nextState();
+			dashboard.emit('obs_resolve');
+			assert.equal((await state).incident, null);
+		});
+
 		it('ignores bad messages without crashing or passing them on', async () => {
 			const crashes = [];
 			const onCrash = error => crashes.push(error);
@@ -309,6 +334,8 @@ describe('security', () => {
 				const bad = {
 					playback_update: [undefined, null, 'x', 5, [], {}, { ...update, time: '1' }, { ...update, time: null }, { ...update, time: -1 }, { ...update, length: {} }, { ...update, playId: {} }, { ...update, isPlaying: 'yes' }, { ...update, isObs: 1 }],
 					set_video_time: [undefined, null, '5', {}, NaN, -1, Infinity],
+					obs_player: [undefined, null, {}, { level: 6, scenes: [] }, { level: 5, scenes: [1] }],
+					obs_stuck: [undefined, null, '', {}],
 					update_playing_state: [undefined, null, 'false', 0, {}],
 					update_video_length: [undefined, null, 'x', {}, { id: {}, length: 5 }, { id: 'a', length: '5' }, { id: 'a', length: -1 }, { id: 'a', length: null }],
 				};
@@ -403,6 +430,13 @@ describe('security', () => {
 	});
 
 	describe('settings', () => {
+		it('controls OBS only after the user turned it on', () => {
+			const { obs } = Config.getDefaultData();
+			for (const [key, value] of Object.entries(obs)) {
+				if (typeof value === 'boolean') assert.equal(value, false, key);
+			}
+		});
+
 		it('stores only values of the right type', async () => {
 			const saved = JSON.stringify(Config.data);
 			for (const body of [
@@ -414,6 +448,9 @@ describe('security', () => {
 				{ prefetch_queue_amount: '3' },
 				{ prefetch_queue_amount: 1.5 },
 				{ password: 12345 },
+				{ obs: { fallback_enabled: 'true' } },
+				{ obs: { fallback_scene: null } },
+				{ obs: { incident: { scene: 'x' } } },
 			]) assert.equal((await app.api('POST', '/api/settings', body)).code, 400, JSON.stringify(body));
 			assert.equal(JSON.stringify(Config.data), saved);
 		});
@@ -435,6 +472,9 @@ describe('security', () => {
 				youtube_playback_mode: 'stream',
 				local_media_fallback: true,
 				local_base_paths: ['/videos'],
+				obs: {
+					fallback_enabled: true, fallback_scene: 'Broken', auto_resolve_enabled: true,
+				},
 				password_enabled: true,
 				update_check_enabled: true,
 			});

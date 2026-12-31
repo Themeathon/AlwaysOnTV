@@ -8,6 +8,7 @@
 			<Navbar />
 			<v-main>
 				<template v-if="route.name !== 'video-player'">
+					<ObsIncidentBanner />
 					<PlaybackHealthBanner />
 					<UpdateBanner />
 				</template>
@@ -25,6 +26,7 @@ import { useRoute } from 'vue-router';
 import Authorization from '@/components/Authorization.vue';
 import Footer from '@/components/Footer.vue';
 import Navbar from '@/components/Navbar.vue';
+import ObsIncidentBanner from '@/components/ObsIncidentBanner.vue';
 import PlaybackHealthBanner from '@/components/PlaybackHealthBanner.vue';
 import UpdateBanner from '@/components/UpdateBanner.vue';
 import emitter from '@/event-bus';

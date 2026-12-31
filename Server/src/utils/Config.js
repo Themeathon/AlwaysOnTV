@@ -110,6 +110,13 @@ export default class Config {
 				enabled: true,
 				dismissed_version: '',
 			},
+			obs: {
+				fallback_enabled: false,
+				fallback_scene: '',
+				auto_resolve_enabled: false,
+				// { scene, since } while OBS shows the fallback scene. Saved, because fixing the problem may take a server restart.
+				incident: null,
+			},
 			local_media: {
 				base_paths: [
 					'',
@@ -157,6 +164,15 @@ export default class Config {
 
 	static get data() {
 		return this.db.data;
+	}
+
+	// Changes only the given values of a section
+	static update(section, values) {
+		if (values === undefined) return;
+
+		Object.assign(this.data[section], values);
+
+		this.save();
 	}
 
 	// password

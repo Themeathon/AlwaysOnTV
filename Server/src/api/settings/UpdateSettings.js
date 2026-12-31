@@ -28,6 +28,11 @@ class UpdateSettings extends AbstractEndpoint {
 				youtube_playback_mode: Joi.string().valid('stream', 'download'),
 				local_media_fallback: Joi.bool(),
 				local_base_paths: Joi.array().items(Joi.string().allow('')).optional(),
+				obs: Joi.object({
+					fallback_enabled: Joi.bool(),
+					fallback_scene: Joi.string().allow(''),
+					auto_resolve_enabled: Joi.bool(),
+				}).unknown(false),
 				password_enabled: Joi.bool(),
 				password: Joi.string().min(1),
 				update_check_enabled: Joi.bool(),
@@ -47,6 +52,7 @@ class UpdateSettings extends AbstractEndpoint {
 				'youtube_playback_mode',
 				'local_media_fallback',
 				'local_base_paths',
+				'obs',
 				'password_enabled',
 				'password',
 				'update_check_enabled',
@@ -72,6 +78,7 @@ class UpdateSettings extends AbstractEndpoint {
 				youtube_playback_mode,
 				local_media_fallback,
 				local_base_paths,
+				obs,
 				password_enabled,
 				password,
 				update_check_enabled,
@@ -96,6 +103,7 @@ class UpdateSettings extends AbstractEndpoint {
 			Config.youtubePlaybackMode = youtube_playback_mode;
 			Config.localMediaFallback = local_media_fallback;
 			LocalMediaConfig.localBasePaths = local_base_paths;
+			Config.update('obs', obs);
 			Config.updateCheckEnabled = update_check_enabled;
 
 			if (updateCheckTurnedOn) await UpdateChecker.check();
@@ -120,6 +128,7 @@ class UpdateSettings extends AbstractEndpoint {
 					youtube_playback_mode,
 					local_media_fallback,
 					local_base_paths,
+					obs,
 					password_enabled,
 					password_changed: Boolean(password),
 					update_check_enabled,

@@ -45,6 +45,7 @@ import { useRouter } from 'vue-router';
 
 import emitter from '@/event-bus';
 import ky, { API_URL, queue } from '@/ky';
+import { controlObs } from '@/obs';
 import { asyncEmit, socket } from '@/socket';
 
 // One <video> plays everything: local files and downloads natively, YouTube DASH streams through dash.js
@@ -99,6 +100,15 @@ const SYNC_SEEK_THRESHOLD = 1;
 const SYNC_RATE_CHANGE = 0.1;
 let lastSync = 0;
 let ignoreSyncUntil = 0;
+
+// Freeze checks without a video that really plays, across reloads and skips. A frozen video is given up
+// after a good four minutes, so only a problem that skipping does not solve gets to five.
+const MAX_STALLED_CHECKS = 100;
+let stalledChecks = 0;
+// Seconds that must play without a longer break before the problem counts as solved
+const RECOVERY_NEEDED = 30;
+let recoveredSeconds = 0;
+let obsControl = null;
 
 let freezeCheckInterval = null;
 let freezeCounter = 0;
@@ -168,6 +178,12 @@ const onTimeUpdate = () => {
 	if (step > 0) {
 		freezeCounter = 0;
 		playedSeconds += step;
+		if (playedSeconds >= PROGRESS_NEEDED) stalledChecks = 0;
+		recoveredSeconds += step;
+		if (recoveredSeconds >= RECOVERY_NEEDED) {
+			recoveredSeconds = 0;
+			obsControl?.videosPlay();
+		}
 		if (!isFallback && playedSeconds >= PROGRESS_NEEDED) retryAttempts = 0;
 	}
 };
@@ -254,6 +270,13 @@ onMounted(async () => {
 	window.addEventListener('keypress', handleKeyPress);
 
 	socket.emit('player_register');
+	obsControl = controlObs({
+		onResolved: () => {
+			// Viewers are looking at the player again, so do not leave them waiting for the next retry
+			if (stalledChecks > 1) socketHandlers.refresh_video();
+			stalledChecks = 0;
+		},
+	});
 
 	const { progress } = await asyncEmit('request_video_time').catch(() => ({}));
 	if (unmounted) return;
@@ -279,6 +302,7 @@ onBeforeUnmount(() => {
 	video?.removeEventListener('seeking', onSeeking);
 	video?.removeEventListener('error', onError);
 
+	obsControl?.stop();
 	socket.emit('player_unregister');
 
 	for (const [event, handler] of Object.entries(socketHandlers)) socket.off(event, handler);
@@ -513,6 +537,14 @@ const startFreezeCheck = () => {
 		const video = videoRef.value;
 		// A <video> is also paused before it starts, and without a source (0) after dash.js gave up
 		const stopped = video.paused && (isLoading ? stoppedWhileLoading : video.networkState !== 0);
+		if (retryTimer || !stopped) stalledChecks++;
+		// Loading the next video takes a few seconds
+		if (stalledChecks > 5) recoveredSeconds = 0;
+		if (stalledChecks >= MAX_STALLED_CHECKS) {
+			stalledChecks = 0;
+			obsControl?.showFallbackScene();
+		}
+
 		if (retryTimer || !currentVideo.value.id || stopped || video.ended) {
 			freezeCounter = 0;
 			return;
