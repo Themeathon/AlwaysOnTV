@@ -149,6 +149,14 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		assert.deepEqual(saved, fs.readFileSync(picture));
 	});
 
+	it('asks once before it deletes a video', async () => {
+		await page.clickOn('.mdi-trash-can');
+		await page.see('Do you really want to delete');
+		assert.equal(await page.eval(() => document.querySelectorAll('.v-dialog.v-overlay--active').length), 1);
+		await page.click('Cancel');
+		await page.waitFor('the dialog to close', () => window.e2e.scope() === document);
+	});
+
 	it('looks up a YouTube link once per pause in typing', async () => {
 		await page.mock('/api/youtube/get-video', { id: 'dQw4w9WgXcQ', title: 'Looked up', thumbnail_url: '', length: 212, age_restricted: false });
 		await page.click('Add YouTube video');
