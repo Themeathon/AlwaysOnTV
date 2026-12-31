@@ -12,7 +12,7 @@ import SegmentCache from '#utils/ytdl/SegmentCache.js';
 import YTDlpParser from '#utils/ytdl/YTDlpParser.js';
 
 const ERROR_MESSAGES = {
-	YOUTUBE_BOT_CHECK: 'YouTube asked to confirm this server is not a bot. Add YouTube cookies as Server/cookies.txt (see README).',
+	YOUTUBE_BOT_CHECK: 'YouTube asked to confirm this server is not a bot. Add YouTube cookies under Settings > YouTube Access (https://themeathon.github.io/AlwaysOnTV/advanced/cookies.html).',
 };
 
 const MAX_AVAILABILITY_WAIT = 30_000;
