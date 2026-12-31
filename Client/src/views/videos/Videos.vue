@@ -1030,7 +1030,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useDisplay } from 'vuetify';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
@@ -1263,24 +1263,19 @@ const fetchDefaultGame = async () => {
 	}
 };
 
-onMounted(async () => {
-	await fetchDefaultGame();
-	await fetchVideos();
-
-	socket.on('scan_start', data => {
+const socketHandlers = {
+	scan_start: data => {
 		scanCurrent.value = 0;
 		scanTotal.value = data.total;
 		scanFilename.value = 'Starting scan...';
 		scanDialog.value = true;
-	});
-
-	socket.on('scan_progress', data => {
+	},
+	scan_progress: data => {
 		scanCurrent.value = data.current;
 		scanTotal.value = data.total;
 		scanFilename.value = data.filename;
-	});
-
-	socket.on('scan_complete', async result => {
+	},
+	scan_complete: async result => {
 		scanDialog.value = false;
 		isScanning.value = false;
 
@@ -1291,7 +1286,19 @@ onMounted(async () => {
 		}
 
 		await fetchVideos();
-	});
+	},
+};
+
+onMounted(async () => {
+	// Before the first await: added later, they would stay behind when the page is left early
+	for (const [event, handler] of Object.entries(socketHandlers)) socket.on(event, handler);
+
+	await fetchDefaultGame();
+	await fetchVideos();
+});
+
+onUnmounted(() => {
+	for (const [event, handler] of Object.entries(socketHandlers)) socket.off(event, handler);
 });
 
 const showSnackbar = text => {

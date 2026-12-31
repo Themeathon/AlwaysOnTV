@@ -13,14 +13,20 @@ export default class Utils {
 	}
 
 	static async request(_url, options = {}) {
-		try {
-			const url = new URL(_url);
+		const url = new URL(_url);
 
+		try {
 			return await got(url, options).json();
 		} catch (error) {
-			pino.error('Error in Utils.request');
-			pino.error(error);
-			throw error;
+			const status = error.response?.statusCode;
+			const message = url.search ? error.message.replaceAll(url.search, '') : error.message;
+			pino.error(`Error in Utils.request: ${options.method ?? 'GET'} ${url.host} (${status ?? error.code}): ${message}`);
+
+			// No `cause`: got's error keeps the request options, access token included
+			throw Object.assign(new Error(message), {
+				code: error.code,
+				response: error.response && { statusCode: status, body: error.response.body },
+			});
 		}
 	}
 

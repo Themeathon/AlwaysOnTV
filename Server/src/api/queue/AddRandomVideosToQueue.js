@@ -21,6 +21,7 @@ class AddRandomVideosToQueue extends AbstractEndpoint {
 			const { amount } = ctx.request.body;
 
 			const videos = await VideoQueue.getRandomVideo(amount);
+			if (!videos) return super.error(ctx, 'The random playlist is empty.');
 
 			return super.success(ctx, next, await VideoQueue.add(videos));
 		} catch (error) {

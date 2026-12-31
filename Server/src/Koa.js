@@ -1,7 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import cors from '@koa/cors';
 import etag from '@koa/etag';
 import Koa from 'koa';
 import conditional from 'koa-conditional-get';
@@ -9,6 +8,7 @@ import mount from 'koa-mount';
 import serve from 'koa-static';
 
 import { ServerConfig } from '#utils/Config.js';
+import { isCrossOrigin } from '#utils/CrossOrigin.js';
 import { PATHS } from '#utils/Paths.js';
 import pino from '#utils/Pino.js';
 
@@ -43,10 +43,14 @@ async function setupKoa() {
 		pino.error(err);
 	});
 
-	app.use(cors({
-		origin: '*',
-		maxAge: 1728000,
-	}));
+	// Without a password nothing else stops other websites from controlling the app
+	app.use(async (ctx, next) => {
+		if (!['GET', 'HEAD', 'OPTIONS'].includes(ctx.method) && isCrossOrigin(ctx.req)) {
+			ctx.throw(403, 'Requests from other websites are not allowed');
+		}
+
+		return next();
+	});
 	app.use(bodyParser);
 	app.use(conditional());
 	app.use(etag());

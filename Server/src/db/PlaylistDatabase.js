@@ -39,6 +39,11 @@ class PlaylistDatabase extends AbstractDatabase {
 		return playlists;
 	}
 
+	// Playlists that contain videos, in random order
+	async getShuffledIDs() {
+		return this.knex('playlist_videos').groupBy('playlistId').orderByRaw('RANDOM()').pluck('playlistId');
+	}
+
 	async getByTitle(title) {
 		return await this.getKnex()
 			.select('*')

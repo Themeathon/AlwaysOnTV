@@ -1,6 +1,11 @@
+import { clearTimeout, setTimeout } from 'node:timers';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+import Joi from 'joi';
 import { Server } from 'socket.io';
 
 import Config from '#utils/Config.js';
+import { isCrossOrigin } from '#utils/CrossOrigin.js';
 import pino from '#utils/Pino.js';
 
 import VideoDatabase from './db/VideoDatabase.js';
@@ -9,6 +14,36 @@ import VideoQueue from './queue/VideoQueue.js';
 
 // A leading player that is silent for this long (stalled, blocked) hands over to another one that plays
 const LEAD_TIMEOUT_MS = 3000;
+// A skip waits this long for the next video at most
+const MAX_SKIP_DELAY = 15_000;
+// Shorter waits need no message on the dashboard
+const SKIP_NOTICE_DELAY = 500;
+
+const MESSAGES = {
+	playback_update: Joi.object({
+		time: Joi.number().min(0).required(),
+		length: Joi.number().min(0).required(),
+		isPlaying: Joi.bool(),
+		playId: Joi.string().allow(null),
+		isObs: Joi.bool(),
+	}).required(),
+	set_video_time: Joi.number().min(0).required(),
+	update_playing_state: Joi.bool().required(),
+	update_video_length: Joi.object({
+		id: Joi.string().required(),
+		length: Joi.number().greater(0).required(),
+	}).required(),
+};
+
+// An exception in a socket handler ends the whole process, so handlers only ever see valid messages
+function onMessage(socket, event, handler) {
+	socket.on(event, data => {
+		const { value, error } = MESSAGES[event].validate(data, { convert: false, stripUnknown: true });
+		if (error) return pino.warn(`Socket: Ignored an invalid ${event} message: ${error.message}`);
+
+		return handler(value);
+	});
+}
 
 export default class Socket {
 	static {
@@ -23,7 +58,7 @@ export default class Socket {
 
 	static setup(server) {
 		this.io = new Server(server, {
-			cors: true,
+			allowRequest: (req, callback) => callback('Requests from other websites are not allowed', !isCrossOrigin(req)),
 		});
 
 		this.io.use((socket, next) => {
@@ -31,6 +66,13 @@ export default class Socket {
 
 			next(new Error('Unauthorized'));
 		});
+
+		// Closing only the connection makes clients reconnect on their own, with the password they have by then
+		Config.onChange = () => {
+			for (const socket of this.io.sockets.sockets.values()) {
+				if (!Config.isAuthorized(socket.handshake.auth?.password)) socket.conn.close();
+			}
+		};
 
 		this.io.on('connection', socket => {
 			socket.on('player_register', () => {
@@ -52,7 +94,7 @@ export default class Socket {
 				}
 			});
 
-			socket.on('playback_update', msg => {
+			onMessage(socket, 'playback_update', msg => {
 				if (!this.claimLead(socket.id, msg)) return;
 
 				this.currentVideoTime = msg.time;
@@ -61,13 +103,24 @@ export default class Socket {
 				socket.broadcast.emit('update_dashboard', msg);
 			});
 
-			socket.on('set_video_time', time => {
+			onMessage(socket, 'set_video_time', time => {
 				this.currentVideoTime = time;
 
 				socket.broadcast.emit('set_video_time', time);
 			});
 
-			socket.on('skip_video', () => {
+			socket.on('skip_video', async () => {
+				// More clicks while the next video is prepared mean the same skip
+				if (this.preparingSkip) return;
+
+				this.preparingSkip = true;
+				const notice = setTimeout(() => this.io.emit('skip_preparing', true), SKIP_NOTICE_DELAY);
+				await Promise.race([VideoQueue.prepareNextVideo(), sleep(MAX_SKIP_DELAY, undefined, { ref: false })])
+					.catch(error => pino.error({ err: error }, 'Socket: Error preparing the next video'));
+				this.preparingSkip = false;
+				clearTimeout(notice);
+				this.io.emit('skip_preparing', false);
+
 				this.resetCurrentVideoTime();
 
 				socket.broadcast.emit('skip_video');
@@ -77,7 +130,7 @@ export default class Socket {
 				socket.broadcast.emit('refresh_video');
 			});
 
-			socket.on('update_playing_state', isPlaying => {
+			onMessage(socket, 'update_playing_state', isPlaying => {
 				socket.broadcast.emit('update_playing_state', isPlaying);
 			});
 
@@ -89,19 +142,15 @@ export default class Socket {
 				});
 			});
 
-			socket.on('update_video_length', async data => {
-				if (data && data.id && typeof data.length === 'number' && data.length > 0) {
-					try {
-						const updated = await VideoDatabase.updateVideoLengthIfZero(data.id, data.length);
+			onMessage(socket, 'update_video_length', async data => {
+				try {
+					const updated = await VideoDatabase.updateVideoLengthIfZero(data.id, data.length);
 
-						if (updated) {
-							pino.info(`Socket: Successfully updated length for video ${data.id} to ${data.length}.`);
-						}
-					} catch (error) {
-						pino.error({ err: error }, `Socket: Error updating video length for ID ${data.id}`);
+					if (updated) {
+						pino.info(`Socket: Successfully updated length for video ${data.id} to ${data.length}.`);
 					}
-				} else {
-					pino.warn({ receivedData: data }, 'Socket: Received invalid data for update_video_length event.');
+				} catch (error) {
+					pino.error({ err: error }, `Socket: Error updating video length for ID ${data.id}`);
 				}
 			});
 		});
@@ -152,6 +201,7 @@ export default class Socket {
 	}
 
 	static async close() {
+		Config.onChange = undefined;
 		if (this.io) {
 			await this.io.close();
 			this.io = false;

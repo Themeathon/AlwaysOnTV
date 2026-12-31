@@ -5,7 +5,7 @@ import { getPassword } from '@/password';
 
 export const isLoading = ref(false);
 
-export const API_URL = import.meta.env.VITE_API_URL || '/';
+export const API_URL = '/';
 
 export async function getErrorMessage(error) {
 	if (error?.response) {
@@ -22,7 +22,8 @@ export async function getErrorMessage(error) {
 
 function addAuthorization({ request }) {
 	const password = getPassword();
-	if (password) request.headers.set('Authorization', password);
+	// Headers cannot carry characters above U+00FF and lose spaces at the ends
+	if (password) request.headers.set('Authorization', encodeURIComponent(password));
 }
 
 export function getMPDForVideo(video) {

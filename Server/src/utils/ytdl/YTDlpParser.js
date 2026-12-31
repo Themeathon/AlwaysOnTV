@@ -43,6 +43,8 @@ function videoCodecString(format) {
 }
 
 export default class YTDlpParser extends AbstractParser {
+	lookupTimeout = 2 * 60_000;
+
 	async getVideoAndAudioStreams(youtubeID) {
 		try {
 			pino.info(`[YTDlpParser] Resolving streams for ${youtubeID}`);
@@ -55,7 +57,7 @@ export default class YTDlpParser extends AbstractParser {
 
 			args.push(`https://www.youtube.com/watch?v=${youtubeID}`);
 
-			const { stdout } = await execFilePromise(YtDlpBinary.path, args, { maxBuffer: 1024 * 1024 * 50 });
+			const { stdout } = await execFilePromise(YtDlpBinary.path, args, { maxBuffer: 1024 * 1024 * 50, timeout: this.lookupTimeout });
 			const data = JSON.parse(stdout);
 			PlaybackHealth.recordSuccess();
 

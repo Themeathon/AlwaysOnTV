@@ -68,6 +68,10 @@ To access the Always On TV web interface, follow these steps:
 1. Ensure Always On TV is running. (`npm start`).
 2. Open your web browser and navigate to `localhost:8085` (or the port set in the `config.json` file).
 
+### Using a reverse proxy
+
+Always On TV refuses changes that come from other websites, so your proxy must pass on the original host name. In nginx, add `proxy_set_header Host $http_host;` and `proxy_set_header X-Forwarded-Proto $scheme;` and allow WebSocket upgrades. Change the default password before you make Always On TV reachable from the internet.
+
 ### Adding the player to OBS
 
 The video player lives at `/video`. Add it to OBS (or any streaming software with a browser source, such as Streamlabs or Meld) like this:
@@ -126,9 +130,10 @@ Only the title follows the video, since the YouTube API cannot set the game. Tit
 
 ### Updating Always On TV
 
-Always On TV checks GitHub for a new release on startup and then once every 24 hours. When one is out, the web interface shows a banner with two options:
+Always On TV checks GitHub for a new release on startup and then once every hour. When one is out, the web interface shows a banner with two options:
 
 - **Auto Update** *(packaged releases)*: Backs up your `data/` folder into `backups/`, downloads and verifies the new release checksum, installs dependencies, swaps the code in place, runs any database/config migrations automatically, and restarts. If the new version fails to start, Always On TV rolls back automatically.
+  Files and folders you added yourself stay where they are, both in the install folder and at the top level of `public/`. Everything the release ships is replaced, so do not keep your own files inside folders such as `src/` or `public/assets/`. If a new release brings a file or folder with the same name as yours, yours is renamed to `<name>.user-<timestamp>`.
 - **Manual Update**: Download and extract the latest release, copy your `data/` folder into the new folder, and run `npm run setup` followed by `npm start`. Database and config migrations run automatically on startup.
 - **From Source**: Run `git pull && npm run setup` in the repository root.
 

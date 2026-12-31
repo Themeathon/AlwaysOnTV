@@ -377,26 +377,26 @@ describe('API and Socket.io integration', () => {
 			file_path: dummyPath,
 		});
 
-		const fullRes = await fetch(`${baseUrl}/api/local-media/local/local-stream-1`);
+		const fullRes = await fetch(`${baseUrl}/api/local-media/local/local-stream-1`, { headers: AUTH_HEADERS });
 		assert.equal(fullRes.status, 200);
 		assert.equal(fullRes.headers.get('accept-ranges'), 'bytes');
 		assert.equal(fullRes.headers.get('content-type'), 'video/mp4');
 		assert.equal(await fullRes.text(), content);
 
 		const partialRes = await fetch(`${baseUrl}/api/local-media/local/local-stream-1`, {
-			headers: { range: 'bytes=0-3' },
+			headers: { ...AUTH_HEADERS, range: 'bytes=0-3' },
 		});
 		assert.equal(partialRes.status, 206);
 		assert.equal(partialRes.headers.get('content-range'), `bytes 0-3/${content.length}`);
 		assert.equal(await partialRes.text(), '0123');
 
 		const outOfRangeRes = await fetch(`${baseUrl}/api/local-media/local/local-stream-1`, {
-			headers: { range: 'bytes=100-200' },
+			headers: { ...AUTH_HEADERS, range: 'bytes=100-200' },
 		});
 		assert.equal(outOfRangeRes.status, 416);
 		assert.equal(outOfRangeRes.headers.get('content-range'), `bytes */${content.length}`);
 
-		const missingRes = await fetch(`${baseUrl}/api/local-media/local/does-not-exist`);
+		const missingRes = await fetch(`${baseUrl}/api/local-media/local/does-not-exist`, { headers: AUTH_HEADERS });
 		assert.equal(missingRes.status, 404);
 	});
 

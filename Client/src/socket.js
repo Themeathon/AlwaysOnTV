@@ -9,10 +9,7 @@ export const state = reactive({
 	videoLength: 0,
 });
 
-// "undefined" means the URL will be computed from the `window.location` object
-const URL = process.env.NODE_ENV === 'production' ? undefined : import.meta.env.VITE_API_URL;
-
-export const socket = io(URL, {
+export const socket = io({
 	auth: cb => cb({ password: getPassword() }),
 });
 
@@ -23,12 +20,18 @@ export function ensureSocketConnected() {
 
 export async function asyncEmit(eventName, data) {
 	return new Promise((resolve, reject) => {
-		socket.emit(eventName, data);
-		socket.on(eventName, result => {
-			socket.off(eventName);
+		const onAnswer = result => {
+			clearTimeout(timeout);
+			socket.off(eventName, onAnswer);
 			resolve(result);
-		});
-		setTimeout(reject, 1000);
+		};
+		const timeout = setTimeout(() => {
+			socket.off(eventName, onAnswer);
+			reject(new Error(`The server did not answer "${eventName}" in time`));
+		}, 1000);
+
+		socket.on(eventName, onAnswer);
+		socket.emit(eventName, data);
 	});
 }
 

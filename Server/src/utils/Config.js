@@ -1,3 +1,4 @@
+import { hash, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import process from 'node:process';
 
@@ -15,6 +16,15 @@ const CONFIG_MIGRATIONS = [
 
 function isPlainObject(value) {
 	return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+// Browsers send the password URL-encoded in the cookie and the Authorization header
+function decodePassword(password) {
+	try {
+		return decodeURIComponent(password);
+	} catch {
+		return password;
+	}
 }
 
 export function mergeDefaults(target, defaults) {
@@ -128,11 +138,21 @@ export default class Config {
 		}
 
 		if (changed) this.save();
+		else this.onChange?.();
 		return data;
 	}
 
 	static save() {
-		return this.db.write();
+		this.db.write();
+
+		try {
+			// lowdb replaces the file on every write, so its mode is lost each time
+			fs.chmodSync(this.path, 0o600);
+		} catch (error) {
+			pino.warn(`Could not restrict access to config.json: ${error.message}`);
+		}
+
+		this.onChange?.();
 	}
 
 	static get data() {
@@ -166,7 +186,13 @@ export default class Config {
 	}
 
 	static isAuthorized(password) {
-		return !this.passwordEnabled || !this.password || password === this.password;
+		// A hand-edited config may contain a number
+		const expected = String(this.password ?? '');
+		if (!this.passwordEnabled || !expected) return true;
+		if (typeof password !== 'string') return false;
+
+		const isMatch = value => timingSafeEqual(hash('sha256', value, 'buffer'), hash('sha256', expected, 'buffer'));
+		return isMatch(password) || isMatch(decodePassword(password));
 	}
 
 	// maxVideoQuality

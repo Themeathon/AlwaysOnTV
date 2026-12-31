@@ -80,15 +80,12 @@ export default class UpdateChecker {
 				throw new Error(`HTTP ${response.statusCode}`);
 			}
 
-			if (response.headers.etag) {
-				this.lastETag = response.headers.etag;
-			}
-
 			const release = JSON.parse(response.body);
 
 			const assets = Array.isArray(release.assets) ? release.assets : [];
 			const manifestAsset = assets.find(a => a.name === 'update-manifest.json');
 			let manifest = null;
+			let etag = response.headers.etag ?? null;
 
 			if (manifestAsset?.browser_download_url) {
 				try {
@@ -98,6 +95,8 @@ export default class UpdateChecker {
 						retry: { limit: 0 },
 					}).json();
 				} catch (error) {
+					// Without an ETag the next check reads the release again instead of getting a 304
+					etag = null;
 					pino.warn(`Could not fetch update-manifest.json: ${error.message}`);
 				}
 			}
@@ -113,6 +112,7 @@ export default class UpdateChecker {
 				min_auto_update_version: manifest?.min_auto_update_version ?? null,
 				min_node_version: manifest?.min_node_version ?? null,
 			};
+			this.lastETag = etag;
 
 			if (this.updateAvailable) {
 				pino.info(`A new AlwaysOnTV version is available: ${release.tag_name} (installed: v${this.currentVersion}). ${release.html_url}`);
@@ -137,6 +137,9 @@ export default class UpdateChecker {
 		}
 		if (this.latestRelease.min_auto_update_version && compareVersions(this.currentVersion, this.latestRelease.min_auto_update_version) < 0) {
 			return { can_auto_update: false, reason: `Direct auto-update requires v${this.latestRelease.min_auto_update_version} or newer — please update manually.` };
+		}
+		if (!this.latestRelease.sha256) {
+			return { can_auto_update: false, reason: 'The checksum of this release could not be read, so the download cannot be verified. Try again later or update manually.' };
 		}
 		return { can_auto_update: true, reason: null };
 	}

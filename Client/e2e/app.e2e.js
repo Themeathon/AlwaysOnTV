@@ -16,7 +16,7 @@ import { findBrowser, launchBrowser } from './browser.js';
 const CLIENT_DIR = fileURLToPath(new URL('..', import.meta.url));
 const SERVER_DIR = path.resolve(CLIENT_DIR, '..', 'Server');
 // Characters that break when a cookie or header is not encoded
-const PASSWORD = 'pass; word=1 %41"+&';
+const PASSWORD = 'pass; word=1 %41"+& пароль 🔑';
 
 const browserPath = findBrowser();
 // GitHub's runners come with Chrome, so a missing one there must not pass as a skipped test
@@ -33,7 +33,7 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 	const api = async (method, route, body) => {
 		const res = await fetch(`${url}/api/${route}`, {
 			method,
-			headers: { 'authorization': PASSWORD, 'content-type': 'application/json' },
+			headers: { 'authorization': encodeURIComponent(PASSWORD), 'content-type': 'application/json' },
 			body: body && JSON.stringify(body),
 		});
 		return (await res.json()).data;
@@ -115,7 +115,7 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		await page.goto(`${url}/videos`);
 		await page.click('Add all Local Videos');
 		await page.see('Clip 01');
-		await page.waitFor('all 14 videos', () => fetch('/api/videos', { headers: { authorization: decodeURIComponent(document.cookie.split('password=')[1]) } }).then(res => res.json()).then(({ data }) => data.length === 14));
+		await page.waitFor('all 14 videos', () => fetch('/api/videos', { headers: { authorization: document.cookie.split('password=')[1] } }).then(res => res.json()).then(({ data }) => data.length === 14));
 		await page.reload();
 		await page.see('Clip 01');
 
@@ -192,7 +192,7 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 
 		await page.click('Queue Playlist');
 		await page.waitFor('the confirm button', () => { const el = [...window.e2e.scope().querySelectorAll('.v-card-actions button')].at(-1); if (window.e2e.scope() === document) return false; el?.click(); return Boolean(el); });
-		await page.waitFor('the queued video', () => fetch('/api/queue', { headers: { authorization: decodeURIComponent(document.cookie.split('password=')[1]) } }).then(res => res.json()).then(({ data }) => data.current_video.title === 'Clip 02'));
+		await page.waitFor('the queued video', () => fetch('/api/queue', { headers: { authorization: document.cookie.split('password=')[1] } }).then(res => res.json()).then(({ data }) => data.current_video.title === 'Clip 02'));
 	});
 
 	it('shows the random playlist', async () => {
@@ -249,6 +249,20 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		assert.deepEqual(player.errors, []);
 	});
 
+	it('skips a local video whose file was deleted', async () => {
+		const videos = await api('GET', 'videos');
+		for (const title of ['Clip 09', 'Clip 10']) await api('PUT', 'queue/video', { videoId: videos.find(video => video.title === title).id });
+		const current = async () => (await api('GET', 'queue')).current_video;
+		while ((await current()).title !== 'Clip 09') await api('POST', 'queue/next', { playId: (await current()).play_id });
+		// Only now, since the server does not even start a video without a file
+		fs.rmSync(path.join(library, 'Clip 09.webm'));
+
+		const player = await browser.newPage();
+		await player.goto(`${url}/video`);
+		await player.waitFor('the next video to play', () => { const video = document.querySelector('video'); return video && !video.paused && video.currentTime > 0.3; });
+		assert.equal((await current()).title, 'Clip 10');
+	});
+
 	it('saves settings only when something changed, and keeps the session after a password change', async () => {
 		await page.goto(`${url}/settings`);
 		await page.see('Settings');
@@ -265,14 +279,14 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		await page.waitFor('Save to be disabled', () => !window.e2e.button('Save'));
 
 		await page.waitFor('the security tab', () => { const el = [...document.querySelectorAll('.v-tab')].find(tab => /security|password/i.test(tab.textContent)); el?.click(); return Boolean(el); });
-		await page.fill('New Password', 'changed; too');
+		await page.fill('New Password', 'changed; ещё 🔒');
 		await page.click('Save');
 		await page.see('Successfully updated settings.');
 
 		await page.reload();
 		await page.see('Settings');
 		await page.gone('Please authenticate');
-		assert.equal(await page.eval(() => decodeURIComponent(document.cookie.match(/password=([^;]*)/)[1])), 'changed; too');
+		assert.equal(await page.eval(() => decodeURIComponent(document.cookie.match(/password=([^;]*)/)[1])), 'changed; ещё 🔒');
 	});
 
 	it('ran without errors in the page', () => {

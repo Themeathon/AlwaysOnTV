@@ -6,7 +6,6 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
 	}
 
 	globalThis.ResizeObserver = ResizeObserver;
-	window.ResizeObserver = ResizeObserver;
 }
 
 if (typeof globalThis.IntersectionObserver === 'undefined') {
@@ -20,15 +19,14 @@ if (typeof globalThis.IntersectionObserver === 'undefined') {
 	}
 
 	globalThis.IntersectionObserver = IntersectionObserver;
-	window.IntersectionObserver = IntersectionObserver;
 }
 
-if (!window.visualViewport) {
-	Object.defineProperty(window, 'visualViewport', {
+if (!globalThis.visualViewport) {
+	Object.defineProperty(globalThis, 'visualViewport', {
 		configurable: true,
 		value: {
-			width: window.innerWidth || 1024,
-			height: window.innerHeight || 768,
+			width: globalThis.innerWidth || 1024,
+			height: globalThis.innerHeight || 768,
 			offsetLeft: 0,
 			offsetTop: 0,
 			pageLeft: 0,
@@ -40,8 +38,8 @@ if (!window.visualViewport) {
 	});
 }
 
-if (typeof window.matchMedia !== 'function') {
-	Object.defineProperty(window, 'matchMedia', {
+if (typeof globalThis.matchMedia !== 'function') {
+	Object.defineProperty(globalThis, 'matchMedia', {
 		configurable: true,
 		value: query => ({
 			matches: false,

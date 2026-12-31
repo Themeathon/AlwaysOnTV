@@ -89,6 +89,7 @@ export async function probeRanges(format) {
 			...format.http_headers,
 			range: `bytes=0-${PROBE_BYTES - 1}`,
 		}, format.url),
+		timeout: { request: 30_000 },
 	}).buffer();
 	const buf = Buffer.from(body.buffer, body.byteOffset, body.byteLength);
 

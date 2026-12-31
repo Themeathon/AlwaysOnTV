@@ -102,6 +102,16 @@ describe('ky client hooks', () => {
 			expect(request.headers.get('Authorization')).toBe('secret-pass');
 		});
 
+		it.each(['пароль 🔑', ' spaces ', '100%'])('encodes the password %j, which a header cannot carry as it is', async password => {
+			mocks.password = password;
+			fetchMock.mockResolvedValueOnce(jsonResponse({ status: 'success', data: { ok: true } }));
+
+			await client.get(path).json();
+
+			const [request] = fetchMock.mock.calls[0];
+			expect(request.headers.get('Authorization')).toBe(encodeURIComponent(password));
+		});
+
 		it('omits Authorization header when password cookie is absent', async () => {
 			fetchMock.mockResolvedValueOnce(jsonResponse({ status: 'success', data: { ok: true } }));
 

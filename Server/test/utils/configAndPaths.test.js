@@ -111,9 +111,32 @@ describe('Config and Paths', () => {
 			Config.data.password = '';
 			assert.equal(Config.isAuthorized('anything'), true);
 
+			// Hand-edited values that are not strings
+			for (const password of [12345, 0]) {
+				Config.data.password = password;
+				assert.equal(Config.isAuthorized(String(password)), true);
+				assert.equal(Config.isAuthorized('wrong'), false);
+			}
+
 			// Restore defaults
 			Config.data.password = 'AlwaysOnTV';
 			Config.save();
+		});
+
+		it('accepts the password raw and URL-encoded, and nothing that is not a string', () => {
+			Config.data.password = 'p@ss 100% ü€';
+			assert.equal(Config.isAuthorized('p@ss 100% ü€'), true);
+			assert.equal(Config.isAuthorized(encodeURIComponent('p@ss 100% ü€')), true);
+			for (const value of ['%', '%zz', null, 5, {}, ['p@ss 100% ü€']]) assert.equal(Config.isAuthorized(value), false);
+
+			Config.data.password = 'AlwaysOnTV';
+			Config.save();
+		});
+
+		it('keeps config.json readable only for its owner', { skip: process.platform === 'win32' }, () => {
+			fs.chmodSync(PATHS.config, 0o644);
+			Config.maxVideoQuality = 1080;
+			assert.equal(fs.statSync(PATHS.config).mode & 0o777, 0o600);
 		});
 	});
 

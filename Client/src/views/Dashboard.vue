@@ -188,7 +188,7 @@
 								>
 									<template #default="{ item, index }">
 										<QueueVideoItem
-											:item="item"
+											:item="item || {}"
 											:index="index"
 
 											:loading="isLoading"
@@ -244,7 +244,7 @@
 							>
 								<v-virtual-scroll
 									style="position: absolute; left: 0; right: 0; top: 0; bottom: 0;"
-									:items="historyData.items"
+									:items="historyData.items.filter(video => video?.id)"
 									item-height="100"
 								>
 									<template #default="{ item }">
@@ -467,6 +467,20 @@
 	</v-dialog>
 
 	<v-snackbar
+		v-model="skipPreparing"
+		:timeout="VIDEO_LOADING_TIMEOUT_MS"
+		location="top"
+	>
+		<v-progress-circular
+			indeterminate
+			size="20"
+			width="2"
+			class="mr-3"
+		/>
+		Pre-loading next video. Please wait.
+	</v-snackbar>
+
+	<v-snackbar
 		v-model="snackbar"
 		timeout="3000"
 	>
@@ -531,7 +545,7 @@ const queueLength = computed(() => {
 	let total = 0;
 
 	for (const video of queueData.value.items) {
-		total += video.length;
+		total += video?.length || 0;
 	}
 
 	return formatLong(total);
@@ -540,10 +554,13 @@ const queueLength = computed(() => {
 const sliderValue = ref(0);
 const requestUpdate = ref(false);
 
-const VIDEO_LOADING_TIMEOUT_MS = 5000;
+// A skip waits up to 15 seconds for the next video
+const VIDEO_LOADING_TIMEOUT_MS = 20_000;
 let videoLoadingTimer = null;
 
 const videoLoading = ref(false);
+// The server is getting the next video ready before it skips
+const skipPreparing = ref(false);
 
 const stopVideoLoading = () => {
 	if (videoLoadingTimer) {
@@ -621,6 +638,9 @@ const socketHandlers = {
 	},
 	update_playing_state: isPlaying => {
 		videoPlaying.value = isPlaying;
+	},
+	skip_preparing: isPreparing => {
+		skipPreparing.value = isPreparing;
 	},
 	next_video: async () => {
 		if (playerActive.value) startVideoLoading();

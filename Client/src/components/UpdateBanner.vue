@@ -9,8 +9,12 @@
 		closable
 		@click:close="rollbackDismissed = true"
 	>
-		Auto-update to <strong>{{ releaseUpdate.status.value.last_rollback.to_version }}</strong> failed and was safely rolled back to
-		<strong>v{{ releaseUpdate.status.value.last_rollback.from_version }}</strong>. Your data was restored.
+		Auto-update
+		<template v-if="releaseUpdate.status.value.last_rollback.to_version">
+			from <strong>v{{ releaseUpdate.status.value.last_rollback.from_version }}</strong>
+			to <strong>{{ releaseUpdate.status.value.last_rollback.to_version }}</strong>
+		</template>
+		failed. Reason: {{ releaseUpdate.status.value.last_rollback.reason }}
 	</v-alert>
 
 	<v-alert
@@ -29,7 +33,7 @@
 					v-if="releaseUpdate.isUpdating.value && releaseUpdate.status.value?.step"
 					class="ml-2 text-caption"
 				>
-					— {{ releaseUpdate.status.value.step }}...
+					{{ releaseUpdate.status.value.step }}...
 				</span>
 			</span>
 

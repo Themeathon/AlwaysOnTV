@@ -1,7 +1,6 @@
 import Joi from 'joi';
 
 import PlaylistDatabase from '#db/PlaylistDatabase.js';
-import Config from '#utils/Config.js';
 
 import VideoQueue from '../../queue/VideoQueue.js';
 import AbstractEndpoint from '../AbstractEndpoint.js';
@@ -35,17 +34,13 @@ class AddRandomPlaylistToQueueMiddleware extends AbstractEndpoint {
 		}
 	}
 }
-export async function fetchPlaylist({ use_entire_random_playlist, playlist_id }) {
-	if (use_entire_random_playlist || Config.useEntireRandomPlaylist) {
-		const playlists = await PlaylistDatabase.getAllPlaylists();
-		if (!playlists?.length) throw new Error('No playlists available');
 
-		const randomPlaylist = playlists[Math.floor(Math.random() * playlists.length)];
-		return PlaylistDatabase.getPlaylistWithVideosAndGames(randomPlaylist.id);
-	}
+async function fetchPlaylist({ use_entire_random_playlist, playlist_id }) {
+	const id = use_entire_random_playlist
+		? (await PlaylistDatabase.getShuffledIDs())[0]
+		: playlist_id;
 
-	if (!playlist_id) throw new Error('Playlist ID is required');
-	return PlaylistDatabase.getPlaylistWithVideosAndGames(playlist_id);
+	return PlaylistDatabase.getPlaylistWithVideosAndGames(id);
 }
 
 export function formatVideos({ videos, videoInfo, gameInfo }) {

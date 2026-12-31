@@ -93,6 +93,7 @@ const mocks = vi.hoisted(() => {
 vi.mock('@/password', () => mocks.password);
 
 vi.mock('@/ky', () => ({
+	API_URL: '/',
 	default: {
 		get: (...args) => mocks.makeKyPromise(mocks.kyGet, args),
 		post: (...args) => mocks.makeKyPromise(mocks.kyPost, args),
@@ -127,6 +128,8 @@ import UpdateBanner from '@/components/UpdateBanner.vue';
 import { useReleaseUpdate } from '@/releaseUpdate';
 import { useSelfUpdate } from '@/selfUpdate';
 import Dashboard from '@/views/Dashboard.vue';
+import Settings from '@/views/Settings.vue';
+import Videos from '@/views/videos/Videos.vue';
 
 const mountedWrappers = [];
 
@@ -227,6 +230,7 @@ describe('Authorization.vue', () => {
 		expect(authorizeBtn.props('disabled')).toBe(true);
 
 		const input = wrapper.find('input');
+		expect(input.attributes('type')).toBe('password');
 		await input.setValue('my-secret');
 		expect(authorizeBtn.props('disabled')).toBe(false);
 
@@ -266,7 +270,7 @@ describe('UpdateBanner.vue', () => {
 				return {
 					running: false,
 					restarting: false,
-					last_rollback: { from_version: '2.3.0', to_version: 'v2.3.1' },
+					last_rollback: { from_version: '2.3.0', to_version: 'v2.3.1', reason: 'applying it failed: ENOSPC' },
 				};
 			}
 			return { update_available: false };
@@ -275,8 +279,9 @@ describe('UpdateBanner.vue', () => {
 		const wrapper = await mountWithVuetify(UpdateBanner);
 		await flushPromises();
 
-		expect(wrapper.text()).toContain('Auto-update to v2.3.1 failed');
-		expect(wrapper.text()).toContain('rolled back to v2.3.0');
+		expect(wrapper.text().replace(/\s+/g, ' ')).toContain('Auto-update from v2.3.0 to v2.3.1 failed. Reason: applying it failed: ENOSPC');
+		// The server cannot tell here whether everything was restored
+		expect(wrapper.text()).not.toMatch(/safely|restored/);
 	});
 
 	it('shows update alert and disables Auto Update when can_auto_update is false', async () => {
@@ -415,6 +420,69 @@ describe('PlaybackHealthBanner.vue', () => {
 	});
 });
 
+describe('Settings.vue sign-in window', () => {
+	it('only accepts the result from its own origin', async () => {
+		mocks.kyGet.mockResolvedValue({ twitch: { client_id: 'id', client_secret: 'secret' }, youtube: {}, local_media: {} });
+		const authWindow = Object.assign(new EventTarget(), { close: vi.fn(), closed: false });
+		vi.spyOn(window, 'open').mockReturnValue(authWindow);
+
+		const wrapper = await mountWithVuetify(Settings);
+		await flushPromises();
+		wrapper.vm.$.setupState.openAuth('twitch');
+		expect(window.open).toHaveBeenCalledWith('/auth/connect/twitch', 'authWindow');
+
+		const send = origin => {
+			const event = new Event('message');
+			Object.assign(event, { source: authWindow, origin, data: { status: 200, message: 'Connected' } });
+			window.dispatchEvent(event);
+		};
+		send('https://id.twitch.tv');
+		expect(authWindow.close).not.toHaveBeenCalled();
+		send(window.location.origin);
+		expect(authWindow.close).toHaveBeenCalledTimes(1);
+		authWindow.closed = true;
+		window.open.mockRestore();
+	});
+});
+
+describe('Videos.vue scan listeners', () => {
+	const listeners = () => ['scan_start', 'scan_progress', 'scan_complete'].map(event => mocks.socketListeners.get(event)?.size ?? 0);
+
+	it('removes its own listeners on unmount and leaves others alone', async () => {
+		mocks.kyGet.mockResolvedValue([]);
+		const other = vi.fn();
+		mocks.socket.on('scan_complete', other);
+
+		const wrapper = await mountWithVuetify(Videos);
+		await flushPromises();
+		expect(listeners()).toEqual([1, 1, 2]);
+		wrapper.unmount();
+		expect(listeners()).toEqual([0, 0, 1]);
+	});
+
+	it('adds none when it is closed before its first requests are answered', async () => {
+		mocks.kyGet.mockResolvedValue([]);
+		(await mountWithVuetify(Videos)).unmount();
+		await flushPromises();
+		expect(listeners()).toEqual([0, 0, 0]);
+	});
+});
+
+describe('Dashboard.vue with damaged entries', () => {
+	it('renders, and adds up the length of the remaining videos', async () => {
+		const video = { id: 'vid-1', title: 'Sample Video', length: 125 };
+		mocks.kyGet.mockImplementation(url => url === 'queue' ? { current_video: false, items: [false, null, video] } : { items: [false, null, video] });
+		mocks.asyncEmit.mockResolvedValue({});
+
+		const wrapper = await mountWithVuetify(Dashboard);
+		await flushPromises();
+
+		expect(wrapper.text()).toContain('0 hours, 2 minutes, 5 seconds');
+		// Queue positions count every entry, the history only shows real ones
+		expect(wrapper.findAllComponents(components.VVirtualScroll).map(list => list.props('items').length)).toEqual([3, 1]);
+	});
+});
+
 describe('Dashboard.vue playback controls regression', () => {
 	const activeVideo = {
 		id: 'vid-1',
@@ -548,7 +616,26 @@ describe('Dashboard.vue playback controls regression', () => {
 		expect(refreshBtn.props('disabled')).toBe(true);
 	});
 
-	it('clears loading via the 5s safety timeout if no player update arrives', async () => {
+	it('says that the next video is being prepared until the skip happens', async () => {
+		mockDashboardInit({ currentVideo: activeVideo, playerActive: true });
+		const wrapper = await mountWithVuetify(Dashboard);
+		await flushPromises();
+		const notice = () => document.body.textContent.includes('Pre-loading next video. Please wait.');
+
+		await getControls(wrapper).skipBtn.trigger('click');
+		await flushPromises();
+		expect(notice()).toBe(false);
+
+		mocks.triggerSocketEvent('skip_preparing', true);
+		await flushPromises();
+		expect(notice()).toBe(true);
+
+		mocks.triggerSocketEvent('skip_preparing', false);
+		await flushPromises();
+		expect(wrapper.findAllComponents(components.VSnackbar).some(bar => bar.props('modelValue'))).toBe(false);
+	});
+
+	it('clears loading via the 20s safety timeout if no player update arrives', async () => {
 		vi.useFakeTimers();
 		mockDashboardInit({ currentVideo: activeVideo, playerActive: true });
 
@@ -562,7 +649,7 @@ describe('Dashboard.vue playback controls regression', () => {
 		expect(refreshBtn.props('loading')).toBe(true);
 		expect(slider.props('disabled')).toBe(true);
 
-		await vi.advanceTimersByTimeAsync(5000);
+		await vi.advanceTimersByTimeAsync(20_000);
 		await flushPromises();
 
 		expect(skipBtn.props('loading')).toBe(false);

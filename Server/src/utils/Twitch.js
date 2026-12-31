@@ -6,6 +6,9 @@ import { TwitchConfig } from '#utils/Config.js';
 import Utils from '#utils/index.js';
 import pino from '#utils/Pino.js';
 
+// A request that hangs must not hold up the title updates behind it
+const TIMEOUT = { request: 15_000 };
+
 export const TWITCH_CREDENTIALS_MISSING = 'Searching and adding games requires the Twitch integration. Set your Twitch Client ID and Client Secret in Settings.';
 
 // Expiry dates are ISO strings; luxon saved them with an offset, which Instant also reads.
@@ -19,6 +22,21 @@ function isStillValid(expiresAt) {
 }
 
 class Twitch {
+	renewingAccessToken = null;
+	renewingAppAccessToken = null;
+
+	// Twitch can revoke a token long before its expiry date, for example when the client secret changes
+	async withToken(getToken, send) {
+		try {
+			return await send(await getToken());
+		} catch (error) {
+			if (error.response?.statusCode !== 401) throw error;
+
+			pino.info('Twitch rejected the saved token, renewing it...');
+			return send(await getToken(true));
+		}
+	}
+
 	async getTwitchInfo(access_token) {
 		try {
 			const client_id = this.getClientID();
@@ -30,9 +48,10 @@ class Twitch {
 					'Authorization': `Bearer ${access_token}`,
 					'Client-ID': client_id,
 				},
+				timeout: TIMEOUT,
 			});
 
-			return json?.data[0];
+			return json?.data?.[0];
 		} catch (error) {
 			pino.error('Error in Twitch.getTwitchInfo');
 			pino.error(error);
@@ -52,14 +71,12 @@ class Twitch {
 		return Boolean(TwitchConfig.clientID && TwitchConfig.clientSecret);
 	}
 
-	async updateTwitchData(access_token, refresh_token, expires_in) {
+	updateTokens(access_token, refresh_token, expires_in) {
 		const expires_at = Temporal.Now.instant().add({ seconds: expires_in });
 
 		TwitchConfig.accessToken = access_token;
 		TwitchConfig.refreshToken = refresh_token;
 		TwitchConfig.expiresAt = expires_at.toString();
-
-		TwitchConfig.data = await this.getTwitchInfo(access_token);
 	}
 
 	// Credentials go in the form body: in the query string they ended up in error messages and logs
@@ -71,6 +88,7 @@ class Twitch {
 					client_secret: TwitchConfig.clientSecret,
 					...params,
 				},
+				timeout: TIMEOUT,
 			}).json();
 		} catch (error) {
 			// No `cause`: got's error keeps the request options, client_secret included, and the logger would print them
@@ -86,7 +104,8 @@ class Twitch {
 			redirect_uri,
 		});
 
-		await this.updateTwitchData(access_token, refresh_token, expires_in);
+		this.updateTokens(access_token, refresh_token, expires_in);
+		TwitchConfig.data = await this.getTwitchInfo(access_token);
 	}
 
 	async getAccessToken(force_renew = false) {
@@ -102,6 +121,12 @@ class Twitch {
 			!force_renew
 		) {return TwitchConfig.accessToken;}
 
+		this.renewingAccessToken ??= this.renewAccessToken().finally(() => { this.renewingAccessToken = null; });
+
+		return this.renewingAccessToken;
+	}
+
+	async renewAccessToken() {
 		pino.info('Renewing access token because it expired...');
 
 		try {
@@ -118,7 +143,10 @@ class Twitch {
 
 			if (!access_token || !refresh_token || !expires_in) return;
 
-			this.updateTwitchData(access_token, refresh_token, expires_in);
+			this.updateTokens(access_token, refresh_token, expires_in);
+
+			// getTwitchInfo logs its errors; the data from the last time stays valid
+			TwitchConfig.data = await this.getTwitchInfo(access_token).catch(() => undefined);
 
 			return access_token;
 		} catch (error) {
@@ -137,6 +165,12 @@ class Twitch {
 
 		if (!this.hasAppCredentials()) {throw new Error(TWITCH_CREDENTIALS_MISSING);}
 
+		this.renewingAppAccessToken ??= this.renewAppAccessToken().finally(() => { this.renewingAppAccessToken = null; });
+
+		return this.renewingAppAccessToken;
+	}
+
+	async renewAppAccessToken() {
 		pino.info('Renewing app access token because it expired...');
 
 		try {
@@ -166,16 +200,16 @@ class Twitch {
 	async searchCategories(query) {
 		try {
 			const client_id = this.getClientID();
-			const access_token = await this.getAppAccessToken();
 
 			const queryString = new URLSearchParams({ query, first: 100 });
 
-			const json = await Utils.getAsJSON(`https://api.twitch.tv/helix/search/categories?${queryString}`, {
+			const json = await this.withToken(force => this.getAppAccessToken(force), access_token => Utils.getAsJSON(`https://api.twitch.tv/helix/search/categories?${queryString}`, {
 				headers: {
 					'Authorization': `Bearer ${access_token}`,
 					'Client-ID': client_id,
 				},
-			});
+				timeout: TIMEOUT,
+			}));
 
 			return json.data || [];
 		} catch (error) {
@@ -188,19 +222,19 @@ class Twitch {
 	async getGamesByTwitchID(twitch_id) {
 		try {
 			const client_id = this.getClientID();
-			const access_token = await this.getAppAccessToken();
 
 			const idParams = Array.isArray(twitch_id) ? twitch_id : [twitch_id];
 
 			const queryString = new URLSearchParams();
 			idParams.forEach(id => queryString.append('id', id));
 
-			const json = await Utils.getAsJSON(`https://api.twitch.tv/helix/games?${queryString}`, {
+			const json = await this.withToken(force => this.getAppAccessToken(force), access_token => Utils.getAsJSON(`https://api.twitch.tv/helix/games?${queryString}`, {
 				headers: {
 					'Authorization': `Bearer ${access_token}`,
 					'Client-ID': client_id,
 				},
-			});
+				timeout: TIMEOUT,
+			}));
 
 			return json.data || [];
 		} catch (error) {
@@ -226,16 +260,17 @@ class Twitch {
 				throw error;
 			}
 
-			const json = await Utils.patchAsJSON(`https://api.twitch.tv/helix/channels?broadcaster_id=${broadcaster_id}`, {
+			const json = await this.withToken(force => this.getAccessToken(force), token => Utils.patchAsJSON(`https://api.twitch.tv/helix/channels?broadcaster_id=${broadcaster_id}`, {
 				headers: {
-					'Authorization': `Bearer ${access_token}`,
+					'Authorization': `Bearer ${token}`,
 					'Client-ID': client_id,
 				},
+				timeout: TIMEOUT,
 				body: JSON.stringify({
-					title: TwitchConfig.titleReplacement.replace('{{videoTitle}}', title),
+					title: TwitchConfig.titleReplacement.replace('{{videoTitle}}', () => title),
 					game_id,
 				}),
-			});
+			}));
 
 			return json;
 		} catch (error) {

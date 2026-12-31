@@ -1,10 +1,12 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { URL } from 'node:url';
 
+import got from 'got';
 import { Innertube, UniversalCache } from 'youtubei.js';
 
 import pino from '#utils/Pino.js';
 import TtlCache from '#utils/TtlCache.js';
-import { getCookieHeader } from '#utils/ytdl/Cookies.js';
+import { getCookieHeader, withCookies } from '#utils/ytdl/Cookies.js';
 import { buildManifest, probeRanges } from '#utils/ytdl/DashManifest.js';
 import SegmentCache from '#utils/ytdl/SegmentCache.js';
 import YTDlpParser from '#utils/ytdl/YTDlpParser.js';
@@ -13,7 +15,13 @@ const ERROR_MESSAGES = {
 	YOUTUBE_BOT_CHECK: 'YouTube asked to confirm this server is not a bot. Add YouTube cookies as Server/cookies.txt (see README).',
 };
 
+const MAX_AVAILABILITY_WAIT = 30_000;
+const AVAILABILITY_POLL = 250;
 const CACHE_TTL = 3 * 60 * 60 * 1000;
+// Manifests hold no URLs. Outliving the streams, they are still there while warmVideo() renews those.
+const MANIFEST_TTL = CACHE_TTL + 60 * 60 * 1000;
+// Requests opened with the old URLs still fail for a moment after a refresh
+const REFRESH_COOLDOWN = 15_000;
 
 let ytClient;
 let ytClientCookie;
@@ -22,10 +30,11 @@ export default class YTDL {
 	static {
 		this.info_cache = new TtlCache(CACHE_TTL);
 		this.stream_cache = new TtlCache(CACHE_TTL);
-		this.manifest_cache = new TtlCache(CACHE_TTL);
+		this.manifest_cache = new TtlCache(MANIFEST_TTL);
 		// The formats each manifest uses, so their first segments can be cached ahead
-		this.manifest_formats = new TtlCache(CACHE_TTL);
+		this.manifest_formats = new TtlCache(MANIFEST_TTL);
 		this.pending_streams = new Map();
+		this.recent_refreshes = new TtlCache(REFRESH_COOLDOWN);
 
 		this.parser = new YTDlpParser();
 	}
@@ -60,6 +69,8 @@ export default class YTDL {
 			ytClient = await Innertube.create({
 				cache: new UniversalCache(false),
 				cookie: cookie || undefined,
+				// fetch has no short timeout of its own, and the next video waits for this lookup
+				fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(30_000) }),
 			});
 			ytClientCookie = cookie;
 		}
@@ -170,7 +181,7 @@ export default class YTDL {
 						return {
 							id: videoId,
 							title: metadata?.title?.text || title?.toString() || 'Unknown Video',
-							thumbnail_url: Array.isArray(imageArray) ? imageArray[0]?.url : (imageArray?.url || ''),
+							thumbnail_url: (Array.isArray(imageArray) ? imageArray[0] : imageArray)?.url || '',
 							length: badgeText ? this.durationStringToSeconds(badgeText) : (duration?.seconds || 0),
 							source_type: 'youtube',
 						};
@@ -189,22 +200,44 @@ export default class YTDL {
 	static async getCachedVideoAndAudioStreams(youtubeID, force = false) {
 		const id = this.extractID(youtubeID);
 
-		if (this.stream_cache.has(id) && !force) {return this.stream_cache.get(id);}
+		if (this.stream_cache.has(id) && (!force || this.recent_refreshes.has(id))) {return this.stream_cache.get(id);}
 
-		if (!force && this.pending_streams.has(id)) {return this.pending_streams.get(id);}
+		// A running lookup brings fresh URLs, so it also serves forced requests
+		if (this.pending_streams.has(id)) {return this.pending_streams.get(id);}
 
 		const promise = this.parser.getVideoAndAudioStreams(id)
-			.then(({ error, audioFormats, videoFormats, duration, details }) => {
+			.then(async ({ error, audioFormats, videoFormats, duration, details }) => {
 				if (error) throw new Error(ERROR_MESSAGES[error] || error);
+
+				await this.waitUntilAvailable([...videoFormats, ...audioFormats]);
 
 				const result = { audioFormats, videoFormats, duration, details };
 				this.stream_cache.set(id, result);
+				if (force) this.recent_refreshes.set(id, true);
 				return result;
 			})
 			.finally(() => this.pending_streams.delete(id));
 
 		this.pending_streams.set(id, promise);
 		return promise;
+	}
+
+	// YouTube answers 403 until a few seconds after the lookup, the length of the ad a browser would show.
+	// yt-dlp estimates that moment on the safe side, so this asks for it to not lose a second or two.
+	static async waitUntilAvailable(formats) {
+		const last = formats.reduce((a, b) => (b.available_at || 0) > (a.available_at || 0) ? b : a, {});
+		const deadline = Math.min((last.available_at || 0) * 1000, Date.now() + MAX_AVAILABILITY_WAIT);
+
+		while (Date.now() < deadline) {
+			const isAvailable = await got(last.url, {
+				headers: withCookies({ ...last.http_headers, range: 'bytes=0-0' }, last.url),
+				retry: { limit: 0 },
+				timeout: { request: 2000 },
+			}).then(() => true, () => false);
+			if (isAvailable) return;
+
+			await sleep(Math.max(Math.min(AVAILABILITY_POLL, deadline - Date.now()), 0));
+		}
 	}
 
 	static getBestVideoAndAudio({ videoFormats, audioFormats }, videoQuality = 1080) {
@@ -261,6 +294,7 @@ export default class YTDL {
 	static async warmVideo(youtubeID, videoQuality = 1080) {
 		const id = this.extractID(youtubeID);
 		await this.getDashMPD(id, videoQuality);
+		await this.getCachedVideoAndAudioStreams(id);
 
 		for (const format of this.manifest_formats.get(`${id}:${videoQuality}`) ?? []) {
 			await SegmentCache.warm(id, format);
