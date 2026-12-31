@@ -33,4 +33,6 @@ npm test
 
 The user guide lives in `docs/src` as Markdown files. A new page also needs an entry in `docs/src/SUMMARY.md`, which defines the sidebar.
 
-To preview the guide, install [mdBook](https://rust-lang.github.io/mdBook/guide/installation.html) and run `mdbook serve docs`.
+To preview the guide, install [mdBook](https://rust-lang.github.io/mdBook/guide/installation.html) and run `mdbook serve docs`. Changes on `main` are published automatically.
+
+The guide always describes `main`. If a feature is not released yet, say so in a note, and remove the note with the release.

@@ -1,15 +1,23 @@
 # Always On TV
 
-**Your 24/7 VOD streaming companion**
+Always On TV keeps your stream running around the clock. You give it YouTube videos, playlists or your own video files, and it plays them one after another in OBS. When the queue runs out, it picks random videos, so your viewers always have something to watch.
 
-Always On TV is a powerful tool that allows you to manage YouTube videos and playlists and stream them continuously. It functions as an OBS Browser Source, making it easy to integrate with your streaming setup. With Always On TV, you can queue videos and playlists, ensuring non-stop entertainment for your viewers.
+## What it can do
 
-## Features
+- **[Play your videos](getting-started/adding-videos.md):** queue YouTube videos, whole playlists and files from your own machine.
+- **[Run in OBS](obs/player.md):** the player is a normal browser source, so it also works in apps like Streamlabs and Meld.
+- **[Look after your stream](obs/automation.md):** restart it on a schedule, bring it back when it breaks and switch to another scene when videos stop playing. *(next release)*
+- **[Update your Twitch channel](integrations/twitch.md):** the title and game follow the current video.
+- **[Update your YouTube stream](integrations/youtube.md):** the title follows the current video here too.
+- **[Message you on Discord](integrations/discord.md):** find out right away when something needs your attention. *(next release)*
 
-- **Video and Playlist Management:** Easily organize and manage your YouTube videos and playlists within Always On TV.
-- **Queue System:** Queue videos and playlists that will play continuously. Once the queue is empty, Always On TV can randomly select videos from a default playlist.
-- **Local File Support:** Scan and add video files directly from your server's local storage. The system automatically detects video duration and generates thumbnails using FFmpeg.
-- **[Twitch Integration](integrations/twitch.md):** Always On TV automatically updates your Twitch streaming title and game based on the currently playing video. This feature requires a Twitch connection to be set up.
-- **[OBS Control](obs/automation.md):** Always On TV can restart your stream on a schedule, start it again when it breaks, and switch to a fallback scene when videos stop playing.
-- **[Discord Notifications](integrations/discord.md):** Get a message when videos stop playing, the stream ends, YouTube needs new cookies or a new version is out.
-- **[YouTube Integration](integrations/youtube.md):** Always On TV updates the title of your YouTube live stream to match the currently playing video. This feature requires a YouTube connection to be set up.
+## Where to start
+
+If you're new, go through these pages in order. After that, your stream is ready to go.
+
+1. [Install Always On TV](getting-started/installation.md)
+2. [Start it for the first time](getting-started/first-start.md)
+3. [Add some videos](getting-started/adding-videos.md)
+4. [Add the player to OBS](obs/player.md)
+
+Something not working? Have a look at [Troubleshooting](troubleshooting.md).

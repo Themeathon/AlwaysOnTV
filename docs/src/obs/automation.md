@@ -1,18 +1,47 @@
 # Stream automation
 
-The player can restart your stream on a schedule, for example every 12 hours, and switch to another scene when videos stop playing. Both use the page permissions of the OBS browser source, so nothing else needs to be installed.
+Always On TV can restart your stream on a schedule, bring it back when it breaks and switch to another scene when videos stop playing. All of this runs through the player in OBS, so you don't have to install anything else. Everything is off until you turn it on.
 
-1. In OBS, open the properties of the browser source and set **Page permissions** to **Full access to OBS**.
-2. Leave **Shutdown source when not visible** and **Refresh browser when scene becomes active** unticked. Otherwise the player is closed as soon as the fallback scene is shown and cannot switch back.
-3. In Always On TV, open Settings > Stream Automation. A green message there confirms the permission.
-4. Turn on what you want to use. Everything is off by default.
+> [!NOTE]
+> Stream automation will be part of the next release and is not in version 2.4.1 yet. If you want to use it now, [install from source](../getting-started/installation.md#install-from-source).
 
-**Restart the stream on a schedule** stops the stream each time it has been live for the hours and minutes you set. Once it is completely off, it stays offline for the seconds you chose and then starts again. For YouTube, 11 hours 55 minutes is a good value, since it only saves recordings of streams under 12 hours. For Twitch, use 47 hours 55 minutes, since it limits streams to 48 hours. The time counts from the start of the stream, so a stream that has already been live for longer is restarted right after you save. Stopping the stream yourself never starts it again.
+## Give the player permission
 
-Turn on **Wait until the current video has ended** to restart between two videos. The next video then starts from the beginning when the stream is back. Set how long the restart may wait at most, and choose a restart time that leaves room for it below the limits above.
+1. In OBS, open the properties of your browser source and set **Page permissions** to **Full access to OBS**.
+2. Make sure that **Shutdown source when not visible** and **Refresh browser when scene becomes active** are not ticked. Otherwise the player closes when the scene changes and can't switch back.
+3. In Always On TV, open Settings > Stream Automation. A green message tells you that it worked.
 
-**Start the stream again when it ends unexpectedly** covers a stream that Twitch ended after 48 hours or a connection that OBS could not restore. Always On TV starts the stream again after 10 seconds and keeps trying for 10 minutes. This works while the player is open in OBS; a stream that you stop yourself stays off, and opening OBS never starts one.
+> [!NOTE]
+> Page permissions are a feature of OBS, so other streaming software may not have them.
 
-If you linked a YouTube account in OBS, OBS asks you to pick a broadcast before each start, so the restart cannot finish by itself. Use a YouTube stream key instead.
+## Restart the stream on a schedule
 
-**Switch the scene when videos stop playing** shows the scene you chose after 5 minutes without a playing video, when Always On TV could not recover by itself. A paused video does not count. Fix the problem, then click **Resolved** in the banner at the top of Always On TV to return to the previous scene. With **Switch back automatically when videos play again**, OBS returns by itself once videos have played for 30 seconds.
+YouTube only saves recordings of streams under 12 hours, and Twitch ends every stream after 48 hours. A regular restart keeps you below these limits.
+
+Turn on **Restart the stream on a schedule** and choose how long your stream may run:
+
+| Platform | Good value |
+| --- | --- |
+| YouTube | 11 hours 55 minutes |
+| Twitch | 47 hours 55 minutes |
+
+You can also set how many seconds the stream stays offline before it starts again. The time counts from the moment your stream went live. If it has already been live for longer, it restarts right after you save.
+
+If you don't want to cut a video off, turn on **Wait until the current video has ended**. You then also set how long it may wait at most. Pick a shorter restart time in that case, so that the wait still fits below the limit.
+
+## Bring back a broken stream
+
+Turn on **Start the stream again when it ends unexpectedly** for the times when Twitch ends your stream or your connection drops for too long. Always On TV starts it again after 10 seconds and keeps trying for 10 minutes.
+
+If you stop the stream yourself, it stays off. Opening OBS never starts a stream either.
+
+> [!WARNING]
+> Did you connect your YouTube account in OBS? Then OBS asks you to pick a broadcast before every start, and Always On TV can't do that for you. Use a YouTube stream key instead.
+
+## Switch the scene when videos stop
+
+Turn on **Switch the scene when videos stop playing** and choose a scene, for example one that says you'll be right back. OBS switches to it when no video has played for 5 minutes. Pausing a video doesn't count.
+
+Once you've fixed the problem, click **Resolved** in the banner at the top of Always On TV to go back to your previous scene. If you'd rather not do that by hand, turn on **Switch back automatically when videos play again**. OBS then returns after videos have played for 30 seconds.
+
+To hear about it right away, set up [Discord notifications](../integrations/discord.md).

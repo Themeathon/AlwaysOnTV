@@ -1,11 +1,23 @@
 # Twitch
 
-To enable Twitch integration, follow these steps:
+Connect your Twitch channel, and its title and game change along with the current video.
 
-1. Visit the Twitch developer console at [https://dev.twitch.tv](https://dev.twitch.tv) and sign in with your Twitch account.
-2. Create a new application and obtain the client ID and client secret.
-3. Set the callback URL to `<your server address here>/auth/connect/twitch/callback` in the Twitch application settings. For example, when running with default settings locally, the callback URL should be `http://localhost:8085/auth/connect/twitch/callback`.
-4. Copy the client ID and client secret from the Twitch developer console.
-5. Open the Always On TV web interface and navigate to Settings > Twitch.
-6. Paste the client ID and client secret into the corresponding fields and click save.
-7. The "Connect With Twitch" button will now be clickable, allowing you to establish the Twitch connection.
+1. Open the [Twitch Developer Console](https://dev.twitch.tv/console/apps), log in and register a new application.
+2. Enter `http://localhost:8085/auth/connect/twitch/callback` as the OAuth Redirect URL. If you open Always On TV under a different address, use that one instead of `http://localhost:8085`.
+3. Copy the Client ID, then create a Client Secret and copy that too.
+4. In Always On TV, open Settings > Twitch and tick **Enabled**.
+5. Paste the Client ID and the Client Secret, then save.
+6. Click **Connect With Twitch** and confirm.
+
+Treat the Client Secret like a password and don't share it.
+
+> [!NOTE]
+> In version 2.4.1, this is under Settings > Streaming Services > Twitch.
+
+## Change the title
+
+Edit **Streaming Title** on the same page. Always On TV replaces `{{videoTitle}}` with the title of the current video, so `24/7 Reruns: {{videoTitle}}` works, for example.
+
+## Change the game
+
+Your channel shows the game you selected for the video. You can change it at any time when you edit the video under **Videos**.

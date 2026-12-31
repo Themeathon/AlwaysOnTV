@@ -1,10 +1,31 @@
 # Updating
 
-Always On TV checks GitHub for a new release on startup and then once every hour. When one is out, the web interface shows a banner with two options:
+Always On TV looks for a new version when it starts and once every hour after that. When there is one, you'll see a banner in the web interface.
 
-- **Auto Update** *(packaged releases)*: Backs up your `data/` folder into `backups/`, downloads and verifies the new release checksum, installs dependencies, swaps the code in place, runs any database/config migrations automatically, and restarts. If the new version fails to start, Always On TV rolls back automatically.
-  Files and folders you added yourself stay where they are, both in the install folder and at the top level of `public/`. Everything the release ships is replaced, so do not keep your own files inside folders such as `src/` or `public/assets/`. If a new release brings a file or folder with the same name as yours, yours is renamed to `<name>.user-<timestamp>`.
-- **Manual Update**: Download and extract the latest release, copy your `data/` folder into the new folder, and run `npm run setup` followed by `npm start`. Database and config migrations run automatically on startup.
-- **From Source**: Run `git pull && npm run setup` in the repository root.
+## Automatic update
 
-"Don't remind me of this update" hides the banner until the next release. To turn the check off completely, use Settings > Updates.
+Click **Auto Update** in the banner and Always On TV does the rest. It backs up your data, installs the new version and restarts. If the new version doesn't start, it goes back to the old one by itself.
+
+This works if you installed a release. On Linux and macOS you also need `unzip`, which you can get with `sudo apt install unzip` or `sudo pacman -S unzip`.
+
+> [!NOTE]
+> Files you added to the install folder yourself are kept, but don't put any into the folders that came with Always On TV, such as `src` or `public/assets`. Those are replaced with every update. If a new version brings a file with the same name as one of yours, yours is renamed to `<name>.user-<timestamp>`.
+
+## Manual update
+
+1. Stop Always On TV.
+2. Download and extract the [latest release](https://github.com/Themeathon/AlwaysOnTV/releases/latest).
+3. Copy your `data` folder from the old folder into the new one.
+4. Run `npm run setup` in the new folder, then `npm start`.
+
+## Update from source
+
+Stop Always On TV, run this in the repository folder and start it again:
+
+```bash
+git pull && npm run setup
+```
+
+## Turn off the reminder
+
+**Don't remind me of this update** hides the banner until the next version is out. If you don't want any reminders, turn them off under Settings > Updates.

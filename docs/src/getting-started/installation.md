@@ -1,33 +1,39 @@
 # Installation
 
-## Prerequisites
+You can install Always On TV from a ready-made release or from the source code. Unless you want to work on the code yourself, take the release.
 
-- [Node.js](https://nodejs.org/) (Version 26.3 or higher **required**)
-- [NPM](https://www.npmjs.com/) (usually included with Node.js)
-- [yt-dlp](https://github.com/yt-dlp/yt-dlp) for YouTube playback (`npm run setup` downloads a standalone copy automatically if it is not already installed)
+## What you need
 
-## From a release (recommended)
+- **[Node.js](https://nodejs.org/) 26.3 or newer.** It comes with npm, which you need too. Run `node --version` to see which version you have.
+- **[FFmpeg](https://ffmpeg.org/)**, but only if you want to play [your own video files](adding-videos.md#your-own-video-files).
 
-Release archives already include the pre-built web interface, so you do not need to build the frontend yourself.
+YouTube playback also uses [yt-dlp](https://github.com/yt-dlp/yt-dlp). You don't have to install it yourself, since the setup downloads it if it's missing.
 
-1. Download and extract the [latest release](https://github.com/Themeathon/AlwaysOnTV/releases/latest) `.zip` archive.
-2. Open a terminal or command prompt in the **extracted release folder** (where `index.js` and `package.json` are located).
-3. Run:
+## Install a release (recommended)
+
+1. Download the `.zip` file of the [latest release](https://github.com/Themeathon/AlwaysOnTV/releases/latest) and extract it.
+2. Open a terminal in the extracted folder. You're in the right place if you see `index.js` and `package.json`.
+3. Run the setup:
+
    ```bash
    npm run setup
    ```
-   *This installs the dependencies and downloads `yt-dlp` into `bin/` if it is not already installed on your system.*
 
-## From source
+That's it. Continue with the [first start](first-start.md).
 
-1. Clone the repository:
+## Install from source
+
+1. Download the code:
+
    ```bash
    git clone https://github.com/Themeathon/AlwaysOnTV.git
    cd AlwaysOnTV
    ```
-2. Open a terminal or command prompt in the **repository root directory** (where the `Client` and `Server` folders are located).
-3. Run:
+
+2. Run the setup. It installs everything and builds the web interface, so it takes a little longer:
+
    ```bash
    npm run setup
    ```
-   *This installs dependencies for both the Client and Server, builds the frontend, copies it to `Server/public`, and downloads `yt-dlp` into `Server/bin` if it is not already installed on your system.*
+
+Then continue with the [first start](first-start.md).
