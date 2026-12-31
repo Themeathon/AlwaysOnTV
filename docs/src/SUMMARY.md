@@ -1,0 +1,29 @@
+# Summary
+
+[Introduction](introduction.md)
+
+# Getting started
+
+- [Installation](getting-started/installation.md)
+- [First start](getting-started/first-start.md)
+- [Updating](getting-started/updating.md)
+
+# OBS
+
+- [Adding the player](obs/player.md)
+- [Stream automation](obs/automation.md)
+
+# Integrations
+
+- [Twitch](integrations/twitch.md)
+- [YouTube livestream title](integrations/youtube.md)
+- [Discord notifications](integrations/discord.md)
+
+# Advanced
+
+- [YouTube cookies](advanced/cookies.md)
+- [Reverse proxy](advanced/reverse-proxy.md)
+
+---
+
+[Troubleshooting](troubleshooting.md)
