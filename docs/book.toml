@@ -1,0 +1,11 @@
+[book]
+title = "Always On TV"
+description = "Install, set up and troubleshoot Always On TV"
+language = "en"
+
+[output.html]
+default-theme = "navy"
+preferred-dark-theme = "navy"
+site-url = "/AlwaysOnTV/"
+git-repository-url = "https://github.com/Themeathon/AlwaysOnTV"
+edit-url-template = "https://github.com/Themeathon/AlwaysOnTV/edit/main/docs/{path}"
