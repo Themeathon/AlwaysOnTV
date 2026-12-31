@@ -26,7 +26,10 @@ npm run setup
 npm start
 ```
 
-Open `http://localhost:8085` and log in with the default password `AlwaysOnTV`. Change it under Settings > Web Password.
+Then open `http://localhost:8085` in your browser.
+
+> [!IMPORTANT]
+> The default password is **`AlwaysOnTV`**. Change it, or turn it off for local use, under Settings > Web Password.
 
 ## Contributing
 
