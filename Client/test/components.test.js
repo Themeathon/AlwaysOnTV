@@ -622,12 +622,27 @@ describe('Dashboard.vue with damaged entries', () => {
 		mocks.kyGet.mockImplementation(url => url === 'queue' ? { current_video: false, items: [false, null, video] } : { items: [false, null, video] });
 		mocks.asyncEmit.mockResolvedValue({});
 
+		// Wide enough to show both lists
+		vi.stubGlobal('innerWidth', 1920);
 		const wrapper = await mountWithVuetify(Dashboard);
+		vi.unstubAllGlobals();
 		await flushPromises();
 
 		expect(wrapper.text()).toContain('0 hours, 2 minutes, 5 seconds');
 		// Queue positions count every entry, the history only shows real ones
 		expect(wrapper.findAllComponents(components.VVirtualScroll).map(list => list.props('items').length)).toEqual([3, 1]);
+	});
+
+	it('shows one list at a time on narrow windows', async () => {
+		mocks.kyGet.mockImplementation(() => ({ current_video: {}, items: [] }));
+		mocks.asyncEmit.mockResolvedValue({});
+		const wrapper = await mountWithVuetify(Dashboard);
+		await flushPromises();
+		expect(wrapper.text()).toContain('The queue is empty.');
+		expect(wrapper.text()).not.toContain('The history is empty.');
+		await wrapper.findAll('.v-tab')[1].trigger('click');
+		await flushPromises();
+		expect(wrapper.text()).toContain('The history is empty.');
 	});
 });
 

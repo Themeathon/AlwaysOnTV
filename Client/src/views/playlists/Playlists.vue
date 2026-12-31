@@ -1,327 +1,145 @@
 <template>
-	<div class="d-flex flex-column h-100">
-		<div class="pa-8 text-center">
+	<div class="page">
+		<div class="page-toolbar">
 			<v-btn
 				color="primary"
 				variant="outlined"
-				class="mx-2"
 				prepend-icon="mdi-plus"
 				@click="openPlaylistDialog"
 			>
 				Create playlist
 			</v-btn>
-
 			<v-btn
 				color="red"
 				variant="outlined"
-				class="mx-2"
 				prepend-icon="mdi-youtube"
 				@click="openImportPlaylistDialog"
 			>
 				Import playlist
 			</v-btn>
+			<v-text-field
+				v-model="playlistSearch"
+				label="Search playlists"
+				append-inner-icon="mdi-magnify"
+				variant="solo-filled"
+				hide-details
+				density="compact"
+				max-width="320"
+			/>
+			<v-select
+				v-model="sortBy"
+				:items="sortOptions"
+				item-title="title"
+				item-value="value"
+				label="Sort by"
+				variant="solo-filled"
+				hide-details
+				density="compact"
+				max-width="200"
+			/>
+			<v-btn
+				icon
+				variant="text"
+				@click="sortDesc = !sortDesc"
+			>
+				<v-icon>{{ sortDesc ? 'mdi-sort-descending' : 'mdi-sort-ascending' }}</v-icon>
+				<v-tooltip
+					activator="parent"
+					location="top"
+				>
+					{{ sortDesc ? 'Descending' : 'Ascending' }}
+				</v-tooltip>
+			</v-btn>
+			<v-btn-toggle
+				v-model="viewMode"
+				mandatory
+				density="compact"
+				color="primary"
+				variant="outlined"
+				divided
+			>
+				<v-btn
+					value="grid"
+					icon="mdi-view-grid"
+				>
+					<v-icon>mdi-view-grid</v-icon>
+				</v-btn>
+				<v-btn
+					value="list"
+					icon="mdi-view-list"
+				>
+					<v-icon>mdi-view-list</v-icon>
+				</v-btn>
+			</v-btn-toggle>
+			<v-pagination
+				v-if="viewMode === 'grid'"
+				v-model="page"
+				:length="pageCount"
+				:total-visible="5"
+				density="compact"
+			/>
 		</div>
 
-		<v-divider :thickness="3" />
-
-		<v-container
-			id="paginationContainer"
-			fluid
+		<p
+			v-if="!sortedPlaylists.length"
+			class="pa-8 text-center text-medium-emphasis"
 		>
-			<v-row
-				justify="center"
-				align="center"
-			>
-				<v-col
-					cols="12"
-					sm="6"
-					md="4"
-					lg="3"
-					xl="2"
-				>
-					<v-text-field
-						v-model="playlistSearch"
-						label="Search playlists"
-						append-inner-icon="mdi-magnify"
-						variant="solo-filled"
-						hide-details
-						density="compact"
-					/>
-				</v-col>
-
-				<v-col
-					cols="12"
-					sm="4"
-					md="3"
-					lg="2"
-				>
-					<v-select
-						v-model="sortBy"
-						:items="sortOptions"
-						item-title="title"
-						item-value="value"
-						label="Sort by"
-						variant="solo-filled"
-						hide-details
-						density="compact"
-					/>
-				</v-col>
-
-				<v-col cols="auto">
-					<v-btn
-						icon
-						variant="text"
-						@click="sortDesc = !sortDesc"
-					>
-						<v-icon>{{ sortDesc ? 'mdi-sort-descending' : 'mdi-sort-ascending' }}</v-icon>
-						<v-tooltip
-							activator="parent"
-							location="top"
-						>
-							{{ sortDesc ? 'Descending' : 'Ascending' }}
-						</v-tooltip>
-					</v-btn>
-				</v-col>
-				<v-col cols="auto">
-					<v-btn-toggle
-						v-model="viewMode"
-						mandatory
-						density="compact"
-						color="primary"
-						variant="outlined"
-						divided
-					>
-						<v-btn
-							value="grid"
-							icon="mdi-view-grid"
-						>
-							<v-icon>mdi-view-grid</v-icon>
-						</v-btn>
-						<v-btn
-							value="list"
-							icon="mdi-view-list"
-						>
-							<v-icon>mdi-view-list</v-icon>
-						</v-btn>
-					</v-btn-toggle>
-				</v-col>
-
-				<v-col
-					v-if="viewMode === 'grid'"
-					cols="12"
-					md="3"
-				>
-					<v-pagination
-						v-model="page"
-						:length="chunkedPlaylists.length"
-						density="compact"
-					/>
-				</v-col>
-			</v-row>
-		</v-container>
+			No playlists found.
+		</p>
 
 		<div
-			class="flex-grow-1 overflow-y-auto"
-			style="min-height: 0;"
+			v-else-if="viewMode === 'grid'"
+			ref="area"
+			class="page-area ma-4"
 		>
-			<v-container
-				v-if="viewMode === 'grid'"
-				fluid
+			<div
+				class="card-grid"
+				:style="gridStyle"
 			>
-				<v-row class="mb-4">
-					<v-col
-						v-for="item in chunkedPlaylists[page - 1]"
-						:key="item.randomPlaylist ? 'random-playlist' : item.id"
-						cols="12"
-						sm="12"
-						md="6"
-						lg="4"
-						xl="3"
-						xxl="2"
-					>
-						<v-hover v-slot="{ isHovering: hoveringCard, props: propsCard }">
-							<v-card
-								class="mt-4 mx-2 text-center h-100 d-flex flex-column"
-								:elevation="hoveringCard ? 10 : 0"
-								v-bind="propsCard"
-							>
-								<div>
-									<v-hover v-slot="{ isHovering, props }">
-										<v-card
-											rounded="false"
-											flat
-										>
-											<v-img
-												:src="item.thumbnail_url"
-												:lazy-src="placeholderImage"
-												cover
-												width="100%"
-												:aspect-ratio="16 / 9"
-												v-bind="props"
-											/>
-
-											<v-overlay
-												:model-value="isHovering"
-												contained
-												class="align-center justify-center"
-												scrim="#000000"
-												v-bind="props"
-											>
-												<div class="d-flex flex-column h-100 align-center">
-													<v-spacer />
-
-													<v-row>
-														<v-btn
-															v-if="!item.randomPlaylist"
-															class="mx-2"
-															icon="mdi-clock-outline"
-															size="large"
-															color="orange-darken-4"
-															variant="flat"
-															:disabled="!item.videoCount"
-															@click="openQueuePlaylistDialog(item)"
-														>
-															<v-tooltip
-																activator="parent"
-																location="top"
-																:eager="false"
-															>
-																Queue Playlist
-															</v-tooltip>
-															<v-icon />
-														</v-btn>
-
-														<v-btn
-															class="mx-2"
-															icon="mdi-file-edit"
-															size="large"
-															color="green-darken-1"
-															variant="flat"
-															:to="{
-																name: item.randomPlaylist ? 'random-playlist-view' : 'playlist-view',
-																params: { id: item?.id },
-															}"
-														>
-															<v-tooltip
-																activator="parent"
-																location="top"
-																:eager="false"
-																attach="#paginationContainer"
-															>
-																Edit Playlist
-															</v-tooltip>
-															<v-icon />
-														</v-btn>
-
-														<v-btn
-															v-if="!item.randomPlaylist"
-															class="mx-2"
-															icon="mdi-trash-can"
-															size="large"
-															color="red-darken-1"
-															variant="flat"
-															@click="openDeleteDialog(item)"
-														>
-															<v-tooltip
-																activator="parent"
-																location="top"
-																:eager="false"
-															>
-																Delete Playlist
-															</v-tooltip>
-															<v-icon />
-														</v-btn>
-													</v-row>
-
-													<v-spacer />
-												</div>
-											</v-overlay>
-										</v-card>
-									</v-hover>
-								</div>
-
-								<v-card-title class="text-wrap">
-									<span :title="item.title">{{ item.title }}</span>
-								</v-card-title>
-
-								<v-spacer />
-
-								<v-card-subtitle class="mb-2">
-									<p>
-										<strong>Total Videos:</strong> {{ item.videoCount }}
-									</p>
-
-									<p>
-										<strong>Estimated Length:</strong> {{ getPlaylistLengthFormatted(item.playlistLength) }}
-									</p>
-								</v-card-subtitle>
-							</v-card>
-						</v-hover>
-					</v-col>
-				</v-row>
-			</v-container>
-
-			<v-card
-				v-if="viewMode === 'list'"
-				class="mx-4 mb-4 h-100"
-				flat
-			>
-				<v-virtual-scroll
-					:items="sortedPlaylists"
-					height="100%"
-					item-height="90"
+				<v-hover
+					v-for="item in pageItems"
+					:key="item.randomPlaylist ? 'random-playlist' : item.id"
+					v-slot="{ isHovering, props }"
 				>
-					<template #default="{ item }">
-						<v-list-item
-							class="py-2"
-							link
-						>
-							<template #prepend>
-								<v-img
-									:src="item.thumbnail_url || placeholderImage"
-									:lazy-src="placeholderImage"
-									cover
-									width="140"
-									:aspect-ratio="16/9"
-									class="mr-4 rounded"
-								/>
-							</template>
-
-							<v-list-item-title class="text-h6">
-								{{ item.title }}
-							</v-list-item-title>
-
-							<v-list-item-subtitle class="mt-1">
-								<strong>Videos:</strong> {{ item.videoCount }}
-								<span class="mx-2">•</span>
-								<strong>Length:</strong> {{ getPlaylistLengthFormatted(item.playlistLength) }}
-							</v-list-item-subtitle>
-
-							<template #append>
-								<div class="d-flex align-center">
+					<v-card v-bind="props">
+						<div class="position-relative">
+							<v-img
+								:src="item.thumbnail_url"
+								:lazy-src="placeholderImage"
+								cover
+								:aspect-ratio="16 / 9"
+							/>
+							<v-overlay
+								:model-value="isHovering"
+								contained
+								class="align-center justify-center"
+								scrim="#000000"
+							>
+								<div class="d-flex ga-1">
 									<v-btn
 										v-if="!item.randomPlaylist"
 										icon="mdi-clock-outline"
-										variant="text"
+										size="small"
 										color="orange-darken-4"
-										class="mr-1"
+										variant="flat"
 										:disabled="!item.videoCount"
 										@click="openQueuePlaylistDialog(item)"
 									>
 										<v-tooltip
 											activator="parent"
 											location="top"
+											:eager="false"
 										>
 											Queue Playlist
 										</v-tooltip>
-										<v-icon>mdi-clock-outline</v-icon>
+										<v-icon />
 									</v-btn>
 
 									<v-btn
 										icon="mdi-file-edit"
-										variant="text"
+										size="small"
 										color="green-darken-1"
-										class="mr-1"
+										variant="flat"
 										:to="{
 											name: item.randomPlaylist ? 'random-playlist-view' : 'playlist-view',
 											params: { id: item?.id },
@@ -330,35 +148,152 @@
 										<v-tooltip
 											activator="parent"
 											location="top"
+											:eager="false"
 										>
 											Edit Playlist
 										</v-tooltip>
-										<v-icon>mdi-file-edit</v-icon>
+										<v-icon />
 									</v-btn>
 
 									<v-btn
 										v-if="!item.randomPlaylist"
 										icon="mdi-trash-can"
-										variant="text"
+										size="small"
 										color="red-darken-1"
+										variant="flat"
 										@click="openDeleteDialog(item)"
 									>
 										<v-tooltip
 											activator="parent"
 											location="top"
+											:eager="false"
 										>
 											Delete Playlist
 										</v-tooltip>
-										<v-icon>mdi-trash-can</v-icon>
+										<v-icon />
 									</v-btn>
 								</div>
-							</template>
-						</v-list-item>
-						<v-divider />
-					</template>
-				</v-virtual-scroll>
-			</v-card>
+							</v-overlay>
+						</div>
+						<div
+							class="card-info"
+							:style="infoStyle"
+						>
+							<div
+								class="card-title clamp-2"
+								:title="item.title"
+							>
+								{{ item.title }}
+							</div>
+							<div class="clamp-1">
+								<strong>Total Videos:</strong> {{ item.videoCount }}
+							</div>
+							<div class="clamp-1">
+								<strong>Estimated Length:</strong> {{ getPlaylistLengthFormatted(item.playlistLength) }}
+							</div>
+						</div>
+					</v-card>
+				</v-hover>
+			</div>
 		</div>
+
+		<v-card
+			v-else
+			class="page-area ma-4"
+			flat
+		>
+			<v-virtual-scroll
+				:items="sortedPlaylists"
+				height="100%"
+				item-height="90"
+			>
+				<template #default="{ item }">
+					<v-list-item
+						class="py-2"
+						link
+					>
+						<template #prepend>
+							<v-img
+								:src="item.thumbnail_url || placeholderImage"
+								:lazy-src="placeholderImage"
+								cover
+								width="140"
+								:aspect-ratio="16/9"
+								class="mr-4 rounded"
+							/>
+						</template>
+
+						<v-list-item-title class="text-h6">
+							{{ item.title }}
+						</v-list-item-title>
+
+						<v-list-item-subtitle class="mt-1">
+							<strong>Videos:</strong> {{ item.videoCount }}
+							<span class="mx-2">•</span>
+							<strong>Length:</strong> {{ getPlaylistLengthFormatted(item.playlistLength) }}
+						</v-list-item-subtitle>
+
+						<template #append>
+							<div class="d-flex align-center">
+								<v-btn
+									v-if="!item.randomPlaylist"
+									icon="mdi-clock-outline"
+									variant="text"
+									color="orange-darken-4"
+									class="mr-1"
+									:disabled="!item.videoCount"
+									@click="openQueuePlaylistDialog(item)"
+								>
+									<v-tooltip
+										activator="parent"
+										location="top"
+									>
+										Queue Playlist
+									</v-tooltip>
+									<v-icon>mdi-clock-outline</v-icon>
+								</v-btn>
+
+								<v-btn
+									icon="mdi-file-edit"
+									variant="text"
+									color="green-darken-1"
+									class="mr-1"
+									:to="{
+										name: item.randomPlaylist ? 'random-playlist-view' : 'playlist-view',
+										params: { id: item?.id },
+									}"
+								>
+									<v-tooltip
+										activator="parent"
+										location="top"
+									>
+										Edit Playlist
+									</v-tooltip>
+									<v-icon>mdi-file-edit</v-icon>
+								</v-btn>
+
+								<v-btn
+									v-if="!item.randomPlaylist"
+									icon="mdi-trash-can"
+									variant="text"
+									color="red-darken-1"
+									@click="openDeleteDialog(item)"
+								>
+									<v-tooltip
+										activator="parent"
+										location="top"
+									>
+										Delete Playlist
+									</v-tooltip>
+									<v-icon>mdi-trash-can</v-icon>
+								</v-btn>
+							</div>
+						</template>
+					</v-list-item>
+					<v-divider />
+				</template>
+			</v-virtual-scroll>
+		</v-card>
 	</div>
 
 	<v-dialog
@@ -651,13 +586,13 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
-import { useDisplay } from 'vuetify';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
+import { useCardGrid } from '@/cardGrid';
 import SelectGameDialog from '@/composables/SelectGameDialog.vue';
 import { formatClock } from '@/duration';
 import ky, { getErrorMessage, isLoading } from '@/ky';
-import { chunkItems, debounce } from '@/utils';
+import { debounce } from '@/utils';
 
 const snackbar = ref(false);
 const snackbarText = ref('');
@@ -762,7 +697,6 @@ const playlists = ref([]);
 const newPlaylistName = ref('');
 
 const playlistSearch = ref('');
-const page = ref(1);
 
 const importPlaylistDialog = ref(false);
 
@@ -804,8 +738,6 @@ const queuePlaylist = async () => {
 	queuePlaylistDialog.value = false;
 };
 
-const { name } = useDisplay();
-
 const sortedPlaylists = computed(() => {
 	const filtered = playlists.value.filter(playlist => {
 		if (!playlistSearch.value) return true;
@@ -835,28 +767,10 @@ const sortedPlaylists = computed(() => {
 	});
 });
 
-const chunkedPlaylists = computed(() => {
-	let chunk;
-
-	switch (name.value) {
-		case 'xs': chunk = 2; break;
-		case 'sm': chunk = 2; break;
-		case 'md': chunk = 4; break;
-		case 'lg': chunk = 6; break;
-		case 'xl': chunk = 8; break;
-		case 'xxl': chunk = 12; break;
-		default: chunk = 12; break;
-	}
-
-	return chunkItems(sortedPlaylists.value, chunk);
-});
+const { area, page, pageCount, pageItems, gridStyle, infoStyle } = useCardGrid(sortedPlaylists, { min: 180, max: 340, ratio: 16 / 9, info: 100 });
 
 watch([playlistSearch, sortBy, sortDesc], () => {
 	page.value = 1;
-});
-
-watch(chunkedPlaylists, newValue => {
-	if (page.value >= newValue.length) {page.value = Math.max(1, newValue.length);}
 });
 
 const fetchPlaylists = async () => {

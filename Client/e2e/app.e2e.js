@@ -197,7 +197,7 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 
 	it('shows the random playlist', async () => {
 		await page.goto(`${url}/playlists/random`);
-		await page.see('Clip 01');
+		await page.see('Clip 02');
 	});
 
 	it('searches Twitch once per pause in typing and adds nothing by itself', async () => {
@@ -287,6 +287,18 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		await page.see('Settings');
 		await page.gone('Please authenticate');
 		assert.equal(await page.eval(() => decodeURIComponent(document.cookie.match(/password=([^;]*)/)[1])), 'changed; ещё 🔒');
+	});
+
+	it('never scrolls the page itself, only the area between the bars', async () => {
+		for (const route of ['', 'playlists', 'playlists/random', 'videos', 'games', 'settings', 'video']) {
+			await page.goto(`${url}/${route}`);
+			const layout = await page.eval(() => {
+				const { scrollHeight, clientHeight, scrollWidth, clientWidth } = document.documentElement;
+				const main = document.querySelector('.v-main__scroller');
+				return { down: scrollHeight - clientHeight, sideways: Math.max(scrollWidth - clientWidth, main ? main.scrollWidth - main.clientWidth : 0) };
+			});
+			assert.deepEqual(layout, { down: 0, sideways: 0 }, `/${route}`);
+		}
 	});
 
 	it('ran without errors in the page', () => {

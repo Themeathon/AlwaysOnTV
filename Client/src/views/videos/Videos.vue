@@ -1,410 +1,299 @@
 <template>
-	<v-row
-		justify="center"
-		class="pa-8"
-	>
-		<v-btn
-			color="red"
-			variant="outlined"
-			class="mx-2"
-			prepend-icon="mdi-youtube"
-			@click="openCreateVideoDialog"
-		>
-			Add YouTube video
-		</v-btn>
+	<div class="page">
+		<div class="page-toolbar">
+			<v-btn
+				color="red"
+				variant="outlined"
+				prepend-icon="mdi-youtube"
+				@click="openCreateVideoDialog"
+			>
+				Add YouTube video
+			</v-btn>
+			<v-btn
+				color="green"
+				variant="outlined"
+				prepend-icon="mdi-folder-search"
+				:loading="isScanning"
+				@click="scanLocalVideos"
+			>
+				Add all Local Videos
+			</v-btn>
+			<v-btn
+				color="blue"
+				variant="outlined"
+				prepend-icon="mdi-playlist-plus"
+				@click="toggleSelectionMode"
+			>
+				{{ selectionMode ? 'Stop' : 'Select' }}
+			</v-btn>
 
-		<v-btn
-			color="green"
-			variant="outlined"
-			prepend-icon="mdi-folder-search"
-			:loading="isScanning"
-			class="mx-2"
-			@click="scanLocalVideos"
-		>
-			Add all Local Videos
-		</v-btn>
-	</v-row>
+			<v-btn
+				v-if="selectionMode"
+				color="blue-grey"
+				variant="text"
+				@click="toggleSelectAllVisible"
+			>
+				<v-icon start>
+					{{ areAllVisibleSelected ? 'mdi-checkbox-multiple-blank-outline' : 'mdi-checkbox-multiple-marked' }}
+				</v-icon>
+				{{ areAllVisibleSelected ? 'Deselect All' : 'Select All' }}
+			</v-btn>
 
-	<v-divider :thickness="3" />
+			<v-btn
+				v-if="selectionMode"
+				color="orange"
+				variant="flat"
+				prepend-icon="mdi-playlist-plus"
+				:disabled="selectedVideoIds.length === 0"
+				@click="openAddToPlaylistDialog()"
+			>
+				Add ({{ selectedVideoIds.length }})
+			</v-btn>
 
-	<v-container fluid>
-		<v-row
-			justify="center"
-			align="center"
-		>
-			<v-col
-				cols="12"
-				md="auto"
+			<v-btn
+				v-if="selectionMode"
+				color="red"
+				variant="flat"
+				prepend-icon="mdi-delete"
+				:disabled="selectedVideoIds.length === 0"
+				@click="openBulkDeleteDialog"
+			>
+				Delete ({{ selectedVideoIds.length }})
+			</v-btn>
+
+			<v-text-field
+				v-model="videoSearch"
+				label="Search"
+				append-inner-icon="mdi-magnify"
+				variant="solo-filled"
+				hide-details
+				clearable
+				density="compact"
+				max-width="320"
+			/>
+			<v-select
+				v-model="sortBy"
+				:items="sortOptions"
+				item-title="title"
+				item-value="value"
+				label="Sort by"
+				variant="solo-filled"
+				hide-details
+				density="compact"
+				max-width="200"
+			/>
+			<v-btn
+				icon
+				variant="text"
+				@click="sortDesc = !sortDesc"
+			>
+				<v-icon>{{ sortDesc ? 'mdi-sort-descending' : 'mdi-sort-ascending' }}</v-icon>
+				<v-tooltip
+					activator="parent"
+					location="top"
+				>
+					{{ sortDesc ? 'Descending' : 'Ascending' }}
+				</v-tooltip>
+			</v-btn>
+			<v-btn-toggle
+				v-model="viewMode"
+				mandatory
+				density="compact"
+				color="primary"
+				variant="outlined"
+				divided
 			>
 				<v-btn
-					color="blue"
-					variant="outlined"
-					prepend-icon="mdi-playlist-plus"
-					class="mx-2"
-					@click="toggleSelectionMode"
+					value="grid"
+					icon="mdi-view-grid"
 				>
-					{{ selectionMode ? 'Stop' : 'Select' }}
-				</v-btn>
-
-				<v-btn
-					v-if="selectionMode"
-					color="blue-grey"
-					variant="text"
-					class="mx-2"
-					@click="toggleSelectAllVisible"
-				>
-					<v-icon start>
-						{{ areAllVisibleSelected ? 'mdi-checkbox-multiple-blank-outline' : 'mdi-checkbox-multiple-marked' }}
-					</v-icon>
-					{{ areAllVisibleSelected ? 'Deselect All' : 'Select All' }}
-				</v-btn>
-
-				<v-btn
-					v-if="selectionMode"
-					color="orange"
-					variant="flat"
-					prepend-icon="mdi-playlist-plus"
-					:disabled="selectedVideoIds.length === 0"
-					class="mx-2"
-					@click="openAddToPlaylistDialog()"
-				>
-					Add ({{ selectedVideoIds.length }})
-				</v-btn>
-
-				<v-btn
-					v-if="selectionMode"
-					color="red"
-					variant="flat"
-					prepend-icon="mdi-delete"
-					:disabled="selectedVideoIds.length === 0"
-					class="mx-2"
-					@click="openBulkDeleteDialog"
-				>
-					Delete ({{ selectedVideoIds.length }})
-				</v-btn>
-			</v-col>
-
-			<v-dialog
-				v-model="deleteDialog"
-				width="auto"
-			>
-				<v-card>
-					<v-card-title>
-						Deleting {{ isDeletingMultiple ? `${selectedVideoIds.length} videos` : deletingVideo.title }}
-					</v-card-title>
-					<v-card-text>
-						<span v-if="isDeletingMultiple">
-							Do you really want to delete these {{ selectedVideoIds.length }} videos?
-						</span>
-						<span v-else>
-							Do you really want to delete "{{ deletingVideo.title }}"?
-						</span>
-
-						<v-checkbox
-							v-model="forceDelete"
-							label="Force delete (removes from all playlists and random list)"
-						/>
-					</v-card-text>
-					<v-card-actions>
-						<v-spacer />
-						<v-btn
-							color="red-darken-1"
-							variant="text"
-							@click="closeDeleteDialog"
-						>
-							Cancel
-						</v-btn>
-						<v-btn
-							color="green-darken-1"
-							variant="text"
-							:loading="isLoading"
-							@click="confirmDelete"
-						>
-							Delete
-						</v-btn>
-					</v-card-actions>
-				</v-card>
-			</v-dialog>
-
-			<v-col
-				cols="12"
-				sm="6"
-				md="3"
-			>
-				<v-text-field
-					v-model="videoSearch"
-					label="Search"
-					append-inner-icon="mdi-magnify"
-					variant="solo-filled"
-					hide-details
-					clearable
-					density="compact"
-				/>
-			</v-col>
-
-			<v-col
-				cols="12"
-				sm="4"
-				md="2"
-			>
-				<v-select
-					v-model="sortBy"
-					:items="sortOptions"
-					item-title="title"
-					item-value="value"
-					label="Sort by"
-					variant="solo-filled"
-					hide-details
-					density="compact"
-				/>
-			</v-col>
-
-			<v-col cols="auto">
-				<v-btn
-					icon
-					variant="text"
-					@click="sortDesc = !sortDesc"
-				>
-					<v-icon>{{ sortDesc ? 'mdi-sort-descending' : 'mdi-sort-ascending' }}</v-icon>
 					<v-tooltip
 						activator="parent"
 						location="top"
 					>
-						{{ sortDesc ? 'Descending' : 'Ascending' }}
+						Grid View
 					</v-tooltip>
+					<v-icon>mdi-view-grid</v-icon>
 				</v-btn>
-			</v-col>
-
-			<v-col cols="auto">
-				<v-btn-toggle
-					v-model="viewMode"
-					mandatory
-					density="compact"
-					color="primary"
-					variant="outlined"
-					divided
+				<v-btn
+					value="list"
+					icon="mdi-view-list"
 				>
-					<v-btn
-						value="grid"
-						icon="mdi-view-grid"
+					<v-tooltip
+						activator="parent"
+						location="top"
 					>
-						<v-tooltip
-							activator="parent"
-							location="top"
-						>
-							Grid View
-						</v-tooltip>
-						<v-icon>mdi-view-grid</v-icon>
-					</v-btn>
-					<v-btn
-						value="list"
-						icon="mdi-view-list"
-					>
-						<v-tooltip
-							activator="parent"
-							location="top"
-						>
-							List View
-						</v-tooltip>
-						<v-icon>mdi-view-list</v-icon>
-					</v-btn>
-				</v-btn-toggle>
-			</v-col>
-
-			<v-col
-				cols="12"
-				sm="auto"
-				class="d-flex justify-center"
+						List View
+					</v-tooltip>
+					<v-icon>mdi-view-list</v-icon>
+				</v-btn>
+			</v-btn-toggle>
+			<v-chip-group
+				v-model="sourceFilter"
+				mandatory
+				filter
+				selected-class="text-primary"
 			>
-				<v-chip-group
-					v-model="sourceFilter"
-					mandatory
-					filter
-					selected-class="text-primary"
+				<v-chip
+					value="all"
+					size="small"
 				>
-					<v-chip
-						value="all"
-						size="small"
-					>
-						All
-					</v-chip>
-					<v-chip
-						value="youtube"
-						size="small"
-					>
-						YouTube
-					</v-chip>
-					<v-chip
-						value="local"
-						size="small"
-					>
-						Local
-					</v-chip>
-				</v-chip-group>
-			</v-col>
-
-			<v-col
+					All
+				</v-chip>
+				<v-chip
+					value="youtube"
+					size="small"
+				>
+					YouTube
+				</v-chip>
+				<v-chip
+					value="local"
+					size="small"
+				>
+					Local
+				</v-chip>
+			</v-chip-group>
+			<v-pagination
 				v-if="viewMode === 'grid'"
-				cols="12"
-				md="3"
-			>
-				<v-pagination
-					v-model="page"
-					:length="chunkedVideos.length"
-					density="compact"
-				/>
-			</v-col>
-		</v-row>
-	</v-container>
+				v-model="page"
+				:length="pageCount"
+				:total-visible="5"
+				density="compact"
+			/>
+		</div>
 
-	<v-container v-if="viewMode === 'grid'">
-		<v-row class="mb-4">
-			<v-col
-				v-for="item in chunkedVideos[page - 1]"
-				:key="item.id"
-				cols="12"
-				sm="12"
-				md="6"
-				lg="4"
-				xl="3"
-				xxl="2"
-			>
-				<v-hover v-slot="{ isHovering: hoveringCard, props: propsCard }">
-					<v-card
-						class="mt-4 mx-2 text-center h-100 d-flex flex-column"
-						:elevation="hoveringCard ? 10 : 0"
-						v-bind="propsCard"
-					>
-						<div>
-							<v-hover v-slot="{ isHovering, props }">
-								<v-card
-									rounded="false"
-									flat
+		<p
+			v-if="!sortedVideos.length"
+			class="pa-8 text-center text-medium-emphasis"
+		>
+			No videos found.
+		</p>
 
-									@click.stop="selectionMode ? toggleVideoSelection(item.id) : null"
-								>
-									<v-img
-										:src="item.thumbnail_url || placeholderImage"
-										:lazy-src="placeholderImage"
-										cover
-										width="100%"
-										:aspect-ratio="16 / 9"
-										v-bind="props"
-									/>
-									<v-overlay
-										:model-value="isHovering && !selectionMode"
-										contained
-										class="align-center justify-center"
-										scrim="#000000"
-										v-bind="props"
+		<div
+			v-else-if="viewMode === 'grid'"
+			ref="area"
+			class="page-area ma-4"
+		>
+			<div
+				class="card-grid"
+				:style="gridStyle"
+			>
+				<v-hover
+					v-for="item in pageItems"
+					:key="item.id"
+					v-slot="{ isHovering, props }"
+				>
+					<v-card v-bind="props">
+						<div
+							class="position-relative"
+							@click="selectionMode ? toggleVideoSelection(item.id) : null"
+						>
+							<v-img
+								:src="item.thumbnail_url || placeholderImage"
+								:lazy-src="placeholderImage"
+								cover
+								:aspect-ratio="16 / 9"
+							/>
+							<v-overlay
+								:model-value="isHovering && !selectionMode"
+								contained
+								class="align-center justify-center"
+								scrim="#000000"
+							>
+								<div class="d-flex ga-1">
+									<v-btn
+										icon="mdi-clock-outline"
+										size="small"
+										color="orange-darken-4"
+										variant="flat"
+										:loading="isLoading"
+										@click.stop="queueVideo(item.id)"
 									>
-										<div class="d-flex flex-column h-100 align-center">
-											<v-spacer />
-											<v-row>
-												<v-btn
-													class="mx-2"
-													icon="mdi-clock-outline"
-													size="large"
-													color="orange-darken-4"
-													variant="flat"
-													:loading="isLoading"
-													@click.stop="queueVideo(item.id)"
-												>
-													<v-tooltip
-														activator="parent"
-														location="top"
-														:eager="false"
-													>
-														Queue Video
-													</v-tooltip>
-													<v-icon />
-												</v-btn>
-												<v-btn
-													class="mx-2"
-													icon="mdi-plus"
-													size="large"
-													color="blue-darken-1"
-													variant="flat"
-													@click.stop="openAddToPlaylistDialog(item)"
-												>
-													<v-tooltip
-														activator="parent"
-														location="top"
-														:eager="false"
-													>
-														Add To Playlist
-													</v-tooltip>
-													<v-icon />
-												</v-btn>
-												<v-btn
-													class="mx-2"
-													icon="mdi-file-edit"
-													size="large"
-													color="green-darken-1"
-													variant="flat"
-													@click.stop="openEditVideoDialog(item)"
-												>
-													<v-tooltip
-														activator="parent"
-														location="top"
-														:eager="false"
-													>
-														Edit Video
-													</v-tooltip>
-													<v-icon />
-												</v-btn>
-												<v-btn
-													class="mx-2"
-													icon="mdi-trash-can"
-													size="large"
-													color="red-darken-1"
-													variant="flat"
-													@click.stop="openDeleteDialog(item)"
-												>
-													<v-tooltip
-														activator="parent"
-														location="top"
-														:eager="false"
-													>
-														Delete Video
-													</v-tooltip>
-													<v-icon />
-												</v-btn>
-											</v-row>
-											<v-spacer />
-										</div>
-									</v-overlay>
-									<v-overlay
-										:model-value="selectionMode"
-										contained
-										class="align-center justify-center"
-										scrim="#00000088"
-										:opacity="0.8"
-										:z-index="1"
+										<v-tooltip
+											activator="parent"
+											location="top"
+											:eager="false"
+										>
+											Queue Video
+										</v-tooltip>
+										<v-icon />
+									</v-btn>
+									<v-btn
+										icon="mdi-plus"
+										size="small"
+										color="blue-darken-1"
+										variant="flat"
+										@click.stop="openAddToPlaylistDialog(item)"
 									>
-										<v-icon
-											:icon="isVideoSelected(item.id) ? 'mdi-check-circle' : 'mdi-checkbox-blank-circle-outline'"
-											size="80"
-											:color="isVideoSelected(item.id) ? 'green' : 'white'"
-										/>
-									</v-overlay>
-								</v-card>
-							</v-hover>
+										<v-tooltip
+											activator="parent"
+											location="top"
+											:eager="false"
+										>
+											Add To Playlist
+										</v-tooltip>
+										<v-icon />
+									</v-btn>
+									<v-btn
+										icon="mdi-file-edit"
+										size="small"
+										color="green-darken-1"
+										variant="flat"
+										@click.stop="openEditVideoDialog(item)"
+									>
+										<v-tooltip
+											activator="parent"
+											location="top"
+											:eager="false"
+										>
+											Edit Video
+										</v-tooltip>
+										<v-icon />
+									</v-btn>
+									<v-btn
+										icon="mdi-trash-can"
+										size="small"
+										color="red-darken-1"
+										variant="flat"
+										@click.stop="openDeleteDialog(item)"
+									>
+										<v-tooltip
+											activator="parent"
+											location="top"
+											:eager="false"
+										>
+											Delete Video
+										</v-tooltip>
+										<v-icon />
+									</v-btn>
+								</div>
+							</v-overlay>
+							<v-overlay
+								:model-value="selectionMode"
+								contained
+								class="align-center justify-center"
+								scrim="#00000088"
+								:opacity="0.8"
+								:z-index="1"
+							>
+								<v-icon
+									:icon="isVideoSelected(item.id) ? 'mdi-check-circle' : 'mdi-checkbox-blank-circle-outline'"
+									size="64"
+									:color="isVideoSelected(item.id) ? 'green' : 'white'"
+								/>
+							</v-overlay>
 						</div>
-						<v-spacer />
-						<v-card-title>
-							<v-col class="pa-0">
-								<span
-									:title="item.title"
-									style="white-space: normal;"
-								>
-									{{ item.title }}
-								</span>
-							</v-col>
-						</v-card-title>
-						<v-spacer />
-						<v-card-subtitle class="mb-2">
-							<div class="mb-1">
+						<div
+							class="card-info"
+							:style="infoStyle"
+						>
+							<div
+								class="card-title clamp-2"
+								:title="item.title"
+							>
+								{{ item.title }}
+							</div>
+							<div class="d-flex align-center justify-center ga-2">
 								<v-chip
 									v-if="item.source_type === 'local'"
 									color="blue"
@@ -425,197 +314,224 @@
 								>
 									YouTube
 								</v-chip>
-							</div>
-							<p>
-								<strong>Video ID:</strong>
-								<a
-									v-if="item.source_type === 'youtube'"
-									:href="`https://youtube.com/watch?v=${item.id}`"
-									target="_blank"
-								>
-									{{ item.id }}
-								</a>
-								<a
-									v-else-if="item.source_type === 'local'"
-									:title="item.id"
-								>
-									{{ item.id }}
-								</a>
-								<span
-									v-else
-									:title="item.id"
-								>
-									{{ item.id.substring(0, 12) }}...
+
+								<span class="clamp-1">
+									<a
+										v-if="item.source_type === 'youtube'"
+										:href="`https://youtube.com/watch?v=${item.id}`"
+										target="_blank"
+									>
+										{{ item.id }}
+									</a>
+									<a
+										v-else-if="item.source_type === 'local'"
+										:title="item.id"
+									>
+										{{ item.id }}
+									</a>
+									<span
+										v-else
+										:title="item.id"
+									>
+										{{ item.id.substring(0, 12) }}...
+									</span>
 								</span>
-							</p>
-							<p>
-								<strong>Game:</strong> {{ item.gameTitle }}
-							</p>
-							<p>
-								<strong>Length:</strong> {{ formatVideoLength(item.length) }}
-							</p>
-						</v-card-subtitle>
+							</div>
+							<div
+								class="clamp-1"
+								:title="item.gameTitle"
+							>
+								{{ item.gameTitle }} · {{ formatVideoLength(item.length) }}
+							</div>
+						</div>
 					</v-card>
 				</v-hover>
-			</v-col>
-		</v-row>
-	</v-container>
+			</div>
+		</div>
 
-	<v-card
-		v-if="viewMode === 'list'"
-		class="mx-4 mb-4"
-		style="height: 70vh;"
-	>
-		<v-virtual-scroll
-			:items="sortedVideos"
-			height="100%"
-			item-height="100"
+		<v-card
+			v-else
+			class="page-area ma-4"
+			flat
 		>
-			<template #default="{ item }">
-				<v-list-item
-					class="py-2"
-					@click="selectionMode ? toggleVideoSelection(item.id) : null"
-				>
-					<template #prepend>
-						<div
-							v-if="selectionMode"
-							class="mr-4 d-flex align-center"
-						>
-							<v-checkbox-btn
-								:model-value="isVideoSelected(item.id)"
-								@click.stop="toggleVideoSelection(item.id)"
+			<v-virtual-scroll
+				:items="sortedVideos"
+				height="100%"
+				item-height="100"
+			>
+				<template #default="{ item }">
+					<v-list-item
+						class="py-2"
+						@click="selectionMode ? toggleVideoSelection(item.id) : null"
+					>
+						<template #prepend>
+							<div
+								v-if="selectionMode"
+								class="mr-4 d-flex align-center"
+							>
+								<v-checkbox-btn
+									:model-value="isVideoSelected(item.id)"
+									@click.stop="toggleVideoSelection(item.id)"
+								/>
+							</div>
+
+							<v-img
+								:src="item.thumbnail_url || placeholderImage"
+								:lazy-src="placeholderImage"
+								cover
+								width="140"
+								aspect-ratio="16/9"
+								class="mr-4 rounded"
 							/>
-						</div>
+						</template>
 
-						<v-img
-							:src="item.thumbnail_url || placeholderImage"
-							:lazy-src="placeholderImage"
-							cover
-							width="140"
-							aspect-ratio="16/9"
-							class="mr-4 rounded"
-						/>
-					</template>
+						<v-list-item-title class="text-h6">
+							{{ item.title }}
+						</v-list-item-title>
 
-					<v-list-item-title class="text-h6">
-						{{ item.title }}
-					</v-list-item-title>
-
-					<v-list-item-subtitle class="mt-1">
-						<v-chip
-							v-if="item.source_type === 'local'"
-							color="blue"
-							size="x-small"
-							density="compact"
-							class="mr-2"
-						>
-							LOCAL
-						</v-chip>
-						<v-chip
-							v-else
-							color="red"
-							size="x-small"
-							density="compact"
-							class="mr-2"
-						>
-							YOUTUBE
-						</v-chip>
-						<strong class="mr-2">{{ item.gameTitle }}</strong>
-						<v-icon
-							size="small"
-							class="mr-1"
-						>
-							mdi-clock-outline
-						</v-icon>
-						{{ formatVideoLength(item.length) }}
-					</v-list-item-subtitle>
-
-					<template #append>
-						<div class="d-flex align-center">
-							<v-btn
-								icon="mdi-clock-outline"
-								variant="text"
-								color="orange-darken-4"
+						<v-list-item-subtitle class="mt-1">
+							<v-chip
+								v-if="item.source_type === 'local'"
+								color="blue"
+								size="x-small"
+								density="compact"
+								class="mr-2"
+							>
+								LOCAL
+							</v-chip>
+							<v-chip
+								v-else
+								color="red"
+								size="x-small"
+								density="compact"
+								class="mr-2"
+							>
+								YOUTUBE
+							</v-chip>
+							<strong class="mr-2">{{ item.gameTitle }}</strong>
+							<v-icon
+								size="small"
 								class="mr-1"
-								@click.stop="queueVideo(item.id)"
 							>
-								<v-tooltip
-									activator="parent"
-									location="top"
-								>
-									Queue Video
-								</v-tooltip>
-								<v-icon>mdi-clock-outline</v-icon>
-							</v-btn>
+								mdi-clock-outline
+							</v-icon>
+							{{ formatVideoLength(item.length) }}
+						</v-list-item-subtitle>
 
-							<v-btn
-								icon="mdi-plus"
-								variant="text"
-								color="blue-darken-1"
-								class="mr-1"
-								@click.stop="openAddToPlaylistDialog(item)"
-							>
-								<v-tooltip
-									activator="parent"
-									location="top"
+						<template #append>
+							<div class="d-flex align-center">
+								<v-btn
+									icon="mdi-clock-outline"
+									variant="text"
+									color="orange-darken-4"
+									class="mr-1"
+									@click.stop="queueVideo(item.id)"
 								>
-									Add to Playlist
-								</v-tooltip>
-								<v-icon>mdi-plus</v-icon>
-							</v-btn>
+									<v-tooltip
+										activator="parent"
+										location="top"
+									>
+										Queue Video
+									</v-tooltip>
+									<v-icon>mdi-clock-outline</v-icon>
+								</v-btn>
 
-							<v-btn
-								icon="mdi-file-edit"
-								variant="text"
-								color="green-darken-1"
-								class="mr-1"
-								@click.stop="openEditVideoDialog(item)"
-							>
-								<v-tooltip
-									activator="parent"
-									location="top"
+								<v-btn
+									icon="mdi-plus"
+									variant="text"
+									color="blue-darken-1"
+									class="mr-1"
+									@click.stop="openAddToPlaylistDialog(item)"
 								>
-									Edit
-								</v-tooltip>
-								<v-icon>mdi-file-edit</v-icon>
-							</v-btn>
+									<v-tooltip
+										activator="parent"
+										location="top"
+									>
+										Add to Playlist
+									</v-tooltip>
+									<v-icon>mdi-plus</v-icon>
+								</v-btn>
 
-							<v-btn
-								icon="mdi-trash-can"
-								variant="text"
-								color="red-darken-1"
-								@click.stop="openDeleteDialog(item)"
-							>
-								<v-tooltip
-									activator="parent"
-									location="top"
+								<v-btn
+									icon="mdi-file-edit"
+									variant="text"
+									color="green-darken-1"
+									class="mr-1"
+									@click.stop="openEditVideoDialog(item)"
 								>
-									Delete
-								</v-tooltip>
-								<v-icon>mdi-trash-can</v-icon>
-							</v-btn>
-						</div>
-					</template>
-				</v-list-item>
-				<v-divider />
-			</template>
-		</v-virtual-scroll>
-	</v-card>
+									<v-tooltip
+										activator="parent"
+										location="top"
+									>
+										Edit
+									</v-tooltip>
+									<v-icon>mdi-file-edit</v-icon>
+								</v-btn>
 
-	<v-col
-		v-if="sortedVideos.length === 0 && videos.length > 0"
-		cols="12"
-		class="text-center mt-5"
+								<v-btn
+									icon="mdi-trash-can"
+									variant="text"
+									color="red-darken-1"
+									@click.stop="openDeleteDialog(item)"
+								>
+									<v-tooltip
+										activator="parent"
+										location="top"
+									>
+										Delete
+									</v-tooltip>
+									<v-icon>mdi-trash-can</v-icon>
+								</v-btn>
+							</div>
+						</template>
+					</v-list-item>
+					<v-divider />
+				</template>
+			</v-virtual-scroll>
+		</v-card>
+	</div>
+
+	<v-dialog
+		v-model="deleteDialog"
+		width="auto"
 	>
-		<p>No videos found matching your search and filter criteria.</p>
-	</v-col>
-	<v-col
-		v-if="videos.length === 0 && !isLoading"
-		cols="12"
-		class="text-center mt-5"
-	>
-		<p>No videos available. Try scanning for local videos or adding YouTube videos.</p>
-	</v-col>
+		<v-card>
+			<v-card-title>
+				Deleting {{ isDeletingMultiple ? `${selectedVideoIds.length} videos` : deletingVideo.title }}
+			</v-card-title>
+			<v-card-text>
+				<span v-if="isDeletingMultiple">
+					Do you really want to delete these {{ selectedVideoIds.length }} videos?
+				</span>
+				<span v-else>
+					Do you really want to delete "{{ deletingVideo.title }}"?
+				</span>
+
+				<v-checkbox
+					v-model="forceDelete"
+					label="Force delete (removes from all playlists and random list)"
+				/>
+			</v-card-text>
+			<v-card-actions>
+				<v-spacer />
+				<v-btn
+					color="red-darken-1"
+					variant="text"
+					@click="closeDeleteDialog"
+				>
+					Cancel
+				</v-btn>
+				<v-btn
+					color="green-darken-1"
+					variant="text"
+					:loading="isLoading"
+					@click="confirmDelete"
+				>
+					Delete
+				</v-btn>
+			</v-card-actions>
+		</v-card>
+	</v-dialog>
 
 	<v-dialog
 		v-model="scanDialog"
@@ -1031,19 +947,18 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { useDisplay } from 'vuetify';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
+import { useCardGrid } from '@/cardGrid';
 import SelectGameDialog from '@/composables/SelectGameDialog.vue';
 import SelectPlaylistDialog from '@/composables/SelectPlaylistDialog.vue';
 import { formatClock } from '@/duration';
 import ky, { isLoading } from '@/ky';
 import { socket } from '@/socket';
-import { chunkItems, debounce } from '@/utils';
+import { debounce } from '@/utils';
 
 const videos = ref([]);
 const videoSearch = ref('');
-const page = ref(1);
 const snackbar = ref(false);
 const snackbarText = ref('');
 const isScanning = ref(false);
@@ -1136,8 +1051,6 @@ const getGameThumbnailURL = () => selectedGame.value?.thumbnail_url || placehold
 const getGameTitle = () => selectedGame.value?.title || 'N/A';
 const getGameID = () => selectedGame.value?.id || 'N/A';
 
-const { name } = useDisplay();
-
 const sortedVideos = computed(() => {
 	const sourceFiltered = videos.value.filter(video => {
 		if (sourceFilter.value === 'all') return true;
@@ -1186,20 +1099,7 @@ const toggleSelectAllVisible = () => {
 	}
 };
 
-const chunkedVideos = computed(() => {
-	let chunk;
-	switch (name.value) {
-		case 'xs': chunk = 2; break;
-		case 'sm': chunk = 2; break;
-		case 'md': chunk = 4; break;
-		case 'lg': chunk = 6; break;
-		case 'xl': chunk = 8; break;
-		case 'xxl': chunk = 12; break;
-		default: chunk = 12; break;
-	}
-
-	return chunkItems(sortedVideos.value, chunk);
-});
+const { area, page, pageCount, pageItems, gridStyle, infoStyle } = useCardGrid(sortedVideos, { min: 180, max: 340, ratio: 16 / 9, info: 100 });
 
 const disableAddVideo = computed(() => {
 	if (!selectedVideo.value?.id || !selectedGame.value?.id) return true;
@@ -1220,12 +1120,6 @@ const canSaveEdit = computed(() => {
 watch([videoSearch, sourceFilter, sortBy, sortDesc], () => {
 	page.value = 1;
 });
-
-watch(chunkedVideos, newValue => {
-	if (page.value > newValue.length) {
-		page.value = Math.max(1, newValue.length);
-	}
-}, { immediate: false });
 
 watch(searchInput, newValue => {
 	if (createVideoDialog.value && newValue !== '') {

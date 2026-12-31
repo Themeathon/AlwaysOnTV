@@ -1,325 +1,312 @@
 <template>
 	<v-container
 		fluid
-		class="h-100"
+		class="page"
+		style="min-height: 560px;"
 	>
-		<div
-			class="d-flex flex-column h-100"
+		<v-tabs
+			v-if="!isSplit"
+			v-model="section"
+			color="primary"
+			grow
+			class="flex-0-0 mb-3"
 		>
-			<v-row>
-				<v-col
-					sm="12"
-					xl="6"
-				>
-					<v-card
-						class="h-100"
-					>
-						<div class="d-flex flex-column h-100">
-							<div class="my-4">
-								<div class="d-flex align-center flex-wrap mr-4">
-									<v-card-title class="text-h3 mb-4">
-										Queue
-									</v-card-title>
+			<v-tab
+				value="queue"
+				prepend-icon="mdi-playlist-play"
+				:text="`Queue (${getQueueLength})`"
+			/>
+			<v-tab
+				value="history"
+				prepend-icon="mdi-history"
+				:text="`History (${getHistoryLength})`"
+			/>
+		</v-tabs>
 
-									<v-spacer />
+		<div class="dashboard">
+			<v-card v-if="isSplit || section === 'queue'">
+				<div class="d-flex flex-column h-100">
+					<div class="mt-2 mb-3">
+						<div class="d-flex align-center flex-wrap mr-4">
+							<v-card-title class="text-h3">
+								Queue
+							</v-card-title>
 
-									<div class="d-flex flex-wrap justify-end ga-2 ml-4 mb-4">
+							<v-spacer />
+
+							<div class="d-flex flex-wrap justify-end ga-2 ml-4">
+								<v-btn
+									color="blue"
+									variant="outlined"
+									prepend-icon="mdi-plus"
+									@click="openSelectVideoDialog"
+								>
+									Video
+								</v-btn>
+
+								<v-btn
+									color="blue"
+									variant="outlined"
+									prepend-icon="mdi-plus"
+									@click="openSelectPlaylistDialog"
+								>
+									Playlist
+								</v-btn>
+
+								<v-btn
+									color="green"
+									variant="outlined"
+									prepend-icon="mdi-plus"
+									@click="openAddRandomVideosDialog"
+								>
+									Random Videos
+								</v-btn>
+
+								<v-btn
+									color="red"
+									variant="outlined"
+									prepend-icon="mdi-delete"
+									:disabled="isQueueEmpty"
+									@click="deleteDialog = true"
+								>
+									Clear
+								</v-btn>
+							</div>
+						</div>
+
+						<v-card-subtitle v-if="isQueueEmpty">
+							The queue is empty.
+						</v-card-subtitle>
+						<v-card-subtitle v-else>
+							<strong>{{ getQueueLength }}</strong> {{ getQueueLength === 1 ? 'video' : 'videos' }} in the queue ·
+							<strong>Estimated length:</strong> {{ queueLength }}
+						</v-card-subtitle>
+
+						<v-card-text class="pb-0">
+							<v-row>
+								<v-col cols="3">
+									<v-img
+										:src="currentVideo.thumbnail_url"
+										:lazy-src="placeholderImage"
+										:aspect-ratio="16/9"
+										max-width="220"
+										cover
+										class="rounded"
+									/>
+								</v-col>
+								<v-col
+									cols="12"
+									md="9"
+									class="d-flex flex-column text-center"
+								>
+									<span class="text-h5 font-weight-medium">{{ currentVideo.title }}</span>
+
+									<v-slider
+										v-model="sliderValue"
+										class="mt-2"
+										:min="0"
+										:max="videoLength"
+										:disabled="controlsDisabled || videoLoading"
+										density="compact"
+										hide-details
+										thumb-label
+										@start="sliderStartDrag"
+										@end="sliderEndDrag"
+									>
+										<template #thumb-label="{}">
+											{{ videoThumb }}
+										</template>
+									</v-slider>
+
+									<span class="text-subtitle-1">{{ videoProgressString }}</span>
+
+									<div class="d-flex flex-row">
+										<v-spacer />
 										<v-btn
-											color="blue"
-											variant="outlined"
-											prepend-icon="mdi-plus"
-											@click="openSelectVideoDialog"
+											class="mr-2"
+											:icon="videoPlaying ? 'mdi-pause' : 'mdi-play'"
+											:disabled="controlsDisabled"
+											:loading="videoLoading"
+											@click="updatePlayingState"
 										>
-											Video
-										</v-btn>
-
-										<v-btn
-											color="blue"
-											variant="outlined"
-											prepend-icon="mdi-plus"
-											@click="openSelectPlaylistDialog"
-										>
-											Playlist
-										</v-btn>
-
-										<v-btn
-											color="green"
-											variant="outlined"
-											prepend-icon="mdi-plus"
-											@click="openAddRandomVideosDialog"
-										>
-											Random Videos
-										</v-btn>
-
-										<v-btn
-											color="red"
-											variant="outlined"
-											prepend-icon="mdi-delete"
-											:disabled="isQueueEmpty"
-											@click="deleteDialog = true"
-										>
-											Clear
-										</v-btn>
-									</div>
-								</div>
-
-								<v-card-subtitle v-if="isQueueEmpty">
-									The queue is empty.
-								</v-card-subtitle>
-								<v-card-subtitle v-else>
-									<p v-if="getQueueLength === 1">
-										There is <strong>{{ getQueueLength }}</strong> video in the queue
-									</p>
-									<p v-else>
-										There are <strong>{{ getQueueLength }}</strong> videos in the queue
-									</p>
-
-									<p>
-										<strong>Estimated length:</strong> {{ queueLength }}
-									</p>
-								</v-card-subtitle>
-
-								<v-card-text class="pb-0">
-									<v-row>
-										<v-col cols="3">
-											<v-img
-												:src="currentVideo.thumbnail_url"
-												:lazy-src="placeholderImage"
-												:aspect-ratio="16/9"
-												width="auto"
-												cover
-												class="mr-5"
-											/>
-										</v-col>
-										<v-col
-											cols="12"
-											md="9"
-											class="d-flex flex-column text-center"
-										>
-											<span class="text-h5 mb-2 font-weight-medium">{{ currentVideo.title }}</span>
-
-											<v-slider
-												v-model="sliderValue"
-												class="mt-5"
-												:min="0"
-												:max="videoLength"
-												:disabled="controlsDisabled || videoLoading"
-												density="compact"
-												hide-details
-												thumb-label
-												@start="sliderStartDrag"
-												@end="sliderEndDrag"
+											<v-tooltip
+												activator="parent"
+												location="top"
+												:eager="false"
 											>
-												<template #thumb-label="{}">
-													{{ videoThumb }}
-												</template>
-											</v-slider>
-
-											<span class="text-subtitle-1">{{ videoProgressString }}</span>
-
-											<div class="d-flex flex-row">
-												<v-spacer />
-												<v-btn
-													class="mr-2"
-													:icon="videoPlaying ? 'mdi-pause' : 'mdi-play'"
-													:disabled="controlsDisabled"
-													:loading="videoLoading"
-													@click="updatePlayingState"
-												>
-													<v-tooltip
-														activator="parent"
-														location="top"
-														:eager="false"
-													>
-														{{ controlsDisabledReason || (videoPlaying ? 'Pause' : 'Play') }}
-													</v-tooltip>
-													<v-icon />
-												</v-btn>
-												<v-btn
-													class="mr-2"
-													icon="mdi-skip-next"
-													:disabled="controlsDisabled"
-													:loading="videoLoading"
-													@click="skipVideo"
-												>
-													<v-tooltip
-														activator="parent"
-														location="top"
-														:eager="false"
-													>
-														{{ controlsDisabledReason || 'Skip' }}
-													</v-tooltip>
-													<v-icon />
-												</v-btn>
-												<v-btn
-													icon="mdi-refresh"
-													:disabled="controlsDisabled"
-													:loading="videoLoading"
-													@click="refreshVideo"
-												>
-													<v-tooltip
-														activator="parent"
-														location="top"
-														:eager="false"
-													>
-														{{ controlsDisabledReason || 'Refresh' }}
-													</v-tooltip>
-													<v-icon />
-												</v-btn>
-												<v-spacer />
-											</div>
-										</v-col>
-									</v-row>
-								</v-card-text>
-							</div>
-
-							<v-divider thickness="3" />
-
-							<v-card-text
-								style="position: relative; height:100%;"
-								class="pa-2"
-								:class="{ 'list-area': !isQueueEmpty }"
-							>
-								<v-virtual-scroll
-									style="position: absolute; left: 0; right: 0; top: 0; bottom: 0;"
-									:items="queueData.items"
-									item-height="100"
-									class="px-2"
-								>
-									<template #default="{ item, index }">
-										<QueueVideoItem
-											:item="item || {}"
-											:index="index"
-
-											:loading="isLoading"
-											:is-drag-source="draggedItem && draggedItemIndex === index"
-											:is-drag-target="dragOverIndex === index && draggedItem && draggedItemIndex !== index"
-
-											@open-edit-pos="openEditQueuePositionDialog"
-											@delete-from-queue="deleteVideoFromQueue"
-											@edit-pos-start="editQueuePositionStart"
-											@edit-pos-end="editQueuePositionEnd"
-
-											@drag-start="onDragStart"
-											@drag-enter="onDragEnter"
-											@drag-end="onDragEnd"
-											@drop="onDrop"
-										/>
-									</template>
-								</v-virtual-scroll>
-							</v-card-text>
-						</div>
-					</v-card>
-				</v-col>
-				<v-col
-					sm="12"
-					xl="6"
-				>
-					<v-card
-						class="h-100"
-					>
-						<div class="d-flex flex-column h-100">
-							<div class="my-4">
-								<v-card-title class="text-h3 my-4">
-									History
-								</v-card-title>
-								<v-card-subtitle v-if="isHistoryEmpty">
-									The history is empty.
-								</v-card-subtitle>
-								<v-card-subtitle v-else>
-									<p v-if="getHistoryLength === 1">
-										There is <strong>{{ getHistoryLength }}</strong> video in the history
-									</p>
-									<p v-else>
-										There are <strong>{{ getHistoryLength }}</strong> videos in the history
-									</p>
-								</v-card-subtitle>
-							</div>
-
-							<v-divider thickness="3" />
-
-							<v-card-text
-								style="position: relative; height:100%;"
-								:class="{ 'list-area': !isHistoryEmpty }"
-							>
-								<v-virtual-scroll
-									style="position: absolute; left: 0; right: 0; top: 0; bottom: 0;"
-									:items="historyData.items.filter(video => video?.id)"
-									item-height="100"
-								>
-									<template #default="{ item }">
-										<v-list-item
-											class="py-4"
-											link
+												{{ controlsDisabledReason || (videoPlaying ? 'Pause' : 'Play') }}
+											</v-tooltip>
+											<v-icon />
+										</v-btn>
+										<v-btn
+											class="mr-2"
+											icon="mdi-skip-next"
+											:disabled="controlsDisabled"
+											:loading="videoLoading"
+											@click="skipVideo"
 										>
-											<v-list-item-title>
-												{{ item.title }}
-											</v-list-item-title>
+											<v-tooltip
+												activator="parent"
+												location="top"
+												:eager="false"
+											>
+												{{ controlsDisabledReason || 'Skip' }}
+											</v-tooltip>
+											<v-icon />
+										</v-btn>
+										<v-btn
+											icon="mdi-refresh"
+											:disabled="controlsDisabled"
+											:loading="videoLoading"
+											@click="refreshVideo"
+										>
+											<v-tooltip
+												activator="parent"
+												location="top"
+												:eager="false"
+											>
+												{{ controlsDisabledReason || 'Refresh' }}
+											</v-tooltip>
+											<v-icon />
+										</v-btn>
+										<v-spacer />
+									</div>
+								</v-col>
+							</v-row>
+						</v-card-text>
+					</div>
 
-											<v-list-item-subtitle>
-												<strong>Game:</strong> {{ item.game?.title || item.gameId }}
-												<br />
-												<strong>Played At:</strong> {{ item.played_at }}
-											</v-list-item-subtitle>
+					<v-divider thickness="3" />
 
-											<template #prepend>
-												<v-img
-													:src="item.thumbnail_url"
-													:lazy-src="placeholderImage"
-													:aspect-ratio="16/9"
-													width="125"
-													cover
-													class="mr-5"
-												/>
+					<v-card-text
+						style="position: relative;"
+						class="pa-2"
+					>
+						<v-virtual-scroll
+							style="position: absolute; left: 0; right: 0; top: 0; bottom: 0;"
+							:items="queueData.items"
+							item-height="100"
+							class="px-2"
+						>
+							<template #default="{ item, index }">
+								<QueueVideoItem
+									:item="item || {}"
+									:index="index"
 
-												<v-btn
-													v-if="item.source_type !== 'local'"
-													icon="mdi-youtube"
-													size="x-small"
-													variant="tonal"
-													class="mr-3"
-													color="red"
-													:href="'https://youtu.be/' + item.id"
-													target="_blank"
-												>
-													<v-tooltip
-														activator="parent"
-														location="top"
-														:eager="false"
-													>
-														Watch On YouTube
-													</v-tooltip>
-													<v-icon />
-												</v-btn>
-											</template>
+									:loading="isLoading"
+									:is-drag-source="draggedItem && draggedItemIndex === index"
+									:is-drag-target="dragOverIndex === index && draggedItem && draggedItemIndex !== index"
 
-											<template #append>
-												<v-btn
-													icon="mdi-clock-outline"
-													size="x-small"
-													color="orange-darken-4"
-													variant="tonal"
-													class="mr-1"
-													@click="addToQueueFromHistory(item.id)"
-												>
-													<v-tooltip
-														activator="parent"
-														location="top"
-														:eager="false"
-													>
-														Queue Video
-													</v-tooltip>
-													<v-icon />
-												</v-btn>
-											</template>
-										</v-list-item>
+									@open-edit-pos="openEditQueuePositionDialog"
+									@delete-from-queue="deleteVideoFromQueue"
+									@edit-pos-start="editQueuePositionStart"
+									@edit-pos-end="editQueuePositionEnd"
+
+									@drag-start="onDragStart"
+									@drag-enter="onDragEnter"
+									@drag-end="onDragEnd"
+									@drop="onDrop"
+								/>
+							</template>
+						</v-virtual-scroll>
+					</v-card-text>
+				</div>
+			</v-card>
+			<v-card v-if="isSplit || section === 'history'">
+				<div class="d-flex flex-column h-100">
+					<div class="mt-2 mb-3">
+						<v-card-title class="text-h3">
+							History
+						</v-card-title>
+						<v-card-subtitle v-if="isHistoryEmpty">
+							The history is empty.
+						</v-card-subtitle>
+						<v-card-subtitle v-else>
+							<strong>{{ getHistoryLength }}</strong> {{ getHistoryLength === 1 ? 'video' : 'videos' }} in the history
+						</v-card-subtitle>
+					</div>
+
+					<v-divider thickness="3" />
+
+					<v-card-text
+						style="position: relative;"
+					>
+						<v-virtual-scroll
+							style="position: absolute; left: 0; right: 0; top: 0; bottom: 0;"
+							:items="historyData.items.filter(video => video?.id)"
+							item-height="100"
+						>
+							<template #default="{ item }">
+								<v-list-item
+									class="py-4"
+									link
+								>
+									<v-list-item-title>
+										{{ item.title }}
+									</v-list-item-title>
+
+									<v-list-item-subtitle>
+										<strong>Game:</strong> {{ item.game?.title || item.gameId }}
+										<br />
+										<strong>Played At:</strong> {{ item.played_at }}
+									</v-list-item-subtitle>
+
+									<template #prepend>
+										<v-img
+											:src="item.thumbnail_url"
+											:lazy-src="placeholderImage"
+											:aspect-ratio="16/9"
+											width="125"
+											cover
+											class="mr-5"
+										/>
+
+										<v-btn
+											v-if="item.source_type !== 'local'"
+											icon="mdi-youtube"
+											size="x-small"
+											variant="tonal"
+											class="mr-3"
+											color="red"
+											:href="'https://youtu.be/' + item.id"
+											target="_blank"
+										>
+											<v-tooltip
+												activator="parent"
+												location="top"
+												:eager="false"
+											>
+												Watch On YouTube
+											</v-tooltip>
+											<v-icon />
+										</v-btn>
 									</template>
-								</v-virtual-scroll>
-							</v-card-text>
-						</div>
-					</v-card>
-				</v-col>
-			</v-row>
+
+									<template #append>
+										<v-btn
+											icon="mdi-clock-outline"
+											size="x-small"
+											color="orange-darken-4"
+											variant="tonal"
+											class="mr-1"
+											@click="addToQueueFromHistory(item.id)"
+										>
+											<v-tooltip
+												activator="parent"
+												location="top"
+												:eager="false"
+											>
+												Queue Video
+											</v-tooltip>
+											<v-icon />
+										</v-btn>
+									</template>
+								</v-list-item>
+							</template>
+						</v-virtual-scroll>
+					</v-card-text>
+				</div>
+			</v-card>
 		</div>
 	</v-container>
 
@@ -500,6 +487,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useDisplay } from 'vuetify';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
 import AddRandomVideosDialog from '@/composables/AddRandomVideosDialog.vue';
@@ -509,6 +497,11 @@ import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
 import { formatClock, formatLong } from '@/duration';
 import ky, { getErrorMessage, isLoading } from '@/ky';
 import { asyncEmit, socket } from '@/socket';
+
+// Queue and history share the page on wide windows, otherwise each gets a tab
+const { width } = useDisplay();
+const isSplit = computed(() => width.value >= 1600);
+const section = ref('queue');
 
 const videoProgress = ref(0);
 const videoLength = ref(0);
@@ -1006,8 +999,13 @@ const addNewPlaylistToQueue = async () => {
 </script>
 
 <style scoped>
-.list-area {
-	min-height: 400px;
+.dashboard {
+	display: grid;
+	flex: 1 1 0;
+	grid-auto-columns: minmax(0, 1fr);
+	grid-auto-flow: column;
+	gap: 16px;
+	min-height: 0;
 }
 
 .v-card-title span {

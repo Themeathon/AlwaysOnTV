@@ -1,6 +1,6 @@
 <template>
-	<v-container class="h-100">
-		<v-card class="mx-auto h-100">
+	<v-container class="page">
+		<v-card class="w-100 flex-1-1-0 overflow-hidden">
 			<div class="d-flex flex-column h-100">
 				<v-card-text>
 					<div class="d-flex align-center">

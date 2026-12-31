@@ -127,7 +127,7 @@
 
 			<v-card-text
 				class="mt-4"
-				style="position: relative; height: 800px;"
+				style="position: relative; height: min(800px, 60dvh);"
 			>
 				<v-virtual-scroll
 					style="position: absolute; left: 0; right: 0; top: 0; bottom: 0;"
