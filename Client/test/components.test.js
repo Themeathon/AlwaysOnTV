@@ -500,6 +500,44 @@ describe('Settings.vue notifications', () => {
 	});
 });
 
+describe('Settings.vue search', () => {
+	it('opens the tab of a match, highlights it and only dims the rest', async () => {
+		mocks.kyGet.mockResolvedValue({ twitch: {}, youtube: {}, local_media: {}, obs: { fallback_enabled: false }, notifications: { discord_enabled: false } });
+		const wrapper = await mountWithVuetify(Settings);
+		await flushPromises();
+		const form = wrapper.vm.$.setupState;
+		const search = async text => {
+			await wrapper.find('[role="searchbox"]').setValue(text);
+			await flushPromises();
+			return wrapper.findAll('.setting-item--match').map(item => item.text());
+		};
+		expect(form.tab).toBe('playback');
+
+		// Only shown once the switch is on, so the switch is found instead
+		expect(await search('WEBHOOK url')).toEqual([expect.stringContaining('Send messages to Discord')]);
+		expect(form.tab).toBe('notifications');
+		expect(wrapper.find('.tab--match').text()).toBe('Notifications');
+		expect(wrapper.find('[role="status"]').text()).toBe('1 matching setting in Notifications');
+		const dimmed = wrapper.findAll('.setting-item--dimmed');
+		expect(dimmed.length).toBeGreaterThan(20);
+		expect(wrapper.find('.setting-item--dimmed input[type="checkbox"]').attributes('disabled')).toBeUndefined();
+
+		// Other tabs can still be opened during a search
+		form.tab = 'updates';
+		await flushPromises();
+		expect(form.tab).toBe('updates');
+
+		expect(await search('no such thing')).toEqual([]);
+		expect(wrapper.find('[role="status"]').text()).toBe('No setting found');
+		expect(wrapper.find('.setting-item--dimmed').exists()).toBe(false);
+
+		await search('cookies');
+		expect(form.tab).toBe('youtube-access');
+		await search('');
+		expect(wrapper.find('.setting-item--match, .setting-item--dimmed, .tab--dimmed').exists()).toBe(false);
+	});
+});
+
 describe('Settings.vue unsaved changes', () => {
 	it('marks the tabs that changed or miss a value, and says so next to the save button', async () => {
 		mocks.kyGet.mockResolvedValue({
