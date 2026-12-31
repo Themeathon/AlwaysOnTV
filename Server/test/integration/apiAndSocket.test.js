@@ -281,7 +281,16 @@ describe('API and Socket.io integration', () => {
 		assert.equal(res.status, 200);
 
 		res = await fetch(`${baseUrl}/api/queue/current`, { headers: AUTH_HEADERS });
-		assert.equal((await res.json()).data.id, 'vidApi00001');
+		const current = (await res.json()).data;
+		assert.equal(current.id, 'vidApi00001');
+
+		// A player leaving an older play joins the current one instead of advancing
+		res = await fetch(`${baseUrl}/api/queue/next`, {
+			method: 'POST',
+			headers: AUTH_HEADERS,
+			body: JSON.stringify({ playId: 'older-play' }),
+		});
+		assert.equal((await res.json()).data.play_id, current.play_id);
 
 		res = await fetch(`${baseUrl}/api/queue`, { headers: AUTH_HEADERS });
 		assert.equal((await res.json()).data.current_video.id, 'vidApi00001');
@@ -441,5 +450,43 @@ describe('API and Socket.io integration', () => {
 		const disconnectInactivePromise = waitForEvent(dashboard, 'player_status');
 		player.disconnect();
 		assert.deepEqual(await disconnectInactivePromise, { active: false });
+	});
+
+	it('lets one player lead playback, prefers OBS, and hands over when the leader leaves', async () => {
+		const [dashboard, first, second, obs] = await Promise.all(
+			Array.from({ length: 4 }, () => connectSocket(baseUrl, 'AlwaysOnTV')),
+		);
+		sockets.push(dashboard, first, second, obs);
+		const { play_id: playId } = VideoQueue.getCurrentVideo();
+		assert.ok(playId);
+
+		const times = [];
+		dashboard.on('update_dashboard', msg => times.push(msg.time));
+		// The server answers in order, so a reply means the update before it was handled
+		const update = async (player, msg) => {
+			player.emit('playback_update', { length: 180, playId, ...msg });
+			const handled = waitForEvent(player, 'request_video_time');
+			player.emit('request_video_time');
+			await handled;
+		};
+
+		await update(first, { time: 10 });
+		await update(second, { time: 5 });
+		await update(first, { time: 11, playId: 'older-play' });
+		await update(obs, { time: 20, isObs: true });
+		await update(first, { time: 12 });
+
+		const registered = waitForEvent(dashboard, 'player_status');
+		obs.emit('player_register');
+		await registered;
+		const gone = waitForEvent(dashboard, 'player_status');
+		obs.disconnect();
+		await gone;
+
+		const last = waitForEvent(dashboard, 'update_dashboard');
+		await update(second, { time: 21 });
+		await last;
+
+		assert.deepEqual(times, [10, 20, 21]);
 	});
 });

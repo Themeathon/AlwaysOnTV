@@ -173,6 +173,31 @@ describe('Queues', () => {
 			assert.equal(await VideoQueue.advanceQueue(), false);
 		});
 
+		it('advances once when several players ask for the next video', async () => {
+			let picks = 0;
+			// Same id every time, as with a one-video random playlist
+			RandomPlaylistDatabase.getRandomVideo = async () => {
+				picks++;
+				return { id: 'rand', title: 'Random', source_type: 'local' };
+			};
+			await VideoQueue.add({ id: 'rand', title: 'Random', source_type: 'local' });
+			const { play_id: playId } = VideoQueue.getCurrentVideo();
+
+			const [first, second] = await Promise.all([
+				VideoQueue.advanceQueue(playId),
+				VideoQueue.advanceQueue(playId),
+			]);
+			const late = await VideoQueue.advanceQueue(playId);
+
+			assert.equal(picks, 1);
+			assert.notEqual(first.play_id, playId);
+			assert.equal(second.play_id, first.play_id);
+			assert.equal(late.play_id, first.play_id);
+
+			await VideoQueue.advanceQueue(first.play_id);
+			assert.equal(picks, 2);
+		});
+
 		it('isVideoValid handles local videos, age restrictions, bot-check, and generic lookup errors', async () => {
 			let ytdlCalls = 0;
 			ytdl.getVideoInfo = async () => {

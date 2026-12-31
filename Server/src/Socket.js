@@ -7,6 +7,9 @@ import VideoDatabase from './db/VideoDatabase.js';
 import HistoryQueue from './queue/HistoryQueue.js';
 import VideoQueue from './queue/VideoQueue.js';
 
+// A leading player that is silent for this long (stalled, blocked) hands over to another one that plays
+const LEAD_TIMEOUT_MS = 3000;
+
 export default class Socket {
 	static {
 		this.io = false;
@@ -14,6 +17,8 @@ export default class Socket {
 		this.current_video_time = 0;
 		this.current_video_length = 0;
 		this.playerSockets = new Set();
+		// The one player whose position counts; the dashboard and all other players follow it
+		this.leader = {};
 	}
 
 	static setup(server) {
@@ -34,18 +39,22 @@ export default class Socket {
 			});
 
 			socket.on('player_unregister', () => {
+				if (this.leader.id === socket.id) this.leader = {};
 				if (this.playerSockets.delete(socket.id)) {
 					this.io.emit('player_status', { active: this.playerSockets.size > 0 });
 				}
 			});
 
 			socket.on('disconnect', () => {
+				if (this.leader.id === socket.id) this.leader = {};
 				if (this.playerSockets.delete(socket.id)) {
 					this.io.emit('player_status', { active: this.playerSockets.size > 0 });
 				}
 			});
 
 			socket.on('playback_update', msg => {
+				if (!this.claimLead(socket.id, msg)) return;
+
 				this.currentVideoTime = msg.time;
 				this.currentVideoLength = msg.length;
 
@@ -98,6 +107,20 @@ export default class Socket {
 		});
 	}
 
+	// OBS takes the lead from browser windows: it is what viewers see, so it should never have to jump
+	static claimLead(id, { playId, isObs }) {
+		if (playId && playId !== VideoQueue.getCurrentVideo().play_id) return false;
+
+		const leader = this.leader;
+		const isTaken = leader.id && leader.id !== id
+			&& leader.playId === playId
+			&& Date.now() - leader.seenAt < LEAD_TIMEOUT_MS;
+		if (isTaken && !(isObs && !leader.isObs)) return false;
+
+		this.leader = { id, playId, isObs, seenAt: Date.now() };
+		return true;
+	}
+
 	static get currentVideoTime() {
 		return this.current_video_time;
 	}
@@ -134,6 +157,7 @@ export default class Socket {
 			this.io = false;
 		}
 		this.playerSockets.clear();
+		this.leader = {};
 		this.resetCurrentVideoTime();
 	}
 }
