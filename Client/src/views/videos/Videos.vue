@@ -7,7 +7,7 @@
 				prepend-icon="mdi-youtube"
 				@click="openCreateVideoDialog"
 			>
-				Add YouTube video
+				<span class="hide-on-phone">Add&nbsp;</span>YouTube<span class="hide-on-phone">&nbsp;video</span>
 			</v-btn>
 			<v-btn
 				color="green"
@@ -16,7 +16,7 @@
 				:loading="isScanning"
 				@click="scanLocalVideos"
 			>
-				Add all Local Videos
+				<span class="hide-on-phone">Add all&nbsp;</span>Local<span class="hide-on-phone">&nbsp;Videos</span>
 			</v-btn>
 			<v-btn
 				color="blue"
@@ -71,8 +71,17 @@
 				density="compact"
 				max-width="320"
 			/>
+			<v-btn
+				class="phone-only"
+				:icon="showFilters ? 'mdi-filter-off' : 'mdi-filter'"
+				:aria-label="showFilters ? 'Hide filters' : 'Show filters'"
+				variant="text"
+				size="small"
+				@click="showFilters = !showFilters"
+			/>
 			<v-select
 				v-model="sortBy"
+				:class="{ 'hide-on-phone': !showFilters }"
 				:items="sortOptions"
 				item-title="title"
 				item-value="value"
@@ -85,6 +94,7 @@
 			<v-btn
 				icon
 				variant="text"
+				:class="{ 'hide-on-phone': !showFilters }"
 				@click="sortDesc = !sortDesc"
 			>
 				<v-icon>{{ sortDesc ? 'mdi-sort-descending' : 'mdi-sort-ascending' }}</v-icon>
@@ -130,6 +140,7 @@
 			</v-btn-toggle>
 			<v-chip-group
 				v-model="sourceFilter"
+				:class="{ 'hide-on-phone': !showFilters }"
 				mandatory
 				filter
 				selected-class="text-primary"
@@ -195,7 +206,7 @@
 								:aspect-ratio="16 / 9"
 							/>
 							<v-overlay
-								:model-value="isHovering && !selectionMode"
+								:model-value="canHover && isHovering && !selectionMode"
 								contained
 								class="align-center justify-center"
 								scrim="#000000"
@@ -268,6 +279,11 @@
 									</v-btn>
 								</div>
 							</v-overlay>
+							<ItemMenu
+								v-if="!canHover && !selectionMode"
+								class="card-menu"
+								:actions="actionsFor(item)"
+							/>
 							<v-overlay
 								:model-value="selectionMode"
 								contained
@@ -380,7 +396,7 @@
 								:lazy-src="placeholderImage"
 								cover
 								width="140"
-								aspect-ratio="16/9"
+								:aspect-ratio="16 / 9"
 								class="mr-4 rounded"
 							/>
 						</template>
@@ -419,7 +435,11 @@
 						</v-list-item-subtitle>
 
 						<template #append>
-							<div class="d-flex align-center">
+							<ItemMenu
+								class="phone-only"
+								:actions="actionsFor(item)"
+							/>
+							<div class="hide-on-phone d-flex align-center">
 								<v-btn
 									icon="mdi-clock-outline"
 									variant="text"
@@ -915,12 +935,13 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
 import { useCardGrid } from '@/cardGrid';
+import ItemMenu from '@/components/ItemMenu.vue';
 import SelectGameDialog from '@/composables/SelectGameDialog.vue';
 import SelectPlaylistDialog from '@/composables/SelectPlaylistDialog.vue';
 import { formatClock } from '@/duration';
 import ky, { isLoading } from '@/ky';
 import { socket } from '@/socket';
-import { debounce } from '@/utils';
+import { canHover, debounce } from '@/utils';
 
 const videos = ref([]);
 const videoSearch = ref('');
@@ -929,6 +950,8 @@ const snackbarText = ref('');
 const isScanning = ref(false);
 const sourceFilter = ref('all');
 
+// Always shown on larger windows
+const showFilters = ref(false);
 const viewMode = ref(localStorage.getItem('videos_view_mode') || 'grid');
 
 watch(viewMode, newValue => {
@@ -1064,7 +1087,7 @@ const toggleSelectAllVisible = () => {
 	}
 };
 
-const { area, page, pageCount, pageItems, gridStyle, infoStyle } = useCardGrid(sortedVideos, { min: 180, max: 340, ratio: 16 / 9, info: 100 });
+const { area, page, pageCount, pageItems, gridStyle, infoStyle } = useCardGrid(sortedVideos, { min: 180, max: 340, ratio: 16 / 9, info: 100, phoneColumns: 2 });
 
 const disableAddVideo = computed(() => {
 	if (!selectedVideo.value?.id || !selectedGame.value?.id) return true;
@@ -1391,6 +1414,13 @@ const deleteSelectedVideos = async () => {
 		isLoading.value = false;
 	}
 };
+
+const actionsFor = item => [
+	{ title: 'Queue Video', prependIcon: 'mdi-clock-outline', onClick: () => queueVideo(item.id) },
+	{ title: 'Add To Playlist', prependIcon: 'mdi-plus', onClick: () => openAddToPlaylistDialog(item) },
+	{ title: 'Edit Video', prependIcon: 'mdi-file-edit', onClick: () => openEditVideoDialog(item) },
+	{ title: 'Delete Video', prependIcon: 'mdi-trash-can', color: 'red', onClick: () => openDeleteDialog(item) },
+];
 
 const openSelectGameDialog = () => selectGameDialog.value.open();
 

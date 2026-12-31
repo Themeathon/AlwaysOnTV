@@ -55,7 +55,7 @@
 									cover
 									:aspect-ratio="3 / 4"
 									width="100"
-									class="mr-4"
+									class="poster mr-4"
 								/>
 							</template>
 						</v-list-item>
@@ -75,7 +75,7 @@
 									cover
 									:aspect-ratio="3 / 4"
 									width="100"
-									class="mr-4"
+									class="poster mr-4"
 								/>
 							</template>
 						</v-list-item>
@@ -151,7 +151,7 @@
 									cover
 									:aspect-ratio="3 / 4"
 									width="100"
-									class="mr-4"
+									class="poster mr-4"
 								/>
 							</template>
 						</v-list-item>

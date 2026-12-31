@@ -10,3 +10,6 @@ export function debounce(fn, wait) {
 		timer = setTimeout(fn, wait, ...args);
 	};
 }
+
+// Touch screens have no hover, so whatever only shows on hover needs another way there
+export const canHover = !window.matchMedia('(hover: none)').matches;

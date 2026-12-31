@@ -1,8 +1,7 @@
 <template>
 	<v-container
 		fluid
-		class="page"
-		style="min-height: 560px;"
+		class="page dashboard-page"
 	>
 		<v-tabs
 			v-if="!isSplit"
@@ -28,13 +27,16 @@
 				<div class="d-flex flex-column h-100">
 					<div class="mt-2 mb-3">
 						<div class="d-flex align-center flex-wrap mr-4">
-							<v-card-title class="text-h3">
+							<v-card-title
+								v-if="isSplit"
+								class="text-h3"
+							>
 								Queue
 							</v-card-title>
 
 							<v-spacer />
 
-							<div class="d-flex flex-wrap justify-end ga-2 ml-4">
+							<div class="queue-buttons d-flex flex-wrap justify-end ga-2 ml-4">
 								<v-btn
 									color="blue"
 									variant="outlined"
@@ -59,7 +61,7 @@
 									prepend-icon="mdi-plus"
 									@click="openAddRandomVideosDialog"
 								>
-									Random Videos
+									Random<span class="hide-on-phone">&nbsp;Videos</span>
 								</v-btn>
 
 								<v-btn
@@ -95,11 +97,10 @@
 									/>
 								</v-col>
 								<v-col
-									cols="12"
-									md="9"
+									cols="9"
 									class="d-flex flex-column text-center"
 								>
-									<span class="text-h5 font-weight-medium">{{ currentVideo.title }}</span>
+									<span class="text-h5 font-weight-medium clamp-2">{{ currentVideo.title }}</span>
 
 									<v-slider
 										v-model="sliderValue"
@@ -215,7 +216,10 @@
 			<v-card v-if="isSplit || section === 'history'">
 				<div class="d-flex flex-column h-100">
 					<div class="mt-2 mb-3">
-						<v-card-title class="text-h3">
+						<v-card-title
+							v-if="isSplit"
+							class="text-h3"
+						>
 							History
 						</v-card-title>
 						<v-card-subtitle v-if="isHistoryEmpty">
@@ -266,7 +270,7 @@
 											icon="mdi-youtube"
 											size="x-small"
 											variant="tonal"
-											class="mr-3"
+											class="hide-on-phone mr-3"
 											color="red"
 											:href="'https://youtu.be/' + item.id"
 											target="_blank"
@@ -283,12 +287,16 @@
 									</template>
 
 									<template #append>
+										<ItemMenu
+											class="phone-only"
+											:actions="historyActionsFor(item)"
+										/>
 										<v-btn
 											icon="mdi-clock-outline"
 											size="x-small"
 											color="orange-darken-4"
 											variant="tonal"
-											class="mr-1"
+											class="hide-on-phone mr-1"
 											@click="addToQueueFromHistory(item.id)"
 										>
 											<v-tooltip
@@ -490,6 +498,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useDisplay } from 'vuetify';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
+import ItemMenu from '@/components/ItemMenu.vue';
 import AddRandomVideosDialog from '@/composables/AddRandomVideosDialog.vue';
 import QueueVideoItem from '@/composables/QueueVideoItem.vue';
 import SelectPlaylistDialog from '@/composables/SelectPlaylistDialog.vue';
@@ -954,6 +963,11 @@ const clearQueue = async () => {
 	}
 };
 
+const historyActionsFor = item => [
+	{ title: 'Queue Video', prependIcon: 'mdi-clock-outline', onClick: () => addToQueueFromHistory(item.id) },
+	item.source_type !== 'local' && { title: 'Watch On YouTube', prependIcon: 'mdi-youtube', href: `https://youtu.be/${item.id}`, target: '_blank' },
+];
+
 const addToQueueFromHistory = async videoId => {
 	try {
 		await ky
@@ -999,6 +1013,10 @@ const addNewPlaylistToQueue = async () => {
 </script>
 
 <style scoped>
+.dashboard-page {
+	min-height: 560px;
+}
+
 .dashboard {
 	display: grid;
 	flex: 1 1 0;
@@ -1006,6 +1024,24 @@ const addNewPlaylistToQueue = async () => {
 	grid-auto-flow: column;
 	gap: 16px;
 	min-height: 0;
+}
+
+@media (max-width: 599.98px) {
+	.dashboard-page {
+		min-height: 480px;
+	}
+
+	.queue-buttons {
+		flex: 1 1 100%;
+		gap: 4px !important;
+		margin-bottom: 4px;
+	}
+
+	.queue-buttons .v-btn {
+		flex: 1 1 auto;
+		padding-inline: 6px;
+		font-size: 0.75rem;
+	}
 }
 
 .v-card-title span {

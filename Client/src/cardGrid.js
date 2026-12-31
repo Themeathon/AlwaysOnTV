@@ -3,10 +3,23 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { chunkItems } from '@/utils';
 
 const GAP = 16;
+// Phones scroll through longer pages instead of turning many tiny ones
+const PHONE_WIDTH = 560;
+const PHONE_GAP = 8;
+const PHONE_PAGE_SIZE = 24;
 
 // The largest cards that still fit two full rows. Too little height for that shows one row, never a cut-off second one.
 // min and max: card width, ratio: width / height of the picture, info: height below the picture
-export function fitCards({ width, height }, { min, max, ratio, info }) {
+export function fitCards({ width, height }, { min, max, ratio, info, phoneColumns }) {
+	if (width < PHONE_WIDTH) {
+		return {
+			cardWidth: Math.floor((width - PHONE_GAP * (phoneColumns - 1)) / phoneColumns),
+			columns: phoneColumns,
+			rows: PHONE_PAGE_SIZE / phoneColumns,
+			gap: PHONE_GAP,
+		};
+	}
+
 	const widthFor = rows => Math.floor(Math.min(max, width, ((height + GAP) / rows - GAP - info) * ratio));
 	const cardWidth = widthFor(2) >= min ? widthFor(2) : Math.max(min, widthFor(1));
 
@@ -14,6 +27,7 @@ export function fitCards({ width, height }, { min, max, ratio, info }) {
 		cardWidth,
 		columns: Math.max(1, Math.floor((width + GAP) / (cardWidth + GAP))),
 		rows: Math.max(1, Math.floor((height + GAP) / (cardWidth / ratio + info + GAP))),
+		gap: GAP,
 	};
 }
 
@@ -44,13 +58,17 @@ export function useCardGrid(items, options) {
 		page.value = Math.min(page.value, Math.max(1, length));
 	});
 
+	watch(page, () => {
+		if (area.value) area.value.scrollTop = 0;
+	});
+
 	return {
 		area,
 		page,
 		pageCount: computed(() => pages.value.length),
 		pageItems: computed(() => pages.value[page.value - 1] ?? []),
 		gridStyle: computed(() => ({
-			gap: `${GAP}px`,
+			gap: `${layout.value.gap}px`,
 			gridTemplateColumns: `repeat(${layout.value.columns}, ${layout.value.cardWidth}px)`,
 		})),
 		infoStyle: { height: `${options.info}px` },
