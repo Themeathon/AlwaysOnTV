@@ -29,14 +29,10 @@ Then add your files:
 
 When you put more videos into the folder, click the button again. It only adds the new ones. Your own files go into the Random Playlist automatically.
 
-## When the queue is empty
+## Queue your videos
 
-You decide what happens then under Settings > Playback:
+Click the clock icon on a video or playlist to put it in the queue. On a phone, you'll find **Queue Video** and **Queue Playlist** in the ⋮ menu.
 
-- **Uses a random video from the Random Playlist** plays one random video after another. This is the default.
-- **Uses an entire random playlist** picks one of your playlists and plays all of it.
+The **Dashboard** shows what's playing, what's next and what has already played. You can skip videos there, drag them into a different order or fill the queue with random ones.
 
-If you turn off both, playback stops at the end of the queue.
-
-> [!NOTE]
-> In version 2.4.1, this is under Settings > General.
+Next, choose [how your videos play](playback.md) or go straight to [adding the player to OBS](../obs/player.md).

@@ -5,7 +5,7 @@ You can install Always On TV from a ready-made release or from the source code. 
 ## What you need
 
 - **[Node.js](https://nodejs.org/) 26.3 or newer.** It comes with npm, which you need too. Run `node --version` to see which version you have.
-- **[FFmpeg](https://ffmpeg.org/)**, but only if you want to play [your own video files](adding-videos.md#your-own-video-files).
+- **[FFmpeg](https://ffmpeg.org/)**, but only if you want to play [your own video files](adding-videos.md#your-own-video-files) or [download YouTube videos](playback.md#stream-or-download) before they play.
 
 YouTube playback also uses [yt-dlp](https://github.com/yt-dlp/yt-dlp). You don't have to install it yourself, since the setup downloads it if it's missing.
 
