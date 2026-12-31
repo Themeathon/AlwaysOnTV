@@ -593,8 +593,8 @@ html, body {
 
 #videoPlayer {
   display: block;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: calc(100dvh - var(--v-layout-top, 0px));
   object-fit: contain;
   background-color: #000;
 }

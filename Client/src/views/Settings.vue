@@ -1,10 +1,10 @@
 <template>
 	<v-row
 		justify="center"
-		class="mt-2"
+		class="mt-2 flex-0-0"
 	>
 		<v-card
-			class="settings-card mx-auto mt-2"
+			class="settings-card mx-auto my-2"
 			min-width="360"
 			width="60%"
 			max-width="1000"
@@ -1186,7 +1186,7 @@ const searchStatus = computed(() => {
 });
 
 // Otherwise a tab opened from further down starts in the middle
-watch(tab, () => { document.documentElement.scrollTop = 0; });
+watch(tab, () => { document.querySelector('.v-main__scroller')?.scrollTo({ top: 0, behavior: 'instant' }); });
 
 // Only while typing, so the other tabs can still be opened during a search
 const TAB_ANIMATION = 350;

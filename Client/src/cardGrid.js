@@ -1,0 +1,58 @@
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+
+import { chunkItems } from '@/utils';
+
+const GAP = 16;
+
+// The largest cards that still fit two full rows. Too little height for that shows one row, never a cut-off second one.
+// min and max: card width, ratio: width / height of the picture, info: height below the picture
+export function fitCards({ width, height }, { min, max, ratio, info }) {
+	const widthFor = rows => Math.floor(Math.min(max, width, ((height + GAP) / rows - GAP - info) * ratio));
+	const cardWidth = widthFor(2) >= min ? widthFor(2) : Math.max(min, widthFor(1));
+
+	return {
+		cardWidth,
+		columns: Math.max(1, Math.floor((width + GAP) / (cardWidth + GAP))),
+		rows: Math.max(1, Math.floor((height + GAP) / (cardWidth / ratio + info + GAP))),
+	};
+}
+
+// Splits the items into pages that fill the element `area` without scrolling
+export function useCardGrid(items, options) {
+	const area = ref(null);
+	const page = ref(1);
+	// Until the element is measured
+	const size = ref({ width: 1200, height: 600 });
+
+	const setSize = (width, height) => {
+		if (width && height) size.value = { width, height };
+	};
+	const observer = new ResizeObserver(([{ contentRect }]) => setSize(contentRect.width, contentRect.height));
+	watch(area, element => {
+		observer.disconnect();
+		if (!element) return;
+
+		// The observer answers after the first frame, which would show cards of the wrong size
+		setSize(element.clientWidth, element.clientHeight);
+		observer.observe(element);
+	});
+	onBeforeUnmount(() => observer.disconnect());
+
+	const layout = computed(() => fitCards(size.value, options));
+	const pages = computed(() => chunkItems(items.value, layout.value.columns * layout.value.rows));
+	watch(pages, ({ length }) => {
+		page.value = Math.min(page.value, Math.max(1, length));
+	});
+
+	return {
+		area,
+		page,
+		pageCount: computed(() => pages.value.length),
+		pageItems: computed(() => pages.value[page.value - 1] ?? []),
+		gridStyle: computed(() => ({
+			gap: `${GAP}px`,
+			gridTemplateColumns: `repeat(${layout.value.columns}, ${layout.value.cardWidth}px)`,
+		})),
+		infoStyle: { height: `${options.info}px` },
+	};
+}
