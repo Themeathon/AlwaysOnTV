@@ -5,7 +5,9 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import { after, beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it } from 'node:test';
+
+import { Innertube } from 'youtubei.js';
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aotv-ytdl-'));
 process.env.AOTV_DATA_DIR = path.join(tmpDir, 'data');
@@ -23,10 +25,12 @@ const {
 	withTabs,
 	writeCookies,
 } = await import('../../src/utils/ytdl/Cookies.js');
-const { buildManifest, parseMp4, parseWebm } = await import('../../src/utils/ytdl/DashManifest.js');
+const { buildManifest, parseMp4, parseWebm, probeRanges } = await import('../../src/utils/ytdl/DashManifest.js');
+const { default: DownloadManager } = await import('../../src/utils/ytdl/DownloadManager.js');
 const { default: YTDL } = await import('../../src/utils/ytdl/index.js');
 const { default: PlaybackHealth } = await import('../../src/utils/ytdl/PlaybackHealth.js');
 const { default: SegmentCache } = await import('../../src/utils/ytdl/SegmentCache.js');
+const { default: YTDlpParser } = await import('../../src/utils/ytdl/YTDlpParser.js');
 
 function ebmlElement(idBytes, payload) {
 	assert.ok(payload.length < 127, 'Helper supports 1-byte EBML payload sizes');
@@ -74,6 +78,19 @@ describe('YTDL helpers', () => {
 			assert.equal(YTDL.durationStringToSeconds('SHORTS'), 0);
 			assert.equal(YTDL.durationStringToSeconds('abc:def'), 0);
 			assert.equal(YTDL.durationStringToSeconds(null), 0);
+		});
+
+		it('maps playlist videos without a picture to an empty thumbnail, which the database requires', async t => {
+			t.mock.method(YTDL, 'getPlaylistData', async () => ({
+				items: [
+					{ id: 'aaaaaaaaaaa', thumbnails: [] },
+					{ id: 'bbbbbbbbbbb', content_image: { image: [{}] } },
+					{ id: 'ccccccccccc' },
+					{ id: 'ddddddddddd', thumbnails: [{ url: 'picture' }] },
+				],
+			}));
+			const { videos } = await YTDL.getPlaylist('PL1234567890abcdefghij');
+			assert.deepEqual(videos.map(video => video.thumbnail_url), ['', '', '', 'picture']);
 		});
 
 		it('selects best video/audio respecting quality ceiling, codec priority, and audio preferences', () => {
@@ -294,6 +311,173 @@ describe('YTDL helpers', () => {
 			assert.ok(xml.includes('<BaseURL>vid1/137</BaseURL>'));
 			assert.ok(xml.includes('indexRange="701-900"'));
 			assert.ok(xml.includes('<Initialization range="0-700"/>'));
+		});
+	});
+
+	describe('DownloadManager', () => {
+		const cacheDir = process.env.AOTV_CACHE_DIR;
+		const write = names => names.forEach(name => fs.writeFileSync(path.join(cacheDir, name), 'x'));
+		const temporary = id => [`${id}.f137.mp4.part`, `${id}.f140.m4a`, `${id}.temp.mp4`, `${id}.mp4.ytdl`, `${id}.f137.mp4.part-Frag3.part`];
+
+		beforeEach(() => {
+			for (const name of fs.readdirSync(cacheDir)) fs.rmSync(path.join(cacheDir, name), { recursive: true });
+			DownloadManager.activeDownloads.clear();
+		});
+
+		it('keeps running downloads and needed videos, and deletes all other leftovers', () => {
+			// The same first characters must not make two ids the same
+			const [running, needed, old] = ['-_run_-ning', 'needed-_-id', 'needed-_-ix'];
+			const kept = [...temporary(running), `${running}.mp4`, `${needed}.mp4`, `${needed}.webm`, '.gitkeep'];
+			write([...kept, ...temporary(needed), ...temporary(old), `${old}.mp4`, 'stray.txt']);
+			DownloadManager.activeDownloads.add(running);
+
+			DownloadManager.cleanStaleCache([needed]);
+
+			assert.deepEqual(fs.readdirSync(cacheDir).sort(), kept.sort());
+		});
+
+		it('goes on after a file that cannot be deleted', t => {
+			write(['aaaaaaaaaaa.mp4', 'bbbbbbbbbbb.mp4', 'ccccccccccc.mp4']);
+			t.mock.method(fs, 'unlinkSync', () => { throw new Error('EBUSY'); }, { times: 1 });
+
+			DownloadManager.cleanStaleCache([]);
+
+			assert.equal(fs.readdirSync(cacheDir).length, 1);
+		});
+	});
+
+	describe('a yt-dlp process that hangs', { skip: process.platform === 'win32' && 'Windows cannot run a shell script as yt-dlp' }, () => {
+		const { PATH } = process.env;
+
+		before(() => {
+			const binDir = path.join(tmpDir, 'bin');
+			fs.mkdirSync(binDir);
+			fs.writeFileSync(path.join(binDir, 'yt-dlp'), '#!/bin/sh\nexec sleep 5\n', { mode: 0o755 });
+			process.env.PATH = `${binDir}${path.delimiter}${PATH}`;
+		});
+
+		after(() => { process.env.PATH = PATH; });
+
+		it('ends the lookup and the download', async t => {
+			const parser = new YTDlpParser();
+			assert.ok(parser.lookupTimeout >= 60_000);
+			parser.lookupTimeout = 100;
+			t.mock.property(DownloadManager, 'downloadTimeout', 100);
+
+			const start = Date.now();
+			assert.deepEqual(await parser.getVideoAndAudioStreams('dQw4w9WgXcQ'), { error: 'YTDLP_EXECUTION_FAILED' });
+			await DownloadManager.downloadVideo('dQw4w9WgXcQ');
+
+			assert.ok(Date.now() - start < 4000);
+			assert.equal(DownloadManager.activeDownloads.size, 0);
+			PlaybackHealth.reset();
+		});
+	});
+
+	describe('stream lookups', () => {
+		const id = 'dQw4w9WgXcQ';
+		let lookups;
+
+		beforeEach(() => {
+			for (const cache of [YTDL.stream_cache, YTDL.recent_refreshes]) cache?.entries.clear();
+			lookups = 0;
+		});
+
+		const answerWith = (t, answer) => t.mock.method(YTDL.parser, 'getVideoAndAudioStreams', async () => {
+			lookups++;
+			await new Promise(resolve => { setImmediate(resolve); });
+			return answer();
+		});
+		const url = async force => (await YTDL.getStreamFormat(id, '137', force)).url;
+
+		it('refreshes expired stream URLs once for all requests that need it', async t => {
+			answerWith(t, () => ({ videoFormats: [{ format_id: '137', url: `url-${lookups}` }], audioFormats: [], duration: 1 }));
+
+			assert.equal(await url(false), 'url-1');
+			assert.deepEqual(await Promise.all([1, 2, 3, 4].map(() => url(true))), Array(4).fill('url-2'));
+			// Opened with the old URL, but answered with a 403 only now
+			assert.equal(await url(true), 'url-2');
+
+			YTDL.recent_refreshes.entries.clear();
+			assert.equal(await url(true), 'url-3');
+		});
+
+		it('hands out new stream URLs as soon as YouTube accepts them, at the announced time at the latest', async t => {
+			let refusals;
+			let requests = 0;
+			const server = http.createServer((_req, res) => {
+				requests++;
+				res.writeHead(refusals-- > 0 ? 403 : 206).end('x');
+			});
+			await new Promise(resolve => { server.listen(0, '127.0.0.1', resolve); });
+			t.after(() => {
+				server.closeAllConnections();
+				server.close();
+			});
+			let availableAt;
+			answerWith(t, () => ({
+				videoFormats: [{ format_id: '137', url: 'http://127.0.0.1:9/' }],
+				audioFormats: [{ format_id: '140', url: `http://127.0.0.1:${server.address().port}/`, available_at: availableAt }],
+				duration: 1,
+			}));
+
+			refusals = 2;
+			availableAt = Math.floor(Date.now() / 1000) + 20;
+			const start = Date.now();
+			await Promise.all([url(false), url(false)]);
+			assert.equal(requests, 3);
+			assert.equal(lookups, 1);
+			assert.ok(Date.now() - start < 5000);
+
+			YTDL.stream_cache.entries.clear();
+			refusals = Infinity;
+			availableAt = Math.floor(Date.now() / 1000) + 2;
+			await url(false);
+			assert.ok(Date.now() >= availableAt * 1000);
+		});
+
+		it('renews the expired streams of a prepared video whose manifest is still there', async t => {
+			answerWith(t, () => ({ videoFormats: [], audioFormats: [], duration: 1 }));
+			YTDL.manifest_cache.set(`${id}:1080`, '<MPD/>');
+			t.after(() => YTDL.manifest_cache.entries.clear());
+			await YTDL.warmVideo(id, 1080);
+			assert.equal(lookups, 1);
+			await YTDL.warmVideo(id, 1080);
+			assert.equal(lookups, 1);
+		});
+
+		it('looks again after a failed refresh', async t => {
+			answerWith(t, () => ({ error: 'BROKEN' }));
+			const results = await Promise.allSettled([url(true), url(true)]);
+			assert.deepEqual(results.map(result => result.reason?.message), ['BROKEN', 'BROKEN']);
+			assert.equal(lookups, 1);
+			await assert.rejects(url(true), /BROKEN/);
+			assert.equal(lookups, 2);
+		});
+
+		it('gives YouTube lookups, manifest probes and cached segments a timeout', async t => {
+			const signals = [];
+			t.mock.method(globalThis, 'fetch', async (_url, init) => { signals.push(init?.signal); });
+			t.mock.method(Innertube, 'create', async options => {
+				await (options.fetch ?? fetch)('https://www.youtube.com/');
+				return { getBasicInfo: async () => ({ basic_info: { id, title: 'x' } }) };
+			});
+			await YTDL.getVideoInfo(id);
+			assert.ok(signals[0] instanceof AbortSignal);
+
+			const { mock } = t.mock.method(globalThis, 'setTimeout');
+			const server = http.createServer((_req, res) => { res.end('x'); });
+			await new Promise(resolve => { server.listen(0, '127.0.0.1', resolve); });
+			t.after(() => {
+				server.closeAllConnections();
+				server.close();
+				SegmentCache.entries.clear();
+			});
+			const format = { format_id: '137', url: `http://127.0.0.1:${server.address().port}/`, container: 'mp4' };
+			await assert.rejects(probeRanges(format), /sidx/);
+			await SegmentCache.warm(id, format);
+			const delays = mock.calls.map(call => call.arguments[1]);
+			assert.ok(delays.includes(30_000) && delays.includes(60_000));
 		});
 	});
 

@@ -1,6 +1,7 @@
 import { pipeline } from 'node:stream';
 
 import got from 'got';
+import Joi from 'joi';
 
 import pino from '#utils/Pino.js';
 import { withCookies } from '#utils/ytdl/Cookies.js';
@@ -14,6 +15,15 @@ const FORWARDED_HEADERS = ['content-type', 'content-length', 'content-range', 'a
 class GetProxiedStreamType extends AbstractEndpoint {
 	setup() {
 		this.add(this.proxyStream);
+	}
+
+	getSchema() {
+		return Joi.object({
+			params: Joi.object({
+				videoId: Joi.string().pattern(/^[\w-]{11}$/).required(),
+				formatId: Joi.string().pattern(/^[\w-]+$/).required(),
+			}),
+		});
 	}
 
 	async openUpstream(videoId, formatId, range, force) {
@@ -64,6 +74,13 @@ class GetProxiedStreamType extends AbstractEndpoint {
 			}
 
 			const { stream, response } = upstream;
+
+			// The client left meanwhile: pipeline() would throw and leave the upstream request running
+			if (ctx.res.destroyed) {
+				stream.destroy();
+				ctx.respond = false;
+				return;
+			}
 
 			if (response.statusCode >= 400) {
 				stream.destroy();

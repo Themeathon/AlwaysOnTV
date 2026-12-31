@@ -39,6 +39,7 @@ class SegmentCache {
 			headers: withCookies({ ...format.http_headers, range: `bytes=0-${end}` }, format.url),
 			responseType: 'buffer',
 			decompress: false,
+			timeout: { request: 60_000 },
 		});
 
 		const total = response.headers['content-range']?.split('/')[1];

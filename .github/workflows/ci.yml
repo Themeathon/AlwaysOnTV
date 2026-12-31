@@ -60,6 +60,30 @@ jobs:
           npm ci
           npm test
 
+  windows-tests:
+    name: Windows Tests
+    # There is no self-hosted Windows runner
+    if: inputs.runner != 'self-hosted'
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26.x'
+
+      - name: Install Server dependencies
+        working-directory: Server
+        run: npm ci
+
+      # Not `npm test`: its NODE_ENV=test prefix does not work in cmd
+      - name: Run Server tests
+        working-directory: Server
+        env:
+          NODE_ENV: test
+        run: node --test "test/**/*.test.js"
+
   client-build:
     name: Client Build
     runs-on: ${{ inputs.runner == 'self-hosted' && fromJSON('["self-hosted", "Linux"]') || 'ubuntu-24.04' }}
@@ -170,7 +194,7 @@ jobs:
         run: |
           VERSION=$(node -p "require('./Server/package.json').version")
           mkdir -p dist-release
-          (cd Server && zip -rq "../dist-release/AlwaysOnTV-v${VERSION}.zip" . -x "node_modules/*" "data/*" "backups/*" ".update-*" "test/*" "eslint.config.js")
+          (cd Server && zip -rq "../dist-release/AlwaysOnTV-v${VERSION}.zip" . -x "node_modules/*" "data/*" "backups/*" ".update-*" "test/*" "eslint.config.js" ".gitignore")
           node scripts/build-release-manifest.js "dist-release/AlwaysOnTV-v${VERSION}.zip"
 
       - name: Run release package smoke test

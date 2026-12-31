@@ -5,7 +5,7 @@ import { after, before, describe, it } from 'node:test';
 
 import { io } from 'socket.io-client';
 
-import { fakeCommand, PASSWORD, startApp, tmpDir } from '../helpers/app.js';
+import { fakeCommand, NEEDS_SHELL, PASSWORD, startApp, tmpDir } from '../helpers/app.js';
 
 const { default: VideoDatabase } = await import('../../src/db/VideoDatabase.js');
 const { default: VideoQueue } = await import('../../src/queue/VideoQueue.js');
@@ -76,14 +76,14 @@ describe('API endpoints', () => {
 		await app.stop();
 	});
 
-	it('requires the password on every route except streaming, sign-in and static files', async () => {
+	it('requires the password on every route except the sign-in and static files', async () => {
 		const routes = [
 			['GET', '/api/games'], ['GET', '/api/videos'], ['GET', '/api/playlists'], ['GET', '/api/random-playlist'],
 			['GET', '/api/queue'], ['POST', '/api/queue/next'], ['GET', '/api/history'], ['GET', '/api/settings'],
 			['POST', '/api/settings'], ['POST', '/api/twitch/update'], ['GET', '/api/update'], ['POST', '/api/update/self'],
 			['POST', '/api/update/release'], ['POST', '/api/videos/scan-local'], ['POST', '/api/youtube/get-video'],
 			['GET', '/api/youtube/cookies'], ['PUT', '/api/youtube/cookies'], ['DELETE', '/api/youtube/cookies'],
-			['POST', '/api/youtube/yt-dlp/update'], ['GET', '/auth/connect/twitch'], ['GET', '/auth/connect/youtube'],
+			['POST', '/api/youtube/yt-dlp/update'], ['GET', '/api/local-media/local/video-3'], ['GET', '/auth/connect/twitch'], ['GET', '/auth/connect/youtube'],
 		];
 		for (const [method, route] of routes) {
 			const { status } = await fetch(`${app.baseUrl}${route}`, { method });
@@ -306,6 +306,7 @@ describe('API endpoints', () => {
 
 		it('changes the password at once and can turn it off', async () => {
 			const status = async password => (await fetch(`${app.baseUrl}/auth`, { method: 'POST', headers: password ? { authorization: password } : {} })).status;
+			const disconnected = nextEvent('disconnect');
 			await ok('POST', '/api/settings', { password: 'new' });
 			assert.deepEqual([await status('new'), await status(PASSWORD), await status()], [200, 401, 401]);
 			Config.password = PASSWORD;
@@ -313,6 +314,10 @@ describe('API endpoints', () => {
 			assert.equal(await status(), 200);
 			await ok('POST', '/api/settings', { password_enabled: true });
 			assert.equal(await status(), 401);
+
+			// Reconnects on its own; the tests below need the socket
+			await disconnected;
+			if (!socket.connected) await nextEvent('connect');
 		});
 
 		it('rejects invalid and empty changes', async () => {
@@ -361,7 +366,7 @@ describe('API endpoints', () => {
 	});
 
 	describe('local media', () => {
-		it('scans folders, creates thumbnails, and skips known files', async () => {
+		it('scans folders, creates thumbnails, and skips known files', NEEDS_SHELL, async () => {
 			fakeCommand('ffprobe', 'for last; do :; done; [ "$last" = -version ] || { [ -f "$last" ] && echo 100.4; }');
 			fakeCommand('ffmpeg', 'for last; do :; done; [ "$last" = -version ] || printf png > "$last"');
 			const library = path.join(tmpDir, 'library');
@@ -381,7 +386,7 @@ describe('API endpoints', () => {
 			assert.equal(clip.length, 100);
 			assert.equal((await ok('GET', '/api/videos')).find(video => video.title === 'Holiday "1"').length, 100);
 			assert.equal((await fetch(`${app.baseUrl}${clip.thumbnail_url}`)).status, 200);
-			assert.equal(await (await fetch(`${app.baseUrl}${clip.stream_url}`)).text(), 'x');
+			assert.equal(await (await fetch(`${app.baseUrl}${clip.stream_url}`, { headers: { cookie: `password=${PASSWORD}` } })).text(), 'x');
 		});
 	});
 

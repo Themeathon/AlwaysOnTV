@@ -9,6 +9,7 @@ import { PATHS } from '#utils/Paths.js';
 
 import { readBody } from '../../bodyParser.js';
 import AbstractEndpoint from '../AbstractEndpoint.js';
+import { deleteThumbnailFile } from './thumbnailFile.js';
 
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
@@ -34,6 +35,7 @@ class UploadThumbnail extends AbstractEndpoint {
 			return super.error(ctx, `Couldn't find video with ID ${videoId}`);
 		}
 		ctx.videoId = videoId;
+		ctx.video = video;
 		return next();
 	}
 
@@ -65,6 +67,9 @@ class UploadThumbnail extends AbstractEndpoint {
 			await VideoDatabase.updateVideo(ctx.videoId, {
 				thumbnail_url: publicPath,
 			});
+
+			// Another file extension leaves the old picture behind
+			if (ctx.video.thumbnail_url !== publicPath) await deleteThumbnailFile(ctx.video.thumbnail_url);
 
 			return super.success(ctx, next, {
 				thumbnail_url: publicPath,

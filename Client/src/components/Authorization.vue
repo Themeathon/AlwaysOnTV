@@ -26,6 +26,8 @@
 							() => validPassword
 						]"
 						required
+						type="password"
+						autocomplete="current-password"
 						label="Password"
 						variant="solo-filled"
 					/>

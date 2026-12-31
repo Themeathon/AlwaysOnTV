@@ -23,8 +23,8 @@ class UpdateSettings extends AbstractEndpoint {
 				youtube_title_replacement: Joi.string().max(100),
 				use_random_playlist: Joi.bool(),
 				use_entire_random_playlist: Joi.bool(),
-				max_video_quality: Joi.number().allow(360, 480, 720, 1080, 1440, 2160),
-				prefetch_queue_amount: Joi.number().min(1).max(10),
+				max_video_quality: Joi.number().valid(360, 480, 720, 1080, 1440, 2160),
+				prefetch_queue_amount: Joi.number().integer().min(1).max(10),
 				youtube_playback_mode: Joi.string().valid('stream', 'download'),
 				local_media_fallback: Joi.bool(),
 				local_base_paths: Joi.array().items(Joi.string().allow('')).optional(),
@@ -50,7 +50,7 @@ class UpdateSettings extends AbstractEndpoint {
 				'password_enabled',
 				'password',
 				'update_check_enabled',
-			),
+			).strict(), // The body is stored as sent, so "false" must not pass as a boolean
 		});
 	}
 
@@ -96,11 +96,14 @@ class UpdateSettings extends AbstractEndpoint {
 			Config.youtubePlaybackMode = youtube_playback_mode;
 			Config.localMediaFallback = local_media_fallback;
 			LocalMediaConfig.localBasePaths = local_base_paths;
-			Config.password = password;
-			Config.passwordEnabled = password_enabled;
 			Config.updateCheckEnabled = update_check_enabled;
 
 			if (updateCheckTurnedOn) await UpdateChecker.check();
+
+			// Last, because this disconnects the sockets: the browser that sent this must get the
+			// response and save the new password before its socket reconnects
+			Config.password = password;
+			Config.passwordEnabled = password_enabled;
 
 			return super.success(ctx, next, {
 				updated: {

@@ -89,6 +89,20 @@ function findUnpackedRoot(extractDir) {
 	throw new Error('Release archive does not contain package.json');
 }
 
+// The launcher moves anything it does not know as shipped aside as the user's own, so its list has to be exact
+function assertReleaseEntries(root) {
+	const list = fs.readFileSync(path.join(root, 'index.js'), 'utf8').match(/RELEASE_ENTRIES = \[([^\]]*)\]/)[1];
+	const known = [...list.matchAll(/'([^']+)'/g)].map(match => match[1]).sort();
+	const shipped = [
+		'node_modules',
+		...fs.readdirSync(root).filter(name => name !== 'public'),
+		...fs.readdirSync(path.join(root, 'public')).map(name => `public/${name}`),
+	].sort();
+	if (known.join() !== shipped.join()) {
+		throw new Error(`RELEASE_ENTRIES in Server/index.js does not match the archive.\nListed: ${known.join(', ')}\nShipped: ${shipped.join(', ')}`);
+	}
+}
+
 function main() {
 	const zipArg = process.argv[2];
 	if (!zipArg) {
@@ -141,6 +155,8 @@ function main() {
 				throw new Error(`Excluded path was unexpectedly packaged in release archive: ${relPath}`);
 			}
 		}
+
+		assertReleaseEntries(unpackedRoot);
 
 		execFileSync(NPM, ['ci', '--omit=dev', '--no-audit', '--no-fund'], {
 			cwd: unpackedRoot,

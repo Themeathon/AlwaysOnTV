@@ -10,6 +10,9 @@ const API_URL = 'https://www.googleapis.com/youtube/v3';
 
 export const YOUTUBE_SCOPE = 'https://www.googleapis.com/auth/youtube';
 
+// A request that hangs must not hold up the title updates behind it
+const TIMEOUT = { request: 15_000 };
+
 // YouTube rejects longer titles and the characters < and >
 const MAX_TITLE_LENGTH = 100;
 
@@ -17,6 +20,7 @@ class YouTube {
 	// Last title sent, so an unchanged title costs no quota (about 52 units per change, 10,000 a day)
 	lastTitle = null;
 	lastError = null;
+	renewingAccessToken = null;
 
 	hasAppCredentials() {
 		return Boolean(YouTubeConfig.clientID && YouTubeConfig.clientSecret);
@@ -31,6 +35,7 @@ class YouTube {
 					client_secret: YouTubeConfig.clientSecret,
 					...params,
 				},
+				timeout: TIMEOUT,
 			}).json();
 		} catch (error) {
 			// No `cause`: got's error keeps the request options, client_secret included, and the logger would print them
@@ -63,6 +68,12 @@ class YouTube {
 
 		if (!YouTubeConfig.refreshToken) {throw new Error('YouTube is not connected. Click "Connect with YouTube" in Settings.');}
 
+		this.renewingAccessToken ??= this.renewAccessToken().finally(() => { this.renewingAccessToken = null; });
+
+		return this.renewingAccessToken;
+	}
+
+	async renewAccessToken() {
 		pino.info('Renewing YouTube access token because it expired...');
 
 		// Google keeps the refresh token valid and only returns a new access token
@@ -84,6 +95,7 @@ class YouTube {
 				searchParams: new URLSearchParams(searchParams),
 				headers: { Authorization: `Bearer ${await this.getAccessToken()}` },
 				json,
+				timeout: TIMEOUT,
 			}).json();
 		} catch (error) {
 			let reason;
@@ -99,7 +111,7 @@ class YouTube {
 
 	buildTitle(videoTitle) {
 		return YouTubeConfig.titleReplacement
-			.replace('{{videoTitle}}', videoTitle)
+			.replace('{{videoTitle}}', () => videoTitle)
 			.replace(/[<>]/g, '')
 			.slice(0, MAX_TITLE_LENGTH)
 			.trim();

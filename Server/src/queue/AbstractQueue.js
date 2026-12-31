@@ -1,3 +1,5 @@
+import { copyFile } from 'node:fs/promises';
+
 import { Low } from 'lowdb';
 import { JSONFile } from 'lowdb/node';
 
@@ -5,12 +7,38 @@ import pino from '#utils/Pino.js';
 
 export default class AbstractQueue {
 	constructor(path, maxLength = -1) {
+		this.path = path;
 		this.maxLength = maxLength;
 
 		const adapter = new JSONFile(path);
 
 		this.db = new Low(adapter, this.getDefaultData());
-		this.ready = this.db.read();
+		this.ready = this.load(path);
+	}
+
+	// Never rejects: a file damaged by a power loss must not keep the server from starting
+	async load(path) {
+		try {
+			await this.db.read();
+			if (!Array.isArray(this.db.data.items)) throw new Error('The file has no list of items');
+		} catch (error) {
+			pino.error({ err: error }, `Could not read ${path}, starting with an empty one. The old file is kept as ${path}.corrupt`);
+			this.db.data = this.getDefaultData();
+			await copyFile(path, `${path}.corrupt`).catch(copyError => pino.error({ err: copyError }, `Could not copy ${path}`));
+		}
+
+		// v2.4.1 could save `false` in place of a video
+		this.db.data.items = this.db.data.items.filter(item => item?.id);
+	}
+
+	// Goes on from memory when the disk is full: failing here would lose the video that was just taken
+	// off the queue. The next save that works writes everything.
+	async save() {
+		try {
+			await this.db.write();
+		} catch (error) {
+			pino.error({ err: error }, `Could not save ${this.path}, going on without`);
+		}
 	}
 
 	getDefaultData() {
@@ -34,7 +62,7 @@ export default class AbstractQueue {
 
 		items.length = 0;
 
-		await this.db.write();
+		await this.save();
 
 		this.onQueueChange();
 
@@ -62,14 +90,15 @@ export default class AbstractQueue {
 	}
 
 	async add(elements) {
-		elements = Array.isArray(elements) ? elements : [elements];
+		elements = [elements].flat().filter(Boolean);
+		if (!elements.length) return this.db.data;
 
 		const items = this.getAll();
 		items.push(...elements);
 
 		this.limitLength();
 
-		await this.db.write();
+		await this.save();
 
 		this.onQueueChange();
 
@@ -77,14 +106,15 @@ export default class AbstractQueue {
 	}
 
 	async addFirst(elements) {
-		elements = Array.isArray(elements) ? elements : [elements];
+		elements = [elements].flat().filter(Boolean);
+		if (!elements.length) return this.db.data;
 
 		const items = this.getAll();
 		items.unshift(...elements);
 
 		this.limitLength();
 
-		await this.db.write();
+		await this.save();
 
 		this.onQueueChange();
 
@@ -102,7 +132,7 @@ export default class AbstractQueue {
 
 		items.splice(index, 1);
 
-		await this.db.write();
+		await this.save();
 
 		this.onQueueChange();
 
@@ -130,7 +160,7 @@ export default class AbstractQueue {
 
 		items.splice(newIndex, 0, item);
 
-		await this.db.write();
+		await this.save();
 
 		this.onQueueChange();
 
@@ -154,7 +184,7 @@ export default class AbstractQueue {
 
 		const result = items.shift();
 
-		await this.db.write();
+		await this.save();
 
 		this.onQueueChange();
 
@@ -168,7 +198,7 @@ export default class AbstractQueue {
 
 		items.shift();
 
-		await this.db.write();
+		await this.save();
 
 		this.onQueueChange();
 

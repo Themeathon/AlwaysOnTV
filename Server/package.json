@@ -17,7 +17,6 @@
 	"author": "AlwaysOnTV",
 	"license": "MIT",
 	"dependencies": {
-		"@koa/cors": "^5.0.0",
 		"@koa/etag": "^5.0.2",
 		"@koa/router": "^16.0.0",
 		"got": "^16.0.0",

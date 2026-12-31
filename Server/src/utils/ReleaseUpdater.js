@@ -113,12 +113,10 @@ export default class ReleaseUpdater {
 			});
 			await pipeline(stream, fs.createWriteStream(zipPath));
 
-			if (release.sha256) {
-				this.setStep('Verifying checksum');
-				const actual = crypto.createHash('sha256').update(fs.readFileSync(zipPath)).digest('hex');
-				if (actual.toLowerCase() !== release.sha256.toLowerCase()) {
-					throw new Error('Downloaded archive checksum mismatch');
-				}
+			this.setStep('Verifying checksum');
+			const actual = crypto.createHash('sha256').update(fs.readFileSync(zipPath)).digest('hex');
+			if (actual !== release.sha256?.toLowerCase()) {
+				throw new Error('Downloaded archive checksum mismatch');
 			}
 
 			this.setStep('Extracting release');

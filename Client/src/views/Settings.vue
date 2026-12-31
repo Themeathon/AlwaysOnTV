@@ -1033,7 +1033,7 @@ const openAuth = service => {
 	const authWindow = window.open(`${API_URL}auth/connect/${service}`, 'authWindow');
 
 	const onMessage = async event => {
-		if (event.source !== authWindow) return;
+		if (event.source !== authWindow || event.origin !== window.location.origin) return;
 
 		window.removeEventListener('message', onMessage);
 		authWindow.close();

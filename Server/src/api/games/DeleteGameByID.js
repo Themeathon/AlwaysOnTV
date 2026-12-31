@@ -46,6 +46,9 @@ class DeleteGameByID extends AbstractEndpoint {
 			return super.error(ctx, `Failed to delete game with ID ${gameId}`);
 
 		} catch (error) {
+			if (error.message.includes('FOREIGN KEY constraint failed')) {
+				return super.error(ctx, 'This game still has videos. Assign them to another game first, or delete it with "force".');
+			}
 			return super.error(ctx, error);
 		}
 	}

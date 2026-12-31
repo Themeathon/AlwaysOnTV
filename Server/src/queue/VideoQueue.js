@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
+import PlaylistDatabase from '#db/PlaylistDatabase.js';
 import RandomPlaylistDatabase from '#db/RandomPlaylistDatabase.js';
+import VideoDatabase from '#db/VideoDatabase.js';
 import Config from '#utils/Config.js';
 import { PATHS } from '#utils/Paths.js';
 import pino from '#utils/Pino.js';
@@ -11,13 +13,20 @@ import DownloadManager from '#utils/ytdl/DownloadManager.js';
 import ytdl from '#utils/ytdl/index.js';
 import PlaybackHealth, { BOT_CHECK_PATTERN } from '#utils/ytdl/PlaybackHealth.js';
 
-import { fetchPlaylist, formatVideos } from '../api/queue/AddRandomPlaylistToQueue.js';
+import { formatVideos } from '../api/queue/AddRandomPlaylistToQueue.js';
 import Socket from '../Socket.js';
 import AbstractQueue from './AbstractQueue.js';
 import HistoryQueue from './HistoryQueue.js';
 
 class VideoQueue extends AbstractQueue {
 	advancing = null;
+	// Off the queue and not playing yet, while it is being checked
+	candidate = null;
+	// Promise of what plays once the queue is empty: { video, playlistId }. Chosen ahead, so it can be prepared.
+	upNext = null;
+	// Per service: the newest update that is still waiting, and whether one is being sent
+	waitingUpdates = new Map();
+	sendingUpdates = new Set();
 
 	constructor() {
 		super(PATHS.queue);
@@ -28,6 +37,11 @@ class VideoQueue extends AbstractQueue {
 			current_video: {},
 			items: [],
 		};
+	}
+
+	async load(path) {
+		await super.load(path);
+		if (!this.db.data.current_video?.id) this.db.data.current_video = {};
 	}
 
 	onQueueChange() {
@@ -44,13 +58,26 @@ class VideoQueue extends AbstractQueue {
 			YouTube: () => YouTube.updateTitle(video.title),
 		};
 
-		await Promise.all(Object.entries(updates).map(async ([service, update]) => {
+		await Promise.all(Object.entries(updates).map(([service, update]) => this.sendNewestUpdate(service, update)));
+	}
+
+	// One at a time and only the newest one waiting, so a slow older update cannot overwrite a newer title
+	async sendNewestUpdate(service, update) {
+		this.waitingUpdates.set(service, update);
+		if (this.sendingUpdates.has(service)) return;
+
+		this.sendingUpdates.add(service);
+		while (this.waitingUpdates.has(service)) {
+			const send = this.waitingUpdates.get(service);
+			this.waitingUpdates.delete(service);
+
 			try {
-				await update();
+				await send();
 			} catch (error) {
 				pino.error({ err: error }, `Error in VideoQueue.updateChannelInformation (${service})`);
 			}
-		}));
+		}
+		this.sendingUpdates.delete(service);
 	}
 
 	getCurrentVideo() {
@@ -65,7 +92,7 @@ class VideoQueue extends AbstractQueue {
 		// The video id cannot tell two plays apart: the random playlist may pick the same video twice in a row
 		this.db.data.current_video = { ...video, play_id: randomUUID() };
 
-		await this.db.write();
+		await this.save();
 
 		await HistoryQueue.addFirst(video);
 
@@ -83,61 +110,21 @@ class VideoQueue extends AbstractQueue {
 		const currentVideo = this.getCurrentVideo();
 		if (playId && currentVideo.id && playId !== currentVideo.play_id) return currentVideo;
 
-		this.advancing ??= this.advanceToNextVideo().finally(() => { this.advancing = null; });
+		this.advancing ??= this.advanceToNextVideo().finally(() => {
+			this.advancing = null;
+			this.candidate = null;
+		});
 
 		return this.advancing;
 	}
 
 	async advanceToNextVideo() {
-		const oldVideo = this.getCurrentVideo();
-		const oldVideoId = oldVideo?.id;
-		const oldSourceType = oldVideo?.source_type;
-
-		let nextVideo = await super.getAndAdvance();
-
-		if (!nextVideo) {
-			pino.info('advanceQueue: Main queue empty, attempting fallback...');
-			if (Config.useEntireRandomPlaylist) {
-				try {
-					await this.addEntireRandomPlaylistToQueue();
-					nextVideo = await super.getAndAdvance();
-				} catch (error) {
-					pino.error({ err: error }, 'advanceQueue: Failed to add/get video from entire random playlist fallback.');
-					return false;
-				}
-			} else if (Config.useRandomPlaylist) {
-				pino.info('advanceQueue: Trying to get single random video...');
-				const randomVideo = await this.getRandomVideo();
-				if (randomVideo) {
-					pino.info(`advanceQueue: Got random video: ${randomVideo.id}`);
-					nextVideo = randomVideo;
-				} else {
-					pino.warn('advanceQueue: Random playlist fallback failed (no video returned).');
-				}
-			} else {
-				pino.warn('advanceQueue: No configuration for random playlist or video fallback');
-				return false;
-			}
-		}
-
-		if (!nextVideo) {
-			pino.warn('advanceQueue: No next video found after fallbacks.');
-			return false;
-		}
-
-		pino.info(`advanceQueue: Validating video ID ${nextVideo.id} (Type: ${nextVideo.source_type || 'unknown'})...`);
-		if (!(await this.isVideoValid(nextVideo))) {
-			pino.warn(`advanceQueue: Video ${nextVideo.id} is not valid, advancing queue again recursively.`);
-			return this.advanceToNextVideo();
-		}
+		const nextVideo = await this.findNextVideo();
+		if (!nextVideo) return false;
 
 		await this.updateCurrentVideo(nextVideo);
 
-		// Trigger background clean up for the previous video if it was a YouTube stream
-		if (oldVideoId && oldSourceType !== 'local') {
-			DownloadManager.deleteDownloadedVideo(oldVideoId);
-		}
-
+		// Also deletes the previous video's download, unless it plays again or is coming up
 		this.prefetchUpcomingVideos();
 
 		if (Socket.io) Socket.io.emit('next_video');
@@ -145,17 +132,106 @@ class VideoQueue extends AbstractQueue {
 		return this.getCurrentVideo();
 	}
 
+	// Checks every candidate at most once, so a search among unplayable videos always ends
+	async findNextVideo() {
+		const rejected = new Set();
+		const isPlayable = async video => {
+			if (rejected.has(video.id)) return false;
+			if (await this.isVideoValid(video)) return true;
+
+			rejected.add(video.id);
+			return false;
+		};
+
+		let nextVideo = false;
+
+		while (!nextVideo && this.hasItems()) {
+			this.candidate = this.getFirst();
+			const video = await this.getAndAdvance();
+			if (await isPlayable(video)) nextVideo = video;
+			else pino.warn(`advanceQueue: Dropped unplayable video ${video.id} from the queue`);
+		}
+
+		if (!nextVideo) {
+			try {
+				const upNext = await this.upNext;
+				if (upNext?.video) this.candidate = upNext.video;
+				this.upNext = null;
+
+				const { video, rest } = await this.findFallback(isPlayable, upNext);
+				if (rest?.length) await super.add(rest);
+				nextVideo = video;
+			} catch (error) {
+				pino.error({ err: error }, 'advanceQueue: The random playlist fallback failed');
+			}
+		}
+
+		if (!nextVideo) pino.warn(`advanceQueue: No next video found (${rejected.size} unplayable)`);
+
+		return nextVideo || false;
+	}
+
+	// upNext is the earlier choice. It only counts while the settings and playlists still allow it.
+	async findFallback(isPlayable, upNext) {
+		if (Config.useEntireRandomPlaylist) return this.findPlaylist(isPlayable, upNext?.playlistId);
+		if (!Config.useRandomPlaylist) return {};
+
+		if (upNext?.video && !upNext.playlistId && await RandomPlaylistDatabase.exists({ videoId: upNext.video.id })) {
+			const video = await VideoDatabase.getVideo(upNext.video.id);
+			if (video && await isPlayable(video)) return { video };
+		}
+
+		return { video: await this.findRandomVideo(isPlayable) };
+	}
+
+	async getUpcomingVideos() {
+		if (!this.hasItems()) {
+			this.upNext ??= this.findFallback(video => this.isVideoValid(video)).catch(error => {
+				pino.warn(`[VideoQueue] Could not choose the next random video: ${error.message}`);
+				return {};
+			});
+
+			const choice = this.upNext;
+			const { video } = await choice;
+			// Nothing found yet, so look again next time
+			if (!video && this.upNext === choice) this.upNext = null;
+			if (video && !this.hasItems()) return [video];
+		}
+
+		return this.db.data.items.slice(0, Config.prefetchQueueAmount || 1);
+	}
+
+	// For a skip: the current video goes on until the next one can start at once
+	async prepareNextVideo() {
+		const [video] = await this.getUpcomingVideos();
+		if (!video || video.source_type === 'local' || DownloadManager.isDownloaded(video.id)) return;
+
+		await ytdl.warmVideo(video.id, Config.maxVideoQuality || 1080)
+			.catch(error => pino.warn(`[VideoQueue] Could not prepare ${video.id}: ${error.message}`));
+	}
+
+	async findRandomVideo(isPlayable) {
+		const firstPick = await this.getRandomVideo();
+		if (!firstPick || await isPlayable(firstPick)) return firstPick;
+
+		for (const id of await RandomPlaylistDatabase.getShuffledIDs()) {
+			const video = await VideoDatabase.getVideo(id);
+			if (video && await isPlayable(video)) return video;
+		}
+
+		return false;
+	}
+
 	async prefetchUpcomingVideos() {
-		const prefetchAmount = Config.prefetchQueueAmount || 1;
 		const quality = Config.maxVideoQuality || 1080;
 
+		const upcomingVideos = await this.getUpcomingVideos();
 		const currentVideo = this.getCurrentVideo();
-		const upcomingVideos = this.db.data.items.slice(0, prefetchAmount);
 		const youtubeIds = [currentVideo, ...upcomingVideos]
 			.filter(video => video?.id && video.source_type !== 'local')
 			.map(video => video.id);
 
-		DownloadManager.cleanStaleCache(youtubeIds);
+		DownloadManager.cleanStaleCache(this.candidate ? [...youtubeIds, this.candidate.id] : youtubeIds);
 
 		// Warms isVideoValid's lookup, which otherwise runs while the player waits for the next video
 		for (const video of upcomingVideos) {
@@ -165,8 +241,9 @@ class VideoQueue extends AbstractQueue {
 		if (Config.youtubePlaybackMode !== 'download') {
 			for (const id of youtubeIds) {
 				try {
-					// The current video is already loading in the player; only upcoming ones need their first segments
-					if (id === currentVideo?.id) await ytdl.getDashMPD(id, quality);
+					// The current video is already loading in the player; only upcoming ones need their first segments.
+					// Those of later ones would push the next one out of the small cache.
+					if (id === currentVideo?.id || youtubeIds.indexOf(id) > 2) await ytdl.getDashMPD(id, quality);
 					else await ytdl.warmVideo(id, quality);
 				} catch (error) {
 					pino.warn(`[VideoQueue] Could not prepare DASH stream for ${id}: ${error.message}`);
@@ -183,19 +260,36 @@ class VideoQueue extends AbstractQueue {
 		}
 	}
 
-	async add(elements, skipUpdate = false) {
-		const wasEmpty = !this.hasItems();
-
+	async add(elements) {
 		await super.add(elements);
 
-		if (!this.hasCurrentVideo() && wasEmpty && !skipUpdate) {
-			const currentVideo = await this.getAndAdvance();
-			await this.updateCurrentVideo(currentVideo);
+		if (!this.hasCurrentVideo()) {
+			// A search that is already running may have looked at the queue before these videos were in it
+			await this.advancing;
+			if (!this.hasCurrentVideo() && this.hasItems()) await this.advanceQueue();
 		}
 
 		this.prefetchUpcomingVideos();
 
 		return this.db.data;
+	}
+
+	async remove(index) {
+		const result = await super.remove(index);
+		this.prefetchUpcomingVideos();
+		return result;
+	}
+
+	async move(index, newIndex) {
+		const result = await super.move(index, newIndex);
+		this.prefetchUpcomingVideos();
+		return result;
+	}
+
+	async clear() {
+		const result = await super.clear();
+		this.prefetchUpcomingVideos();
+		return result;
 	}
 
 	async isVideoValid(video) {
@@ -205,20 +299,13 @@ class VideoQueue extends AbstractQueue {
 		}
 
 		if (video.source_type === 'local') {
-			pino.info(`isVideoValid: Skipping YouTube check for local video ID ${video.id}`);
 			return true;
 		}
 
 		try {
-			pino.info(`isVideoValid: Performing YouTube check for video ID ${video.id}`);
 			const info = await ytdl.getVideoInfo(video.id);
 
-			if (info?.videoDetails?.age_restricted) {
-				pino.warn(`isVideoValid: YouTube video ${video.id} is age restricted.`);
-				return false;
-			}
-
-			return true;
+			return !info?.videoDetails?.age_restricted;
 		} catch (error) {
 			// A failed lookup says nothing about the video itself. Treating it as invalid made
 			// advanceQueue drop every video in a row whenever youtubei.js broke or YouTube bot-checked us.
@@ -229,14 +316,21 @@ class VideoQueue extends AbstractQueue {
 		}
 	}
 
-	async addEntireRandomPlaylistToQueue() {
-		try {
-			const playlist = await fetchPlaylist({ use_entire_random_playlist: true });
-			await this.add(formatVideos(playlist));
-		} catch (error) {
-			pino.error({ error }, 'Failed to add entire random playlist to the queue');
-			throw new Error('Failed to add entire random playlist', { cause: error });
+	// A random playlist from its first playable video on; `rest` is what to queue behind it
+	async findPlaylist(isPlayable, firstId) {
+		const ids = await PlaylistDatabase.getShuffledIDs();
+
+		for (const id of ids.toSorted((a, b) => (b === firstId) - (a === firstId))) {
+			const videos = formatVideos(await PlaylistDatabase.getPlaylistWithVideosAndGames(id));
+
+			for (const [index, video] of videos.entries()) {
+				if (!await isPlayable(video)) continue;
+
+				return { playlistId: id, video, rest: videos.slice(index + 1) };
+			}
 		}
+
+		return {};
 	}
 }
 

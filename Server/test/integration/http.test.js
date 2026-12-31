@@ -120,23 +120,6 @@ describe('HTTP layer', () => {
 			assert.ok(Array.isArray(body.data));
 		});
 
-		it('allows cross-origin requests and answers preflights', async () => {
-			const res = await fetch(`${app.baseUrl}/api/games`, { headers: { ...JSON_HEADERS, origin: 'http://localhost:8087' } });
-			assert.equal(res.headers.get('access-control-allow-origin'), '*');
-
-			const preflight = await fetch(`${app.baseUrl}/api/games`, {
-				method: 'OPTIONS',
-				headers: {
-					'origin': 'http://localhost:8087',
-					'access-control-request-method': 'PUT',
-					'access-control-request-headers': 'authorization,content-type',
-				},
-			});
-			assert.equal(preflight.status, 204);
-			assert.match(preflight.headers.get('access-control-allow-methods'), /PUT/);
-			assert.equal(preflight.headers.get('access-control-allow-headers'), 'authorization,content-type');
-		});
-
 		it('revalidates unchanged files with an ETag', async () => {
 			fs.writeFileSync(path.join(PATHS.thumbnailsDir, 'etag.png'), 'png');
 			const first = await fetch(`${app.baseUrl}/thumbnails/etag.png`);

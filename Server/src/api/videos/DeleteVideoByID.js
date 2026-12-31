@@ -1,13 +1,9 @@
-import console from 'node:console';
-import fs from 'node:fs';
-import path from 'node:path';
-
 import Joi from 'joi';
 
 import VideoDatabase from '#db/VideoDatabase.js';
-import { PATHS } from '#utils/Paths.js';
 
 import AbstractEndpoint from '../AbstractEndpoint.js';
+import { deleteThumbnailFile } from './thumbnailFile.js';
 
 class DeleteVideoByID extends AbstractEndpoint {
 	setup() {
@@ -44,30 +40,18 @@ class DeleteVideoByID extends AbstractEndpoint {
 		try {
 			const videoId = ctx.videoId;
 			const { force } = ctx.request.body;
-			const thumbnail = ctx.video.thumbnail_url;
-
-			if (thumbnail && thumbnail.startsWith('/thumbnails/')) {
-				try {
-					const filePath = path.join(PATHS.thumbnailsDir, path.basename(thumbnail));
-
-					await fs.unlink(filePath, err => {
-						if (err) {
-							console.error(err);
-						}
-					});
-
-				} catch (error) {
-					return super.error(ctx, error);
-				}
-			}
 
 			const status = await VideoDatabase.deleteVideo(videoId, force);
 			if (status === true) {
+				await deleteThumbnailFile(ctx.video.thumbnail_url);
 				return super.success(ctx, next);
 			}
-			return super.error(ctx, status);
+			return super.error(ctx, `Failed to delete video with ID ${videoId}`);
 
 		} catch (error) {
+			if (error.message.includes('FOREIGN KEY constraint failed')) {
+				return super.error(ctx, 'This video is still in a playlist or the random playlist. Remove it there first, or use "Force delete".');
+			}
 			return super.error(ctx, error);
 		}
 	}

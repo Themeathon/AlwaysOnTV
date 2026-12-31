@@ -14,7 +14,7 @@ class GetSourceFromYouTube extends AbstractEndpoint {
 	getSchema() {
 		return Joi.object({
 			query: Joi.object({
-				videoId: Joi.string().required(),
+				videoId: Joi.string().pattern(/^[\w-]{11}$/).required(),
 				videoQuality: Joi.number(),
 			}),
 		});

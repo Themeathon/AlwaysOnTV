@@ -1,16 +1,29 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { after, describe, it } from 'node:test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { inspect } from 'node:util';
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aotv-integrations-'));
 process.env.AOTV_DATA_DIR = path.join(tmpDir, 'data');
 process.env.AOTV_CACHE_DIR = path.join(tmpDir, 'cache');
 
+// Plays GitHub and every other remote host; the URL has to be known before UpdateChecker is imported
+const SERVER_DIR = fileURLToPath(new URL('../..', import.meta.url));
+let handleRequest;
+const remote = http.createServer((req, res) => handleRequest(req, res)).listen(0, '127.0.0.1');
+await new Promise(resolve => { remote.once('listening', resolve); });
+const remoteUrl = `http://127.0.0.1:${remote.address().port}`;
+process.env.AOTV_UPDATE_URL = `${remoteUrl}/latest`;
+
 const { consumeState, createState } = await import('../../src/api/auth/OAuthState.js');
-const { TwitchConfig, YouTubeConfig } = await import('../../src/utils/Config.js');
+const { default: Config, TwitchConfig, YouTubeConfig } = await import('../../src/utils/Config.js');
 const { default: Twitch } = await import('../../src/utils/Twitch.js');
 const {
 	compareVersions,
@@ -18,10 +31,12 @@ const {
 	detectInstallType,
 	isNewerVersion,
 } = await import('../../src/utils/UpdateChecker.js');
+const { default: Utils } = await import('../../src/utils/index.js');
 const { default: YouTube } = await import('../../src/utils/YouTube.js');
 
 describe('Integrations and UpdateChecker', () => {
 	after(() => {
+		remote.close();
 		fs.rmSync(tmpDir, { recursive: true, force: true });
 	});
 
@@ -98,12 +113,140 @@ describe('Integrations and UpdateChecker', () => {
 					min_node_version: '20.0.0',
 					min_auto_update_version: '2.3.0',
 				};
+				assert.equal(UpdateChecker.getAutoUpdateEligibility().can_auto_update, false);
+				assert.match(UpdateChecker.getAutoUpdateEligibility().reason, /checksum.*manually/i);
+
+				UpdateChecker.latestRelease.sha256 = 'a'.repeat(64);
 				assert.deepEqual(UpdateChecker.getAutoUpdateEligibility(), { can_auto_update: true, reason: null });
 			} finally {
 				UpdateChecker.installType = saved.installType;
 				UpdateChecker.latestRelease = saved.latestRelease;
 				UpdateChecker.currentVersion = saved.currentVersion;
 			}
+		});
+	});
+
+	describe('UpdateChecker.check', () => {
+		const saved = { latestRelease: UpdateChecker.latestRelease, lastETag: UpdateChecker.lastETag };
+
+		// Answers like GitHub: 304 when the ETag matches. Returns the paths that were requested.
+		const serveRelease = (assets, manifest) => {
+			const requests = [];
+			handleRequest = (req, res) => {
+				requests.push(req.url);
+				if (req.url === '/latest') {
+					if (req.headers['if-none-match'] === '"r1"') return res.writeHead(304).end();
+					return res.writeHead(200, { etag: '"r1"' }).end(JSON.stringify({ tag_name: 'v999.0.0', html_url: remoteUrl, assets }));
+				}
+				const body = manifest();
+				res.writeHead(body ? 200 : 500).end(body && JSON.stringify(body));
+			};
+			UpdateChecker.latestRelease = null;
+			UpdateChecker.lastETag = null;
+			return requests;
+		};
+		const zip = { name: 'app.zip', browser_download_url: `${remoteUrl}/app.zip` };
+
+		after(() => Object.assign(UpdateChecker, saved));
+
+		it('reads the manifest again after it failed once, then uses the ETag', async () => {
+			assert.equal(Config.updateCheckEnabled, true);
+			let manifest = null;
+			const requests = serveRelease([zip, { name: 'update-manifest.json', browser_download_url: `${remoteUrl}/manifest` }], () => manifest);
+
+			await UpdateChecker.check();
+			assert.equal(UpdateChecker.latestRelease.version, 'v999.0.0');
+			assert.equal(UpdateChecker.latestRelease.sha256, null);
+
+			manifest = { asset: 'app.zip', sha256: 'abc', min_node_version: '26.3' };
+			await UpdateChecker.check();
+			assert.equal(UpdateChecker.latestRelease.sha256, 'abc');
+			assert.equal(UpdateChecker.latestRelease.min_node_version, '26.3');
+
+			await UpdateChecker.check();
+			assert.deepEqual(requests, ['/latest', '/manifest', '/latest', '/manifest', '/latest']);
+			assert.equal(UpdateChecker.latestRelease.sha256, 'abc');
+		});
+
+		it('remembers a release without a manifest', async () => {
+			serveRelease([zip]);
+			await UpdateChecker.check();
+			assert.equal(UpdateChecker.lastETag, '"r1"');
+		});
+	});
+
+	describe('ReleaseUpdater', () => {
+		it('refuses an archive without a matching checksum', async () => {
+			// ReleaseUpdater works in its own install folder, so it runs from a copy
+			const root = path.join(tmpDir, 'updater');
+			fs.cpSync(path.join(SERVER_DIR, 'src'), path.join(root, 'src'), { recursive: true });
+			fs.copyFileSync(path.join(SERVER_DIR, 'package.json'), path.join(root, 'package.json'));
+			fs.symlinkSync(path.join(SERVER_DIR, 'node_modules'), path.join(root, 'node_modules'), 'junction');
+			const { default: ReleaseUpdater } = await import(pathToFileURL(path.join(root, 'src/utils/ReleaseUpdater.js')).href);
+
+			handleRequest = (req, res) => res.end('not a zip');
+			const failure = async sha256 => {
+				await ReleaseUpdater.run({ version: 'v999.0.0', download_url: `${remoteUrl}/app.zip`, sha256 });
+				return ReleaseUpdater.status.error;
+			};
+
+			assert.match(await failure(null), /checksum mismatch/);
+			assert.match(await failure('a'.repeat(64)), /checksum mismatch/);
+			assert.match(await failure(crypto.hash('sha256', 'not a zip').toUpperCase()), /^Extracting release failed/);
+			assert.equal(fs.existsSync(path.join(root, '.pending-update.json')), false);
+		});
+	});
+
+	describe('secrets in errors and logs', () => {
+		const SECRET = 'secret-token-123';
+
+		it('throws request errors without the request, but with what callers read', async () => {
+			handleRequest = (req, res) => res.writeHead(401).end('{"message":"denied"}');
+			const error = await Utils.getAsJSON(`${remoteUrl}/helix?key=${SECRET}`, { headers: { Authorization: `Bearer ${SECRET}` } }).catch(err => err);
+
+			assert.ok(error instanceof Error);
+			assert.equal(error.response.statusCode, 401);
+			assert.match(error.message, /401/);
+			assert.doesNotMatch(inspect(error, { depth: Infinity, showHidden: true }), new RegExp(SECRET));
+
+			const refused = await Utils.getAsJSON('http://127.0.0.1:1', { headers: { Authorization: `Bearer ${SECRET}` }, retry: { limit: 0 } }).catch(err => err);
+			assert.equal(refused.code, 'ECONNREFUSED');
+			assert.equal(refused.response, undefined);
+			assert.doesNotMatch(inspect(refused, { depth: Infinity, showHidden: true }), new RegExp(SECRET));
+		});
+
+		it('keeps tokens out of the real log files and the console', () => {
+			const cwd = path.join(tmpDir, 'logs');
+			fs.mkdirSync(cwd);
+			const script = `
+				import http from 'node:http';
+				const [{ default: got }, { default: pino }, { default: Utils }] = await Promise.all(${JSON.stringify([
+					import.meta.resolve('got'),
+					pathToFileURL(path.join(SERVER_DIR, 'src/utils/Pino.js')).href,
+					pathToFileURL(path.join(SERVER_DIR, 'src/utils/index.js')).href,
+				])}.map(file => import(file)));
+				const server = http.createServer((req, res) => res.writeHead(401).end('{}')).listen(0, '127.0.0.1');
+				await new Promise(resolve => server.once('listening', resolve));
+				const url = 'http://127.0.0.1:' + server.address().port;
+				const options = { headers: { Authorization: 'Bearer ${SECRET}' }, retry: { limit: 0 } };
+
+				const err = await got(url, options).catch(error => error);
+				pino.error(err);
+				pino.error({ err }, 'with-err-key');
+				pino.error({ error: err }, 'with-error-key');
+				pino.error(new Error('with-cause', { cause: err }));
+				pino.error(new AggregateError([err], 'with-aggregate'));
+				pino.error(Object.assign(new Error('with-properties'), { code: 'KEPT_CODE', original: err, options, request: { options }, response: { request: { options } } }));
+				pino.error(await Utils.getAsJSON(url, options).catch(error => error));
+				server.close();`;
+			const env = { ...process.env, NODE_ENV: '' };
+			delete env.AOTV_LOG_SILENT;
+			const { status, stdout, stderr } = spawnSync(process.execPath, ['--input-type=module', '-e', script], { cwd, env, encoding: 'utf8' });
+			assert.equal(status, 0, stderr);
+
+			const log = fs.readFileSync(path.join(cwd, 'error.log'), 'utf8');
+			for (const output of [log, stdout, stderr]) assert.equal(output.includes(SECRET), false, 'a token was logged');
+			for (const text of ['with-err-key', 'with-error-key', 'with-cause', 'with-aggregate', 'with-properties', 'KEPT_CODE', '401', 'Error in Utils.request: GET 127.0.0.1']) assert.ok(log.includes(text), `${text} is not in the log`);
 		});
 	});
 

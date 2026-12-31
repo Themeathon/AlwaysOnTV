@@ -51,6 +51,9 @@ export async function startApp() {
 	};
 }
 
+// For tests that run a fakeCommand
+export const NEEDS_SHELL = { skip: process.platform === 'win32' && 'Windows cannot run the shell scripts of fakeCommand' };
+
 // Puts an executable shell script first in PATH, in place of the real tool
 export function fakeCommand(name, script) {
 	const binDir = path.join(tmpDir, 'bin');

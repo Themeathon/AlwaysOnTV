@@ -20,6 +20,8 @@ if (!fs.existsSync(cacheDir)) {
 class DownloadManager {
 	constructor() {
 		this.activeDownloads = new Set();
+		// Only ends a process that hangs: long videos on a slow connection take hours
+		this.downloadTimeout = 6 * 60 * 60_000;
 		this.extensions = ['.mp4', '.mkv', '.webm', '.m4a'];
 	}
 
@@ -42,28 +44,29 @@ class DownloadManager {
 		return false;
 	}
 
-	// Dynamic Garbage Collection: Deletes any file on disk that isn't present in the active queue array
-	cleanStaleCache(activeQueueIds) {
+	// Deletes everything but the finished downloads of the needed videos and the files of running downloads.
+	// Files yt-dlp left behind (ID.f137.mp4.part, ID.temp.mp4) go too, also for needed videos: they start over.
+	cleanStaleCache(neededIds) {
+		let fileNames;
 		try {
-			const physicalFiles = fs.readdirSync(cacheDir);
-
-			for (const fileName of physicalFiles) {
-				const ext = path.extname(fileName);
-				const videoId = path.basename(fileName, ext);
-
-				if (fileName.startsWith('.')) continue;
-
-				const isStillNeeded = activeQueueIds.includes(videoId);
-				const isActivelyWriting = this.activeDownloads.has(videoId);
-
-				if (!isStillNeeded && !isActivelyWriting) {
-					const targetPath = path.join(cacheDir, fileName);
-					fs.unlinkSync(targetPath);
-					pino.info(`[DownloadManager] Cleaned up stale, orphaned video asset: ${fileName}`);
-				}
-			}
+			fileNames = fs.readdirSync(cacheDir);
 		} catch (error) {
-			pino.error(`[DownloadManager] Maintenance sweep exception: ${error.message}`);
+			pino.error(`[DownloadManager] Could not read the download cache: ${error.message}`);
+			return;
+		}
+
+		const finished = new Set(neededIds.flatMap(id => this.extensions.map(ext => `${id}${ext}`)));
+
+		for (const fileName of fileNames) {
+			if (fileName.startsWith('.') || finished.has(fileName)) continue;
+			if (this.activeDownloads.has(fileName.split('.')[0])) continue;
+
+			try {
+				fs.unlinkSync(path.join(cacheDir, fileName));
+				pino.info(`[DownloadManager] Cleaned up stale, orphaned video asset: ${fileName}`);
+			} catch (error) {
+				pino.error(`[DownloadManager] Could not delete ${fileName}: ${error.message}`);
+			}
 		}
 	}
 
@@ -87,7 +90,7 @@ class DownloadManager {
 				url,
 			];
 
-			await execFilePromise(YtDlpBinary.path, args, { maxBuffer: 1024 * 1024 * 20 });
+			await execFilePromise(YtDlpBinary.path, args, { maxBuffer: 1024 * 1024 * 20, timeout: this.downloadTimeout });
 			PlaybackHealth.recordSuccess();
 			// pino.info(`[DownloadManager] Successfully downloaded and merged video to: ${this.getFilePath(videoId)}`);
 		} catch (error) {

@@ -20,7 +20,9 @@ To start the development server, use the following command:
 npm run dev
 ```
 
-This will launch the web interface and make it accessible at [http://localhost:8087](http://localhost:8087).
+This will launch the web interface and make it accessible at [http://localhost:8087](http://localhost:8087). It forwards API requests to the backend, which has to run on port 8085.
+
+To test the Twitch or YouTube sign-in this way, also add the callback URL shown in the settings (with port 8087) to your Twitch or Google application.
 
 ### Production Build
 

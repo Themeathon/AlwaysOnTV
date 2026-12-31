@@ -60,6 +60,25 @@ let resumeTime = 0;
 let isLoading = true;
 let lengthUpdateSent = false;
 
+const RETRY_DELAY = 5 * 1000;
+// Goes up with every load and on unmount: async work that started under an older number must do nothing
+let loadId = 0;
+let retryTimer = null;
+let unmounted = false;
+// True while a "next" request is unanswered. The server may have advanced already, so a load replacing it asks again.
+let advancing = false;
+
+const startLoad = () => {
+	clearTimeout(retryTimer);
+	retryTimer = null;
+	return ++loadId;
+};
+
+const retryLater = (nextVideo, delay = RETRY_DELAY) => {
+	clearTimeout(retryTimer);
+	retryTimer = setTimeout(() => fetchVideo(nextVideo), delay);
+};
+
 const hideControls = ref(false);
 const showControls = ref(true);
 
@@ -83,7 +102,14 @@ let ignoreSyncUntil = 0;
 
 let freezeCheckInterval = null;
 let freezeCounter = 0;
+// Reloads of the current play since it last really played
 let retryAttempts = 0;
+// Seconds that must play before a reload counts as a success
+const PROGRESS_NEEDED = 5;
+let playedSeconds = 0;
+let lastTime = NaN;
+// Paused by the user or blocked by the browser before the video started
+let stoppedWhileLoading = false;
 
 // Every video fails the same way during a bot check, so skipping would only empty the queue
 const PROBLEM_RETRY_DELAY = 30 * 1000;
@@ -135,7 +161,19 @@ const onTimeUpdate = () => {
 			isObs: Boolean(window.obsstudio),
 		});
 	}
-	freezeCounter = 0;
+
+	// Seeks also send this event, even when the video is frozen
+	const step = video.currentTime - lastTime;
+	lastTime = video.currentTime;
+	if (step > 0) {
+		freezeCounter = 0;
+		playedSeconds += step;
+		if (!isFallback && playedSeconds >= PROGRESS_NEEDED) retryAttempts = 0;
+	}
+};
+
+const onSeeking = () => {
+	lastTime = NaN;
 };
 
 const onEnded = () => {
@@ -144,27 +182,55 @@ const onEnded = () => {
 };
 
 const onPlaying = () => {
+	if (isLoading) freezeCounter = 0;
 	isLoading = false;
+	resumeTime = 0;
 	clearPlaybackProblem();
 	socket.emit('update_playing_state', true);
-	freezeCounter = 0;
 };
 
 // Browsers also pause at the end and while the next video loads, which must not pause the other players
 const onPause = () => {
-	if (!isLoading && !videoRef.value.ended) socket.emit('update_playing_state', false);
+	if (isLoading) stoppedWhileLoading = Boolean(currentVideo.value.id);
+	else if (!videoRef.value.ended) socket.emit('update_playing_state', false);
+};
+
+// A missing or broken file. Health checks are about YouTube, so they say nothing about it.
+const onError = () => {
+	const video = videoRef.value;
+	// dash.js handles the errors of its own source
+	if (dash || !video.getAttribute('src')) return;
+
+	console.error('Error of the video element:', video.error?.message);
+	isLoading = false;
+
+	if (isFallback) {
+		clearTimeout(retryTimer);
+		retryTimer = setTimeout(onFallbackEnded, RETRY_DELAY);
+	} else {
+		// A server restart looks like a broken file, so only a second error skips the video
+		const isBroken = retryAttempts > 0;
+		retryAttempts++;
+		resumeTime = video.currentTime || resumeTime;
+		retryLater(isBroken, isBroken ? RETRY_DELAY : 1000);
+	}
 };
 
 // Browsers block autoplay with sound until the page was clicked once; OBS does not.
 // Muted playback beats a frozen first frame there, and the controls can unmute.
 const startPlayback = async () => {
 	const video = videoRef.value;
+	const load = loadId;
 	try {
 		await video.play();
 	} catch (error) {
-		if (error.name !== 'NotAllowedError') return;
+		if (error.name !== 'NotAllowedError' || load !== loadId) return;
 		video.muted = true;
-		await video.play().catch(() => socket.emit('update_playing_state', false));
+		await video.play().catch(() => {
+			if (load !== loadId) return;
+			stoppedWhileLoading = true;
+			socket.emit('update_playing_state', false);
+		});
 	}
 };
 
@@ -182,29 +248,36 @@ onMounted(async () => {
 	video.addEventListener('ended', onEnded);
 	video.addEventListener('playing', onPlaying);
 	video.addEventListener('pause', onPause);
-
-	socket.emit('player_register');
-
-	try {
-		const { progress } = await asyncEmit('request_video_time');
-		resumeTime = progress || 0;
-	} catch {
-		resumeTime = 0;
-	}
+	video.addEventListener('seeking', onSeeking);
+	video.addEventListener('error', onError);
 
 	window.addEventListener('keypress', handleKeyPress);
 
-	await fetchVideo();
+	socket.emit('player_register');
+
+	const { progress } = await asyncEmit('request_video_time').catch(() => ({}));
+	if (unmounted) return;
+
+	// A skip or refresh from the dashboard may have started a load in the meantime
+	if (!loadId) {
+		resumeTime = progress || 0;
+		fetchVideo();
+	}
 	startFreezeCheck();
 });
 
 // Before unmount, while the <video> still exists: its last events must not reach the handlers
 onBeforeUnmount(() => {
+	unmounted = true;
+	startLoad();
+
 	const video = videoRef.value;
 	video?.removeEventListener('timeupdate', onTimeUpdate);
 	video?.removeEventListener('ended', onEnded);
 	video?.removeEventListener('playing', onPlaying);
 	video?.removeEventListener('pause', onPause);
+	video?.removeEventListener('seeking', onSeeking);
+	video?.removeEventListener('error', onError);
 
 	socket.emit('player_unregister');
 
@@ -230,31 +303,44 @@ const clearSource = () => {
 
 	isLoading = true;
 	lengthUpdateSent = false;
+	stoppedWhileLoading = false;
+	freezeCounter = 0;
+	playedSeconds = 0;
+	lastTime = NaN;
 };
 
 const fetchVideo = async (nextVideo = false) => {
+	const load = startLoad();
+	const next = nextVideo || Boolean(advancing && playId);
+	advancing = next;
+
 	clearSource();
 	currentVideo.value = {};
 	isFallback = false;
-	freezeCounter = 0;
-	retryAttempts = 0;
+	if (next) resumeTime = 0;
 
 	try {
 		const response = await queue(
-			nextVideo ? 'next' : 'current',
-			nextVideo ? { method: 'POST', json: { playId } } : { method: 'GET' },
+			next ? 'next' : 'current',
+			next ? { method: 'POST', json: { playId } } : { method: 'GET' },
 		);
+		const video = response.status === 200 ? await response.json() : null;
+		if (load !== loadId) return;
+		advancing = false;
 
-		if (response.status !== 200) {
-			setTimeout(() => fetchVideo(nextVideo), 5000);
+		if (!video) {
+			retryLater(next);
 			return;
 		}
 
-		currentVideo.value = await response.json();
-		playId = currentVideo.value.play_id;
-		playVideo();
+		currentVideo.value = video;
+		if (next || playId !== video.play_id) retryAttempts = 0;
+		playId = video.play_id;
+		playVideo(load);
 	} catch {
-		setTimeout(() => fetchVideo(nextVideo), 5000);
+		if (load !== loadId) return;
+		advancing = false;
+		retryLater(next);
 	}
 };
 
@@ -262,46 +348,54 @@ const playFile = url => {
 	const video = videoRef.value;
 	// A media fragment makes the browser start at the resume point without a separate seek
 	video.src = resumeTime > 0 ? `${url}#t=${resumeTime}` : url;
-	resumeTime = 0;
 	startPlayback();
 };
 
-const playDash = mpdUrl => new Promise((resolve, reject) => {
+const playDash = (mpdUrl, load) => new Promise((resolve, reject) => {
 	dash = MediaPlayer().create();
 
 	dash.on(MediaPlayer.events.STREAM_INITIALIZED, () => {
-		resumeTime = 0;
+		if (load === loadId) resumeTime = 0;
 		resolve();
 	});
-	dash.on(MediaPlayer.events.PLAYBACK_NOT_ALLOWED, () => startPlayback());
-	// Only errors before the stream starts reject; later ones are left to the freeze check
-	dash.on(MediaPlayer.events.ERROR, reject);
+	dash.on(MediaPlayer.events.PLAYBACK_NOT_ALLOWED, () => {
+		if (load === loadId) startPlayback();
+	});
+	// Only errors before the stream starts reject; later ones are left to the freeze check.
+	// After a fatal one dash.js removes the source, and the position is lost with it.
+	dash.on(MediaPlayer.events.ERROR, error => {
+		if (load === loadId && !isLoading) resumeTime = videoRef.value.currentTime;
+		reject(error);
+	});
 
 	dash.initialize(videoRef.value, mpdUrl, true, resumeTime > 0 ? resumeTime : undefined);
 });
 
-const playVideo = async () => {
+const playVideo = async load => {
 	if (!videoRef.value) return;
 
 	try {
 		if (currentVideo.value.source_type === 'local' && currentVideo.value.stream_url) {
-			const viteApiUrl = import.meta.env.VITE_API_URL;
-			const origin = viteApiUrl?.startsWith('http') ? new URL(viteApiUrl).origin : '';
-			playFile(`${origin}${currentVideo.value.stream_url}`);
+			playFile(currentVideo.value.stream_url);
 		} else if (currentVideo.value.source_type === 'youtube' && currentVideo.value.id) {
 			const videoQuality = currentVideo.value.video_quality || 1080;
 			const source = await ky.get('youtube/get-source', {
 				searchParams: { videoId: currentVideo.value.id, videoQuality },
 			}).json();
+			if (load !== loadId) return;
 
 			if (source.type === 'file') playFile(`${API_URL}api/${source.path}`);
-			else await playDash(`${API_URL}api/${source.path}`);
+			else await playDash(`${API_URL}api/${source.path}`, load);
 		}
 	} catch (error) {
+		if (load !== loadId) return;
+
 		console.error('Error during playVideo execution:', error);
 		isLoading = false;
 
 		const health = await ky.get('youtube/health').json().catch(() => null);
+		if (load !== loadId) return;
+
 		const state = health?.playback?.state;
 
 		if ((state === 'bot_check' || state === 'failing') && health.local_media_fallback) {
@@ -315,32 +409,41 @@ const playVideo = async () => {
 			playbackProblem.value = state === 'bot_check'
 				? 'YouTube is blocking playback with its bot check. Retrying in 30 seconds.'
 				: 'YouTube playback is failing. Retrying in 30 seconds.';
-			setTimeout(() => fetchVideo(false), PROBLEM_RETRY_DELAY);
+			retryLater(false, PROBLEM_RETRY_DELAY);
 			return;
 		}
 
 		problemRetries = 0;
-		setTimeout(() => fetchVideo(true), 5000);
+		// Without an answer the server is down, which says nothing about the video
+		retryLater(Boolean(health));
 	}
 };
 
 // Stays on local videos until the problem is fixed (new cookies, an update) or someone skips;
 // the YouTube video stays first in the queue.
 const playFallback = async () => {
+	const load = startLoad();
+
 	try {
-		const response = await queue('fallback');
+		const video = await queue('fallback').json();
+		if (load !== loadId) return;
+
 		clearSource();
 		isFallback = true;
-		currentVideo.value = await response.json();
-		await playVideo();
+		currentVideo.value = video;
+		await playVideo(load);
 	} catch {
+		if (load !== loadId) return;
+
 		playbackProblem.value = 'YouTube playback is broken and no local video could be played. Retrying in 30 seconds.';
-		setTimeout(() => fetchVideo(false), PROBLEM_RETRY_DELAY);
+		retryLater(false, PROBLEM_RETRY_DELAY);
 	}
 };
 
 const onFallbackEnded = async () => {
+	const load = loadId;
 	const health = await ky.get('youtube/health').json().catch(() => null);
+	if (load !== loadId) return;
 
 	if (health?.playback?.state === 'ok') fetchVideo(false);
 	else playFallback();
@@ -384,7 +487,9 @@ const socketHandlers = {
 		}
 	},
 	skip_video: () => {
-		fetchVideo(true);
+		// Without a playId the server always advances, on top of the players that did send one.
+		// Only a queue saved by an old version has a loaded video without a playId.
+		fetchVideo(Boolean(playId || currentVideo.value.id));
 	},
 	update_playing_state: requestedIsPlaying => {
 		const video = videoRef.value;
@@ -403,26 +508,28 @@ for (const [event, handler] of Object.entries(socketHandlers)) socket.on(event, 
 
 const startFreezeCheck = () => {
 	if (freezeCheckInterval) clearInterval(freezeCheckInterval);
-	freezeCounter = 0;
-	retryAttempts = 0;
 
-	freezeCheckInterval = setInterval(async () => {
+	freezeCheckInterval = setInterval(() => {
 		const video = videoRef.value;
-		if (!video || video.paused || video.ended || isLoading) {
+		// A <video> is also paused before it starts, and without a source (0) after dash.js gave up
+		const stopped = video.paused && (isLoading ? stoppedWhileLoading : video.networkState !== 0);
+		if (retryTimer || !currentVideo.value.id || stopped || video.ended) {
 			freezeCounter = 0;
 			return;
 		}
 
 		freezeCounter++;
-		if (freezeCounter > 20) {
-			if (retryAttempts >= 3) {
-				await fetchVideo(true);
-			} else {
-				retryAttempts++;
-				resumeTime = video.currentTime;
-				await fetchVideo();
-			}
+		if (freezeCounter <= 20) return;
+
+		if (isFallback) {
 			freezeCounter = 0;
+			onFallbackEnded();
+		} else if (retryAttempts >= 3) {
+			fetchVideo(true);
+		} else {
+			retryAttempts++;
+			resumeTime = video.currentTime || resumeTime;
+			fetchVideo();
 		}
 	}, 3000);
 };

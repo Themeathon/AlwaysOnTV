@@ -13,7 +13,7 @@ class HistoryQueue extends AbstractQueue {
 	}
 
 	async addFirst(elements) {
-		elements = Array.isArray(elements) ? elements : [elements];
+		elements = [elements].flat().filter(Boolean);
 
 		for (const video of elements) {
 			video.played_at = new Date().toUTCString();

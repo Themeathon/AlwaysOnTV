@@ -27,6 +27,10 @@ class AddPlaylistToQueue extends AbstractEndpoint {
 			return super.error(ctx, `Couldn't find playlist with ID ${playlistId}`);
 		}
 
+		if (!playlist.videos.length) {
+			return super.error(ctx, 'The playlist contains no videos.');
+		}
+
 		ctx.playlist = playlist;
 
 		return next();

@@ -46,6 +46,9 @@ class DeletePlaylistByID extends AbstractEndpoint {
 			return super.error(ctx, `Failed to delete playlist with ID ${playlistId}`);
 
 		} catch (error) {
+			if (error.message.includes('FOREIGN KEY constraint failed')) {
+				return super.error(ctx, 'This playlist still contains videos. Remove them first, or use "Force delete".');
+			}
 			return super.error(ctx, error);
 		}
 	}

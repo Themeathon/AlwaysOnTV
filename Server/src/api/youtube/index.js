@@ -30,9 +30,9 @@ class YouTubeRouter extends AbstractRouter {
 		router.get('/yt-dlp', checkPassword, ...GetYtDlp);
 		router.post('/yt-dlp/update', checkPassword, ...UpdateYtDlp);
 
-		router.get('/get-source', ...GetSourceFromYouTube);
-		router.get('/get-mpd', ...GetMPDFromYouTube);
-		router.get('/:videoId/:formatId', ...GetProxiedStreamType);
+		router.get('/get-source', checkPassword, ...GetSourceFromYouTube);
+		router.get('/get-mpd', checkPassword, ...GetMPDFromYouTube);
+		router.get('/:videoId/:formatId', checkPassword, ...GetProxiedStreamType);
 	}
 }
 
