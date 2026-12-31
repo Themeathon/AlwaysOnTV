@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive, ref } from 'vue';
@@ -455,6 +458,25 @@ describe('Settings.vue restart tips', () => {
 		expect(shown()).toEqual([expect.stringContaining('11 hours 55 minutes')]);
 		await wrapper.find('[aria-label="Recommended time for Twitch"]').trigger('click');
 		expect(shown()).toEqual([expect.stringContaining('47 hours 55 minutes')]);
+	});
+});
+
+describe('Settings.vue guide link', () => {
+	it('opens a page and heading that exist in the guide, for every tab', async () => {
+		mocks.kyGet.mockResolvedValue({ twitch: {}, youtube: {}, local_media: {} });
+		const wrapper = await mountWithVuetify(Settings);
+		await flushPromises();
+		const form = wrapper.vm.$.setupState;
+
+		for (const { value, title } of form.sections) {
+			form.tab = value;
+			await flushPromises();
+			const { href } = wrapper.find(`[aria-label="Open guide: ${title}"]`).attributes();
+			const [page, heading] = href.replace('https://themeathon.github.io/AlwaysOnTV/', '').split('#');
+			const source = readFileSync(path.join(import.meta.dirname, '../../docs/src', page.replace('.html', '.md')), 'utf8');
+			const headings = [...source.matchAll(/^#+ (.+)$/gm)].map(([, text]) => text.toLowerCase().replaceAll(' ', '-'));
+			if (heading) expect(headings).toContain(heading);
+		}
 	});
 });
 
