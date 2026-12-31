@@ -17,6 +17,7 @@
 				density="compact"
 				hide-details
 				max-width="320"
+				style="flex-basis: 120px;"
 			/>
 			<v-btn-toggle
 				v-model="viewMode"
@@ -80,7 +81,7 @@
 
 							<v-overlay
 								v-if="item.id !== '499973'"
-								:model-value="isHovering"
+								:model-value="canHover && isHovering"
 								contained
 								class="align-center justify-center"
 								scrim="#000000"
@@ -120,6 +121,11 @@
 									</v-btn>
 								</div>
 							</v-overlay>
+							<ItemMenu
+								v-if="!canHover"
+								class="card-menu"
+								:actions="actionsFor(item)"
+							/>
 						</div>
 						<div
 							class="card-info"
@@ -170,7 +176,7 @@
 					>
 						<template #prepend>
 							<v-icon
-								class="mr-4 cursor-grab"
+								class="hide-on-phone mr-4 cursor-grab"
 								color="grey-darken-1"
 							>
 								mdi-drag-horizontal-variant
@@ -181,8 +187,8 @@
 								:lazy-src="placeholderImage"
 								cover
 								width="80"
-								aspect-ratio="3/4"
-								class="mr-4 rounded"
+								:aspect-ratio="3 / 4"
+								class="poster mr-4 rounded"
 							/>
 						</template>
 
@@ -197,7 +203,11 @@
 						</v-list-item-subtitle>
 
 						<template #append>
-							<div class="d-flex align-center">
+							<ItemMenu
+								class="phone-only"
+								:actions="actionsFor(item)"
+							/>
+							<div class="hide-on-phone d-flex align-center">
 								<v-btn
 									v-if="item.id !== '499973'"
 									icon="mdi-movie-open-plus"
@@ -310,7 +320,7 @@
 									cover
 									:aspect-ratio="3 / 4"
 									width="100"
-									class="mr-4"
+									class="poster mr-4"
 								/>
 							</template>
 						</v-list-item>
@@ -396,9 +406,10 @@ import { computed, onMounted, ref, watch } from 'vue';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
 import { useCardGrid } from '@/cardGrid';
+import ItemMenu from '@/components/ItemMenu.vue';
 import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
 import ky, { getErrorMessage, isLoading } from '@/ky';
-import { debounce } from '@/utils';
+import { canHover, debounce } from '@/utils';
 
 const createGameDialog = ref(false);
 const snackbar = ref(false);
@@ -534,7 +545,7 @@ const sortedGames = computed(() => {
 	});
 });
 
-const { area, page, pageCount, pageItems, gridStyle, infoStyle } = useCardGrid(sortedGames, { min: 110, max: 200, ratio: 5 / 7, info: 80 });
+const { area, page, pageCount, pageItems, gridStyle, infoStyle } = useCardGrid(sortedGames, { min: 110, max: 200, ratio: 5 / 7, info: 80, phoneColumns: 3 });
 
 const fetchGames = async () => {
 	games.value = await ky.get('games').json();
@@ -580,6 +591,19 @@ const addNewGame = async category => {
 		snackbarText.value = message;
 		snackbar.value = true;
 	}
+};
+
+const actionsFor = item => {
+	const position = games.value.findIndex(({ id }) => id === item.id);
+	const [previous, next] = [games.value[position - 1], games.value[position + 1]];
+
+	return [
+		// Rows cannot be dragged on a touch screen
+		!gameSearch.value && previous && { title: 'Move Up', prependIcon: 'mdi-arrow-up', onClick: () => moveGame(item, previous) },
+		!gameSearch.value && next && { title: 'Move Down', prependIcon: 'mdi-arrow-down', onClick: () => moveGame(item, next) },
+		item.id !== '499973' && { title: 'Assign Game to Videos', prependIcon: 'mdi-movie-open-plus', onClick: () => openAssignGameDialog(item) },
+		item.id !== '499973' && { title: 'Delete Game', prependIcon: 'mdi-trash-can', color: 'red', onClick: () => openDeleteDialog(item) },
+	];
 };
 
 const openDeleteDialog = item => { deletingGame.value = item; };

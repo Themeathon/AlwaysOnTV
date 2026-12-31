@@ -35,9 +35,12 @@
 				</v-btn>
 			</v-toolbar>
 
-			<v-card-text>
+			<v-card-text class="flex-0-0">
 				<v-row>
-					<v-col>
+					<v-col
+						cols="12"
+						sm="9"
+					>
 						<v-text-field
 							v-model="search"
 							append-inner-icon="mdi-magnify"
@@ -47,7 +50,10 @@
 						/>
 					</v-col>
 
-					<v-col cols="2">
+					<v-col
+						cols="12"
+						sm="3"
+					>
 						<v-select
 							v-model="filter"
 							label="Filter"
@@ -69,7 +75,7 @@
 			/>
 
 			<v-card-text
-				style="position: relative; height:100%;"
+				style="position: relative; flex: 1 1 0;"
 			>
 				<v-virtual-scroll
 					style="position: absolute; left: 0; right: 0; top: 0; bottom: 0;"
@@ -122,7 +128,7 @@
 			<v-card-actions
 				v-if="selectionMode"
 				class="bg-surface"
-				style="position: absolute; bottom: 0; width: 100%; border-top: 1px solid rgba(255,255,255,0.12);"
+				style="border-top: 1px solid rgba(255,255,255,0.12);"
 			>
 				<div class="px-4">
 					{{ selectedItems.length }} videos selected

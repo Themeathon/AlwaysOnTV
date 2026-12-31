@@ -5,9 +5,6 @@
 	>
 		<v-card
 			class="settings-card mx-auto my-2"
-			min-width="360"
-			width="60%"
-			max-width="1000"
 		>
 			<div class="search-bar">
 				<v-card-title>
@@ -1686,8 +1683,17 @@ const toggleCheckbox = changedCheckbox => {
 
 <style scoped>
 /* A card cuts off its content by default, which would keep the search bar from sticking */
+/* The tabs next to the settings need some room */
 .settings-card {
+  width: 60%;
+  max-width: 1000px;
   overflow: visible;
+}
+
+@media (max-width: 1279.98px) {
+  .settings-card {
+    width: calc(100% - 16px);
+  }
 }
 
 .search-bar {

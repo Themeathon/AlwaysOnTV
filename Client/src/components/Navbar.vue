@@ -36,6 +36,23 @@
 					{{ item.title }}
 				</v-list-item>
 			</template>
+			<!-- In the footer on larger windows -->
+			<template v-if="!mdAndUp || height < 500">
+				<v-divider thickness="2" />
+				<v-list-item
+					prepend-icon="mdi-github"
+					title="Help &amp; Discussions"
+					href="https://github.com/Themeathon/AlwaysOnTV/discussions"
+					target="_blank"
+					rel="noopener"
+				/>
+				<v-list-item
+					prepend-icon="mdi-coffee"
+					title="Support us on Ko-fi"
+					href="https://ko-fi.com/alwaysontv"
+					target="_blank"
+				/>
+			</template>
 		</v-list>
 	</v-navigation-drawer>
 </template>
@@ -43,9 +60,11 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
+import { useDisplay } from 'vuetify';
 
 import emitter from '@/event-bus';
 
+const { mdAndUp, height } = useDisplay();
 const hideNavbar = ref(false);
 const isHidden = computed(() => {
 	return hideNavbar.value ? '0' : '60';

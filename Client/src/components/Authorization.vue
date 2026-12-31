@@ -9,7 +9,10 @@
 			align="center"
 			justify="center"
 		>
-			<v-card width="800px">
+			<v-card
+				width="100%"
+				max-width="800"
+			>
 				<v-card-title class="text-h3 py-4">
 					Authorization
 				</v-card-title>

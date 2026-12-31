@@ -297,16 +297,29 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		assert.equal(await page.eval(() => decodeURIComponent(document.cookie.match(/password=([^;]*)/)[1])), 'changed; ещё 🔒');
 	});
 
-	it('never scrolls the page itself, only the area between the bars', async () => {
+	const checkLayout = async () => {
 		for (const route of ['', 'playlists', 'playlists/random', 'videos', 'games', 'settings', 'video']) {
 			await page.goto(`${url}/${route}`);
 			const layout = await page.eval(() => {
 				const { scrollHeight, clientHeight, scrollWidth, clientWidth } = document.documentElement;
-				const main = document.querySelector('.v-main__scroller');
-				return { down: scrollHeight - clientHeight, sideways: Math.max(scrollWidth - clientWidth, main ? main.scrollWidth - main.clientWidth : 0) };
+				const wide = [...document.querySelectorAll('.v-main *')].filter(el => window.e2e.visible(el) && !el.closest('.v-slide-group') && el.getBoundingClientRect().right > innerWidth + 1);
+				return { down: scrollHeight - clientHeight, sideways: scrollWidth - clientWidth, wide: wide.map(el => el.className) };
 			});
-			assert.deepEqual(layout, { down: 0, sideways: 0 }, `/${route}`);
+			assert.deepEqual(layout, { down: 0, sideways: 0, wide: [] }, `/${route}`);
 		}
+	};
+
+	it('never scrolls the page itself, only the area between the bars', checkLayout);
+
+	it('fits on a phone and offers every action without a mouse', async () => {
+		await page.usePhone();
+		await checkLayout();
+
+		await page.goto(`${url}/videos`);
+		await page.clickOn('[aria-label="Actions"]');
+		await page.waitFor('the edit entry', () => { const el = [...document.querySelectorAll('.v-menu .v-list-item')].find(item => item.textContent.includes('Edit Video')); el?.click(); return Boolean(el); });
+		await page.see('New Title');
+		assert.equal(await page.eval(() => document.querySelector('.v-dialog.v-overlay--active .v-card').getBoundingClientRect().right <= innerWidth), true);
 	});
 
 	it('ran without errors in the page', () => {

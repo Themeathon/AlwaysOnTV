@@ -5,9 +5,7 @@
 		>
 			<div class="d-flex flex-column h-100">
 				<v-card-text>
-					<div
-						class="d-flex align-center"
-					>
+					<div class="playlist-header d-flex align-center">
 						<v-img
 							:src="playlistData.thumbnail_url || placeholderImage"
 							cover
@@ -19,7 +17,7 @@
 
 						<v-spacer />
 
-						<div class="text-center text-wrap">
+						<div class="playlist-title text-center text-wrap">
 							<p class="text-h3 mx-4">
 								Random Playlist
 							</p>
@@ -83,7 +81,7 @@
 										icon="mdi-youtube"
 										size="x-small"
 										variant="tonal"
-										class="mr-3"
+										class="hide-on-phone mr-3"
 										color="red"
 										:href="'https://youtu.be/' + item.id"
 										target="_blank"
@@ -101,7 +99,7 @@
 										icon="mdi-trash-can"
 										size="x-small"
 										variant="tonal"
-										class="mr-5"
+										class="hide-on-phone mr-5"
 										color="red"
 										:loading="isLoading"
 										@click="removeVideoFromPlaylist(item.id)"
@@ -115,6 +113,12 @@
 										</v-tooltip>
 										<v-icon />
 									</v-btn>
+								</template>
+								<template #append>
+									<ItemMenu
+										class="phone-only"
+										:actions="actionsFor(item)"
+									/>
 								</template>
 							</v-list-item>
 						</template>
@@ -241,6 +245,7 @@
 import { computed, onMounted, ref } from 'vue';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
+import ItemMenu from '@/components/ItemMenu.vue';
 import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
 import { formatClock, formatLong } from '@/duration';
 import ky, { getErrorMessage, isLoading } from '@/ky';
@@ -272,6 +277,11 @@ const getVideoLength = (videoId, asString = true) => {
 };
 
 const addVideoDialog = ref(false);
+
+const actionsFor = item => [
+	item.source_type !== 'local' && { title: 'Watch on YouTube', prependIcon: 'mdi-youtube', href: `https://youtu.be/${item.id}`, target: '_blank' },
+	{ title: 'Remove From Playlist', prependIcon: 'mdi-trash-can', color: 'red', onClick: () => removeVideoFromPlaylist(item.id) },
+];
 
 const openAddVideoDialog = () => {
 	addVideoDialog.value = true;

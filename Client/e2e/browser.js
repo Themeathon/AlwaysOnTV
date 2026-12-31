@@ -125,6 +125,12 @@ export async function launchBrowser(binary, profileDir) {
 					throw new Error(`Timed out waiting for ${what}. The page shows: ${shown.slice(0, 1500)}`);
 				},
 
+				async usePhone() {
+					await command('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+					await command('Emulation.setTouchEmulationEnabled', { enabled: true });
+					await command('Emulation.setEmulatedMedia', { features: [{ name: 'hover', value: 'none' }] });
+				},
+
 				async goto(url) {
 					await command('Page.navigate', { url });
 					await page.waitFor(`${url} to load`, target => location.href === target && document.readyState === 'complete' && document.querySelector('#app')?.children.length > 0, url);

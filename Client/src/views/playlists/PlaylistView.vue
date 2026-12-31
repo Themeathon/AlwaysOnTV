@@ -3,7 +3,7 @@
 		<v-card class="w-100 flex-1-1-0 overflow-hidden">
 			<div class="d-flex flex-column h-100">
 				<v-card-text>
-					<div class="d-flex align-center">
+					<div class="playlist-header d-flex align-center">
 						<v-img
 							:src="playlistData.thumbnail_url || placeholderImage"
 							cover
@@ -15,9 +15,9 @@
 
 						<v-spacer />
 
-						<div class="text-center text-wrap">
+						<div class="playlist-title text-center text-wrap">
 							<div class="d-flex justify-center align-center">
-								<p class="text-h3 mx-2">
+								<p class="text-h3 mx-2 clamp-2">
 									{{ playlistData.title }}
 								</p>
 								<v-btn
@@ -44,7 +44,7 @@
 
 						<v-spacer />
 
-						<div class="d-flex flex-column mr-4">
+						<div class="playlist-buttons d-flex flex-column mr-4">
 							<v-btn
 								block
 								class="my-2"
@@ -53,7 +53,7 @@
 								prepend-icon="mdi-plus"
 								@click="openAddVideoDialog"
 							>
-								Add video to Playlist
+								Add video<span class="hide-on-phone">&nbsp;to Playlist</span>
 							</v-btn>
 
 							<v-btn
@@ -64,7 +64,7 @@
 								prepend-icon="mdi-clock-outline"
 								@click="queuePlaylistDialog = true"
 							>
-								Queue Playlist
+								Queue<span class="hide-on-phone">&nbsp;Playlist</span>
 							</v-btn>
 
 							<v-spacer />
@@ -77,7 +77,7 @@
 								prepend-icon="mdi-delete"
 								@click="deleteDialog = true"
 							>
-								Delete Playlist
+								Delete<span class="hide-on-phone">&nbsp;Playlist</span>
 							</v-btn>
 						</div>
 					</div>
@@ -123,14 +123,14 @@
 
 								<template #prepend>
 									<v-icon
-										class="mr-4 cursor-grab"
+										class="hide-on-phone mr-4 cursor-grab"
 										color="grey-darken-1"
 									>
 										mdi-drag-horizontal-variant
 									</v-icon>
 
 									<div
-										class="mx-2 text-center"
+										class="mr-2 text-center"
 										style="min-width: 30px;"
 									>
 										<span class="text-center font-weight-bold">
@@ -142,7 +142,7 @@
 										icon="mdi-file-edit"
 										size="x-small"
 										variant="tonal"
-										class="ml-2 mr-5"
+										class="hide-on-phone ml-2 mr-5"
 										@click="openEditPositionDialog(item.index)"
 									>
 										<v-tooltip
@@ -160,7 +160,7 @@
 										:lazy-src="placeholderImage"
 										cover
 										width="140"
-										aspect-ratio="16/9"
+										:aspect-ratio="16 / 9"
 										class="mr-4 rounded"
 									/>
 
@@ -169,7 +169,7 @@
 										icon="mdi-youtube"
 										size="x-small"
 										variant="tonal"
-										class="mr-3"
+										class="hide-on-phone mr-3"
 										color="red"
 										:href="'https://youtu.be/' + item.id"
 										target="_blank"
@@ -186,7 +186,11 @@
 								</template>
 
 								<template #append>
-									<div class="d-flex align-center">
+									<ItemMenu
+										class="phone-only"
+										:actions="actionsFor(item)"
+									/>
+									<div class="hide-on-phone d-flex align-center">
 										<v-btn
 											icon="mdi-clock-outline"
 											size="x-small"
@@ -597,6 +601,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
+import ItemMenu from '@/components/ItemMenu.vue';
 import SelectGameDialog from '@/composables/SelectGameDialog.vue';
 import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
 import { formatClock, formatLong } from '@/duration';
@@ -777,6 +782,14 @@ const editVideo = async videoId => {
 
 const renameDialog = ref(false);
 const renamePlaylistInput = ref('');
+
+const actionsFor = item => [
+	{ title: 'Queue Video', prependIcon: 'mdi-clock-outline', onClick: () => queueVideo(item.id) },
+	{ title: 'Edit Position', prependIcon: 'mdi-swap-vertical', onClick: () => openEditPositionDialog(item.index) },
+	{ title: 'Edit Video Details', prependIcon: 'mdi-file-edit', onClick: () => openEditVideoDialog(item) },
+	item.source_type !== 'local' && { title: 'Watch on YouTube', prependIcon: 'mdi-youtube', href: `https://youtu.be/${item.id}`, target: '_blank' },
+	{ title: 'Remove From Playlist', prependIcon: 'mdi-trash-can', color: 'red', onClick: () => removeVideoFromPlaylist(item.index) },
+];
 
 const openRenameDialog = () => {
 	renamePlaylistInput.value = playlistData.value.title;

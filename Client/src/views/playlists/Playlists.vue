@@ -7,7 +7,7 @@
 				prepend-icon="mdi-plus"
 				@click="openPlaylistDialog"
 			>
-				Create playlist
+				Create<span class="hide-on-phone">&nbsp;playlist</span>
 			</v-btn>
 			<v-btn
 				color="red"
@@ -15,7 +15,7 @@
 				prepend-icon="mdi-youtube"
 				@click="openImportPlaylistDialog"
 			>
-				Import playlist
+				Import<span class="hide-on-phone">&nbsp;playlist</span>
 			</v-btn>
 			<v-text-field
 				v-model="playlistSearch"
@@ -26,8 +26,17 @@
 				density="compact"
 				max-width="320"
 			/>
+			<v-btn
+				class="phone-only"
+				:icon="showFilters ? 'mdi-filter-off' : 'mdi-filter'"
+				:aria-label="showFilters ? 'Hide filters' : 'Show filters'"
+				variant="text"
+				size="small"
+				@click="showFilters = !showFilters"
+			/>
 			<v-select
 				v-model="sortBy"
+				:class="{ 'hide-on-phone': !showFilters }"
 				:items="sortOptions"
 				item-title="title"
 				item-value="value"
@@ -40,6 +49,7 @@
 			<v-btn
 				icon
 				variant="text"
+				:class="{ 'hide-on-phone': !showFilters }"
 				@click="sortDesc = !sortDesc"
 			>
 				<v-icon>{{ sortDesc ? 'mdi-sort-descending' : 'mdi-sort-ascending' }}</v-icon>
@@ -110,7 +120,7 @@
 								:aspect-ratio="16 / 9"
 							/>
 							<v-overlay
-								:model-value="isHovering"
+								:model-value="canHover && isHovering"
 								contained
 								class="align-center justify-center"
 								scrim="#000000"
@@ -174,6 +184,11 @@
 									</v-btn>
 								</div>
 							</v-overlay>
+							<ItemMenu
+								v-if="!canHover"
+								class="card-menu"
+								:actions="actionsFor(item)"
+							/>
 						</div>
 						<div
 							class="card-info"
@@ -186,10 +201,10 @@
 								{{ item.title }}
 							</div>
 							<div class="clamp-1">
-								<strong>Total Videos:</strong> {{ item.videoCount }}
+								{{ item.videoCount }} {{ item.videoCount === 1 ? 'video' : 'videos' }}
 							</div>
 							<div class="clamp-1">
-								<strong>Estimated Length:</strong> {{ getPlaylistLengthFormatted(item.playlistLength) }}
+								{{ getPlaylistLengthFormatted(item.playlistLength) }}
 							</div>
 						</div>
 					</v-card>
@@ -234,7 +249,11 @@
 						</v-list-item-subtitle>
 
 						<template #append>
-							<div class="d-flex align-center">
+							<ItemMenu
+								class="phone-only"
+								:actions="actionsFor(item)"
+							/>
+							<div class="hide-on-phone d-flex align-center">
 								<v-btn
 									v-if="!item.randomPlaylist"
 									icon="mdi-clock-outline"
@@ -589,14 +608,17 @@ import { computed, onMounted, ref, watch } from 'vue';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
 import { useCardGrid } from '@/cardGrid';
+import ItemMenu from '@/components/ItemMenu.vue';
 import SelectGameDialog from '@/composables/SelectGameDialog.vue';
 import { formatClock } from '@/duration';
 import ky, { getErrorMessage, isLoading } from '@/ky';
-import { debounce } from '@/utils';
+import { canHover, debounce } from '@/utils';
 
 const snackbar = ref(false);
 const snackbarText = ref('');
 
+// Always shown on larger windows
+const showFilters = ref(false);
 const viewMode = ref(localStorage.getItem('playlists_view_mode') || 'grid');
 
 watch(viewMode, newValue => {
@@ -767,7 +789,7 @@ const sortedPlaylists = computed(() => {
 	});
 });
 
-const { area, page, pageCount, pageItems, gridStyle, infoStyle } = useCardGrid(sortedPlaylists, { min: 180, max: 340, ratio: 16 / 9, info: 100 });
+const { area, page, pageCount, pageItems, gridStyle, infoStyle } = useCardGrid(sortedPlaylists, { min: 180, max: 340, ratio: 16 / 9, info: 100, phoneColumns: 2 });
 
 watch([playlistSearch, sortBy, sortDesc], () => {
 	page.value = 1;
@@ -854,6 +876,15 @@ const importPlaylist = async () => {
 const deleteDialog = ref(false);
 const deletingPlaylist = ref({});
 const forceDelete = ref(false);
+
+const actionsFor = item => [
+	!item.randomPlaylist && { title: 'Queue Playlist', prependIcon: 'mdi-clock-outline', disabled: !item.videoCount, onClick: () => openQueuePlaylistDialog(item) },
+	{
+		title: 'Edit Playlist', prependIcon: 'mdi-file-edit',
+		to: { name: item.randomPlaylist ? 'random-playlist-view' : 'playlist-view', params: { id: item.id } },
+	},
+	!item.randomPlaylist && { title: 'Delete Playlist', prependIcon: 'mdi-trash-can', color: 'red', onClick: () => openDeleteDialog(item) },
+];
 
 const openDeleteDialog = playlist => {
 	deletingPlaylist.value = playlist;
