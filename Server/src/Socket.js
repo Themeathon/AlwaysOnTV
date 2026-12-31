@@ -6,6 +6,7 @@ import { Server } from 'socket.io';
 
 import Config from '#utils/Config.js';
 import { isCrossOrigin } from '#utils/CrossOrigin.js';
+import Notifier from '#utils/Notifier.js';
 import pino from '#utils/Pino.js';
 
 import VideoDatabase from './db/VideoDatabase.js';
@@ -38,6 +39,8 @@ const MESSAGES = {
 		scenes: Joi.array().items(Joi.string()).required(),
 	}).required(),
 	obs_stuck: Joi.string().required(),
+	// ended: by itself, failed: could not be started again, back: live again after it ended by itself
+	obs_stream: Joi.string().valid('ended', 'failed', 'back').required(),
 };
 
 // An exception in a socket handler ends the whole process, so handlers only ever see valid messages
@@ -103,11 +106,19 @@ export default class Socket {
 
 				pino.warn(`OBS: No video plays any more, switched away from the scene "${scene}"`);
 				Config.update('obs', { incident: { scene, since: Date.now() } });
+				Notifier.sceneLeft(scene);
 			});
+
+			onMessage(socket, 'obs_stream', event => Notifier.streamChanged(event));
 
 			// The players in OBS switch back when they see that the incident is gone
 			socket.on('obs_resolve', () => {
+				const { incident } = Config.data.obs;
+				if (!incident) return;
+
 				Config.update('obs', { incident: null });
+				// Nobody needs a message about their own click in the web interface
+				if (this.obsPlayers.has(socket.id)) Notifier.sceneRestored(incident.scene);
 			});
 
 			onMessage(socket, 'playback_update', msg => {

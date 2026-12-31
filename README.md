@@ -11,6 +11,7 @@ Always On TV is a powerful tool that allows you to manage YouTube videos and pla
 - **Local File Support:** Scan and add video files directly from your server's local storage. The system automatically detects video duration and generates thumbnails using FFmpeg.
 - **Twitch Integration:** Always On TV automatically updates your Twitch streaming title and game based on the currently playing video. This feature requires a Twitch connection to be set up.
 - **OBS Control:** Always On TV can restart your stream on a schedule, start it again when it breaks, and switch to a fallback scene when videos stop playing.
+- **Discord Notifications:** Get a message when videos stop playing, the stream ends, YouTube needs new cookies or a new version is out.
 - **YouTube Integration:** Always On TV updates the title of your YouTube live stream to match the currently playing video. This feature requires a YouTube connection to be set up.
 
 ## Installation
@@ -114,6 +115,16 @@ Turn on **Wait until the current video has ended** to restart between two videos
 If you linked a YouTube account in OBS, OBS asks you to pick a broadcast before each start, so the restart cannot finish by itself. Use a YouTube stream key instead.
 
 **Switch the scene when videos stop playing** shows the scene you chose after 5 minutes without a playing video, when Always On TV could not recover by itself. A paused video does not count. Fix the problem, then click **Resolved** in the banner at the top of Always On TV to return to the previous scene. With **Switch back automatically when videos play again**, OBS returns by itself once videos have played for 30 seconds.
+
+### Discord Notifications (Optional)
+
+1. In Discord, open the settings of a channel, then **Integrations** > **Webhooks**. Create a webhook and copy its URL.
+2. In Always On TV, open Settings > Notifications, turn on **Send messages to Discord** and paste the URL.
+3. Click **Send test message**, choose what you want to hear about and save.
+
+Turn on **Ping me or a role** and tick **Ping** below each message that should ping. It needs your user ID or the ID of a role: turn on Developer Mode in Discord under Settings > Advanced, then right-click your name or the role and copy the ID.
+
+Keep the URL secret, since everyone who has it can post to your channel. The Always On TV server sends the messages. If the internet connection is down, they arrive as soon as it is back.
 
 ### Use your own Cookies (Optional)
 

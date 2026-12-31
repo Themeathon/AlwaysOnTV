@@ -458,6 +458,48 @@ describe('Settings.vue restart tips', () => {
 	});
 });
 
+describe('Settings.vue notifications', () => {
+	it('needs a Discord webhook, tests it before saving, and never sends what belongs to the server', async () => {
+		const obs = { restart_enabled: false, restart_minutes: 720, fallback_scene: '' };
+		const notifications = { discord_enabled: false, discord_webhook_url: '', ping_enabled: false, ping_type: 'user', ping_id: '', fallback: false };
+		mocks.kyGet.mockResolvedValue({
+			twitch: {}, youtube: {}, local_media: {}, password_enabled: true,
+			obs: { ...obs, incident: null }, notifications: { ...notifications, last_version: 'v1' },
+		});
+		mocks.kyPost.mockClear().mockResolvedValue({});
+		const wrapper = await mountWithVuetify(Settings);
+		await flushPromises();
+		const form = wrapper.vm.$.setupState;
+
+		form.notifications.discord_enabled = true;
+		form.notifications.discord_webhook_url = 'https://example.com/api/webhooks/1/a';
+		expect(form.canSave).toBe(false);
+		const url = 'https://discord.com/api/webhooks/1/a-B_c';
+		form.notifications.discord_webhook_url = url;
+		expect(form.canSave).toBe(true);
+
+		await form.testWebhook();
+		expect(mocks.kyPost).toHaveBeenCalledWith('settings/test-notification', { json: { discord_webhook_url: url } });
+
+		form.notifications.ping_enabled = true;
+		form.notifications.ping_id = '@justin';
+		expect(form.canSave).toBe(false);
+		const ping = { ping_enabled: true, ping_type: 'role', ping_id: '123456789012345678' };
+		Object.assign(form.notifications, ping);
+		expect(form.canSave).toBe(true);
+		await form.testWebhook();
+		expect(mocks.kyPost).toHaveBeenLastCalledWith('settings/test-notification', { json: { discord_webhook_url: url, ping: { type: 'role', id: ping.ping_id } } });
+
+		form.obsRestartHours = null;
+		form.obsRestartMinutes = 30;
+		await form.saveSettings();
+		expect(mocks.kyPost).toHaveBeenLastCalledWith('settings', { json: expect.objectContaining({
+			obs: { ...obs, restart_minutes: 30 },
+			notifications: { ...notifications, ...ping, discord_enabled: true, discord_webhook_url: url },
+		}) });
+	});
+});
+
 describe('Settings.vue sign-in window', () => {
 	it('only accepts the result from its own origin', async () => {
 		mocks.kyGet.mockResolvedValue({ twitch: { client_id: 'id', client_secret: 'secret' }, youtube: {}, local_media: {} });

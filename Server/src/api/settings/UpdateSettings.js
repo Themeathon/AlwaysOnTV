@@ -1,6 +1,7 @@
 import Joi from 'joi';
 
 import Config, { LocalMediaConfig, TwitchConfig, YouTubeConfig } from '#utils/Config.js';
+import { DISCORD_ID_PATTERN, WEBHOOK_PATTERN } from '#utils/Notifier.js';
 import UpdateChecker from '#utils/UpdateChecker.js';
 
 import AbstractEndpoint from '../AbstractEndpoint.js';
@@ -39,6 +40,21 @@ class UpdateSettings extends AbstractEndpoint {
 					fallback_scene: Joi.string().allow(''),
 					auto_resolve_enabled: Joi.bool(),
 				}).unknown(false),
+				notifications: Joi.object({
+					discord_enabled: Joi.bool(),
+					discord_webhook_url: Joi.string().pattern(WEBHOOK_PATTERN, 'Discord webhook URL').allow(''),
+					ping_enabled: Joi.bool(),
+					ping_type: Joi.string().valid('user', 'role'),
+					ping_id: Joi.string().pattern(DISCORD_ID_PATTERN, 'Discord ID').allow(''),
+					ping_fallback: Joi.bool(),
+					ping_stream: Joi.bool(),
+					ping_youtube: Joi.bool(),
+					ping_update: Joi.bool(),
+					fallback: Joi.bool(),
+					stream: Joi.bool(),
+					youtube: Joi.bool(),
+					update: Joi.bool(),
+				}).unknown(false),
 				password_enabled: Joi.bool(),
 				password: Joi.string().min(1),
 				update_check_enabled: Joi.bool(),
@@ -59,6 +75,7 @@ class UpdateSettings extends AbstractEndpoint {
 				'local_media_fallback',
 				'local_base_paths',
 				'obs',
+				'notifications',
 				'password_enabled',
 				'password',
 				'update_check_enabled',
@@ -85,6 +102,7 @@ class UpdateSettings extends AbstractEndpoint {
 				local_media_fallback,
 				local_base_paths,
 				obs,
+				notifications,
 				password_enabled,
 				password,
 				update_check_enabled,
@@ -110,6 +128,7 @@ class UpdateSettings extends AbstractEndpoint {
 			Config.localMediaFallback = local_media_fallback;
 			LocalMediaConfig.localBasePaths = local_base_paths;
 			Config.update('obs', obs);
+			Config.update('notifications', notifications);
 			Config.updateCheckEnabled = update_check_enabled;
 
 			if (updateCheckTurnedOn) await UpdateChecker.check();

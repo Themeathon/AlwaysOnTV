@@ -7,6 +7,7 @@ import setupKoa from './Koa.js';
 import HistoryQueue from './queue/HistoryQueue.js';
 import VideoQueue from './queue/VideoQueue.js';
 import Config from './utils/Config.js';
+import Notifier from './utils/Notifier.js';
 import { migratedLegacyItems } from './utils/Paths.js';
 import pino from './utils/Pino.js';
 import UpdateChecker from './utils/UpdateChecker.js';
@@ -38,6 +39,7 @@ async function start() {
 	process.send?.({ type: 'ready' });
 
 	UpdateChecker.start();
+	Notifier.start();
 
 	// Caches are empty after a restart; without this the first video waits for yt-dlp
 	VideoQueue.prefetchUpcomingVideos();

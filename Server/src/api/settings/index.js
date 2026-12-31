@@ -1,6 +1,7 @@
 import AbstractRouter from '../AbstractRouter.js';
 import checkPassword from '../PasswordMiddleware.js';
 import GetSettings from './GetSettings.js';
+import TestNotification from './TestNotification.js';
 import UpdateSettings from './UpdateSettings.js';
 
 class SettingsRouter extends AbstractRouter {
@@ -15,6 +16,7 @@ class SettingsRouter extends AbstractRouter {
 
 		router.get('/', ...GetSettings);
 		router.post('/', ...UpdateSettings);
+		router.post('/test-notification', ...TestNotification);
 	}
 }
 

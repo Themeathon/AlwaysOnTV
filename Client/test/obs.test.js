@@ -34,6 +34,7 @@ const goLive = () => {
 	obs.streaming = true;
 	obsEvent('obsStreamingStarted');
 };
+const streamReports = () => mocks.socket.emit.mock.calls.filter(([event]) => event === 'obs_stream').map(([, report]) => report);
 const sendState = state => mocks.listeners.get('obs_state')({ ...settings, ...state });
 const wait = ms => vi.advanceTimersByTimeAsync(ms);
 
@@ -191,7 +192,7 @@ describe('waiting for the end of the video', () => {
 describe('a stream that ends', () => {
 	const autoStart = { restart_enabled: false, auto_start_enabled: true };
 
-	it('by itself is started again, every time', async () => {
+	it('by itself is reported and started again, every time', async () => {
 		await open(autoStart);
 		for (let round = 1; round <= 2; round++) {
 			await wait(10_000);
@@ -199,10 +200,12 @@ describe('a stream that ends', () => {
 			await wait(20_000);
 			expect(obs.startStreaming).toHaveBeenCalledTimes(round);
 			goLive();
+			await wait(10_000);
+			expect(streamReports()).toEqual(Array(round).fill(['ended', 'back']).flat());
 		}
 	});
 
-	it('for good is given up after ten minutes', async () => {
+	it('for good is reported after ten minutes of trying', async () => {
 		await open(autoStart);
 		await wait(10_000);
 		goOffline(false);
@@ -211,20 +214,22 @@ describe('a stream that ends', () => {
 			await wait(MINUTE);
 			obsEvent('obsStreamingStopped');
 		}
+		expect(streamReports()).toEqual(['ended', 'failed']);
 		expect(obs.startStreaming.mock.calls.length).toBeLessThan(12);
 	});
 
 	it.each([
-		['because the user stopped it', autoStart, () => goOffline(true)],
-		['while the feature is off', { auto_start_enabled: false }, () => goOffline(false)],
-		['and is stopped by the user before it is back', autoStart, () => { goOffline(false); obsEvent('obsStreamingStopping'); }],
-		['because OBS is closed', autoStart, () => { obsEvent('obsExit'); goOffline(false); }],
-	])('%s stays off', async (name, state, end) => {
+		['because the user stopped it', autoStart, () => goOffline(true), []],
+		['while the feature is off', { auto_start_enabled: false }, () => goOffline(false), ['ended']],
+		['and is stopped by the user before it is back', autoStart, () => { goOffline(false); obsEvent('obsStreamingStopping'); }, ['ended']],
+		['because OBS is closed', autoStart, () => { obsEvent('obsExit'); goOffline(false); }, []],
+	])('%s stays off', async (name, state, end, reports) => {
 		await open(state);
 		await wait(10_000);
 		end();
 		await wait(30 * MINUTE);
 		expect(obs.startStreaming).not.toHaveBeenCalled();
+		expect(streamReports()).toEqual(reports);
 	});
 });
 

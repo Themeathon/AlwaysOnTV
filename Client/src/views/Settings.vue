@@ -638,6 +638,102 @@
 						</v-card-text>
 					</v-tabs-window-item>
 
+					<v-tabs-window-item value="notifications">
+						<v-card-text>
+							<v-switch
+								v-model="notifications.discord_enabled"
+								color="primary"
+								hide-details
+								label="Send messages to Discord"
+							/>
+							<div class="text-caption text-medium-emphasis mb-2">
+								In Discord, open the settings of a channel, then Integrations &gt; Webhooks. Create a webhook and copy its URL.
+							</div>
+							<template v-if="notifications.discord_enabled">
+								<v-text-field
+									v-model.trim="notifications.discord_webhook_url"
+									:append-icon="showWebhook ? 'mdi-eye' : 'mdi-eye-off'"
+									:type="showWebhook ? 'text' : 'password'"
+									:error="!isWebhookValid"
+									hint="Keep it secret: everyone with this URL can post to your channel"
+									persistent-hint
+									autocomplete="off"
+									placeholder="https://discord.com/api/webhooks/..."
+									label="Webhook URL"
+									variant="solo-filled"
+									@click:append="showWebhook = !showWebhook"
+								/>
+								<v-switch
+									v-model="notifications.ping_enabled"
+									color="primary"
+									persistent-hint
+									hint="Choose below which messages ping. Good news, like a stream that is live again, never does."
+									label="Ping me or a role"
+								/>
+								<div
+									v-if="notifications.ping_enabled"
+									class="d-flex flex-wrap ga-2 mt-2"
+								>
+									<v-select
+										v-model="notifications.ping_type"
+										:items="[{ title: 'A user', value: 'user' }, { title: 'A role', value: 'role' }]"
+										label="Who to ping"
+										min-width="140"
+										max-width="180"
+									/>
+									<v-text-field
+										v-model.trim="notifications.ping_id"
+										:error="!isPingValid"
+										:label="notifications.ping_type === 'role' ? 'Role ID' : 'User ID'"
+										:hint="notifications.ping_type === 'role'
+											? 'Turn on Developer Mode in Discord under Settings > Advanced. Then right-click the role in the server settings and copy its ID.'
+											: 'Turn on Developer Mode in Discord under Settings > Advanced. Then right-click your name and copy your user ID.'"
+										persistent-hint
+										autocomplete="off"
+										inputmode="numeric"
+										min-width="240"
+									/>
+								</div>
+								<v-btn
+									:disabled="!isWebhookValid || (notifications.ping_enabled && !isPingValid)"
+									:loading="isTestingWebhook"
+									variant="outlined"
+									size="small"
+									prepend-icon="mdi-send"
+									class="my-3"
+									@click="testWebhook"
+								>
+									Send test message
+								</v-btn>
+
+								<div class="text-subtitle-2 mt-2">
+									Send a message when
+								</div>
+								<template
+									v-for="type in notificationTypes"
+									:key="type.key"
+								>
+									<v-switch
+										v-model="notifications[type.key]"
+										:label="type.title"
+										:hint="type.text"
+										persistent-hint
+										color="primary"
+									/>
+									<v-checkbox
+										v-if="notifications.ping_enabled && notifications[type.key]"
+										v-model="notifications[`ping_${type.key}`]"
+										:aria-label="`Ping: ${type.title}`"
+										label="Ping"
+										density="compact"
+										hide-details
+										class="ml-4"
+									/>
+								</template>
+							</template>
+						</v-card-text>
+					</v-tabs-window-item>
+
 					<v-tabs-window-item value="security">
 						<v-card-text>
 							<v-switch
@@ -878,6 +974,7 @@ const sections = [
 	{ value: 'local-media', title: 'Local Media', icon: 'mdi-folder' },
 	{ value: 'streaming', title: 'Streaming Services', icon: 'mdi-access-point' },
 	{ value: 'obs', title: 'OBS / Streaming', icon: 'mdi-broadcast' },
+	{ value: 'notifications', title: 'Notifications', icon: 'mdi-bell' },
 	{ value: 'security', title: 'Web Password', icon: 'mdi-lock' },
 	{ value: 'updates', title: 'Updates', icon: 'mdi-update' },
 ];
@@ -1080,8 +1177,9 @@ const toggleTip = (service, isOpen) => {
 	else if (openTip.value === service) openTip.value = null;
 };
 
-// Form copy of the saved section. The open incident belongs to the server.
+// Form copies of the saved sections. The open incident and the last announced version belong to the server.
 const obs = ref({});
+const notifications = ref({});
 
 const obsRestartHours = computed({
 	get: () => Math.floor((obs.value.restart_minutes ?? 0) / 60),
@@ -1096,10 +1194,41 @@ const obsRestartMinutes = computed({
 const withSaved = (values, saved) => Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value ?? saved[key]]));
 const isChanged = (values, saved) => Object.entries(values).some(([key, value]) => (value ?? saved[key]) !== saved[key]);
 
+const showWebhook = ref(false);
+const isTestingWebhook = ref(false);
+const isWebhookValid = computed(() =>
+	/^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/\d+\/[\w-]+$/.test(notifications.value.discord_webhook_url),
+);
+
+const isPingValid = computed(() => /^\d{17,20}$/.test(notifications.value.ping_id));
+
+const notificationTypes = [
+	{ key: 'fallback', title: 'Videos stopped playing', text: 'OBS switched to the fallback scene, or back by itself. Needs the scene switch under OBS / Streaming.' },
+	{ key: 'stream', title: 'The stream ended unexpectedly', text: 'Also tells you whether it could be started again. Needs the player to be open in OBS.' },
+	{ key: 'youtube', title: 'YouTube problems', text: 'Your cookies have expired, or YouTube blocks playback.' },
+	{ key: 'update', title: 'New AlwaysOnTV version', text: 'Needs the update check under Updates.' },
+];
+
+const testWebhook = async () => {
+	try {
+		isTestingWebhook.value = true;
+		const { discord_webhook_url, ping_enabled, ping_type, ping_id } = notifications.value;
+		await ky.post('settings/test-notification', {
+			json: { discord_webhook_url, ...(ping_enabled && { ping: { type: ping_type, id: ping_id } }) },
+		}).json();
+		showSnackbar('Test message sent.');
+	} catch (error) {
+		showSnackbar(error.message);
+	} finally {
+		isTestingWebhook.value = false;
+	}
+};
+
 // Turned on, but without the value it needs
 const isIncomplete = computed(() =>
 	(obs.value.restart_enabled && !obs.value.restart_minutes) ||
-	(obs.value.fallback_enabled && !obs.value.fallback_scene),
+	(obs.value.fallback_enabled && !obs.value.fallback_scene) ||
+	(notifications.value.discord_enabled && (!isWebhookValid.value || (notifications.value.ping_enabled && !isPingValid.value))),
 );
 
 const obsAlert = computed(() => {
@@ -1165,6 +1294,7 @@ const canSave = computed(() => {
       passwordEnabled.value !== (settingsData.value?.password_enabled ?? true) ||
       updateCheckEnabled.value !== (settingsData.value?.update_check_enabled ?? true) ||
       isChanged(obs.value, settingsData.value.obs) ||
+      isChanged(notifications.value, settingsData.value.notifications) ||
       newPassword.value !== '' ||
       JSON.stringify(currentPaths.sort()) !== JSON.stringify(originalPaths.sort());
 });
@@ -1201,6 +1331,8 @@ const getSettings = async () => {
 
 		obs.value = { ...settingsData.value.obs };
 		delete obs.value.incident;
+		notifications.value = { ...settingsData.value.notifications };
+		delete notifications.value.last_version;
 
 		const loadedPaths = settingsData.value.local_media?.base_paths || [];
 		localBasePaths.value = loadedPaths.length > 0 ? [...loadedPaths] : [''];
@@ -1289,6 +1421,12 @@ const saveSettings = async () => {
 				local_media_fallback: localMediaFallback.value,
 				local_base_paths: pathsToSave,
 				obs: withSaved(obs.value, settingsData.value.obs),
+				notifications: {
+					...withSaved(notifications.value, settingsData.value.notifications),
+					// The server refuses invalid values, also those left in a field while turned off
+					...(!isWebhookValid.value && { discord_webhook_url: '' }),
+					...(!isPingValid.value && { ping_id: '' }),
+				},
 				password_enabled: passwordEnabled.value,
 				update_check_enabled: updateCheckEnabled.value,
 				...(newPassword.value && { password: newPassword.value }),
