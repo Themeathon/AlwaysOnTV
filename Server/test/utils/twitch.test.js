@@ -120,6 +120,7 @@ describe('Twitch', () => {
 
 		// Two token requests, the user lookup, the title update, the search and the game lookup
 		assert.equal(twitch.requests.length, 6);
-		assert.equal(mock.calls.filter(call => call.arguments[1] === 15_000).length, 6);
+		// got subtracts the milliseconds that already passed
+		assert.equal(mock.calls.filter(({ arguments: [, delay] }) => delay > 14_000 && delay <= 15_000).length, 6);
 	});
 });
