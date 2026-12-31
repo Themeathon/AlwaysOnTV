@@ -586,7 +586,7 @@
 								<v-btn
 									variant="text"
 									prepend-icon="mdi-open-in-new"
-									href="https://github.com/Themeathon/AlwaysOnTV#adding-the-player-to-obs"
+									href="https://themeathon.github.io/AlwaysOnTV/obs/player.html"
 									target="_blank"
 									rel="noopener"
 									class="mt-4"
@@ -1037,7 +1037,7 @@
 						Open youtube.com and export the cookies with the extension.
 					</li>
 					<li>
-						Choose the exported file below, or paste its contents. It replaces <code>Server/cookies.txt</code>.
+						Choose the exported file below, or paste its contents. It replaces <code>cookies.txt</code> in the <code>data</code> folder.
 					</li>
 				</ol>
 
@@ -1326,7 +1326,7 @@ const saveCookies = async () => {
 };
 
 const deleteCookies = async () => {
-	if (!window.confirm('Delete Server/cookies.txt? You need to export the cookies again to restore it.')) return;
+	if (!window.confirm('Delete cookies.txt? You need to export the cookies again to restore it.')) return;
 
 	try {
 		isDeletingCookies.value = true;

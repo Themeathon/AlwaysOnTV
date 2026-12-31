@@ -9,5 +9,5 @@ try {
 		? `Using the system yt-dlp ${version} (${YtDlpBinary.path}).\n`
 		: `Installed yt-dlp ${version} to ${YtDlpBinary.path}.\n`);
 } catch (error) {
-	process.stderr.write(`Could not install yt-dlp: ${error.message}\nInstall it with your package manager, or retry from Settings > Playback.\n`);
+	process.stderr.write(`Could not install yt-dlp: ${error.message}\nInstall it with your package manager, or retry from Settings > YouTube Access.\n`);
 }
