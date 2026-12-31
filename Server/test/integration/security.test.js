@@ -448,8 +448,10 @@ describe('security', () => {
 				{ prefetch_queue_amount: '3' },
 				{ prefetch_queue_amount: 1.5 },
 				{ password: 12345 },
-				{ obs: { fallback_enabled: 'true' } },
-				{ obs: { fallback_scene: null } },
+				{ obs: { restart_enabled: 'true' } },
+				{ obs: { restart_minutes: -1 } },
+				{ obs: { restart_pause_seconds: 0 } },
+				{ obs: { restart_max_wait_minutes: null } },
 				{ obs: { incident: { scene: 'x' } } },
 			]) assert.equal((await app.api('POST', '/api/settings', body)).code, 400, JSON.stringify(body));
 			assert.equal(JSON.stringify(Config.data), saved);
@@ -473,7 +475,8 @@ describe('security', () => {
 				local_media_fallback: true,
 				local_base_paths: ['/videos'],
 				obs: {
-					fallback_enabled: true, fallback_scene: 'Broken', auto_resolve_enabled: true,
+					restart_enabled: true, restart_minutes: 1450, restart_pause_seconds: 60, restart_wait_enabled: true, restart_max_wait_minutes: 60,
+					auto_start_enabled: true, fallback_enabled: true, fallback_scene: 'Broken', auto_resolve_enabled: true,
 				},
 				password_enabled: true,
 				update_check_enabled: true,

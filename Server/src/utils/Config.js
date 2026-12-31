@@ -111,6 +111,12 @@ export default class Config {
 				dismissed_version: '',
 			},
 			obs: {
+				restart_enabled: false,
+				restart_minutes: 12 * 60,
+				restart_pause_seconds: 60,
+				restart_wait_enabled: false,
+				restart_max_wait_minutes: 60,
+				auto_start_enabled: false,
 				fallback_enabled: false,
 				fallback_scene: '',
 				auto_resolve_enabled: false,

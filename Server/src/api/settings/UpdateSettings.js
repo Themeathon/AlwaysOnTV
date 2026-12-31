@@ -29,6 +29,12 @@ class UpdateSettings extends AbstractEndpoint {
 				local_media_fallback: Joi.bool(),
 				local_base_paths: Joi.array().items(Joi.string().allow('')).optional(),
 				obs: Joi.object({
+					restart_enabled: Joi.bool(),
+					restart_minutes: Joi.number().integer().min(0).max(7 * 24 * 60),
+					restart_pause_seconds: Joi.number().integer().min(10).max(600),
+					restart_wait_enabled: Joi.bool(),
+					restart_max_wait_minutes: Joi.number().integer().min(1).max(24 * 60),
+					auto_start_enabled: Joi.bool(),
 					fallback_enabled: Joi.bool(),
 					fallback_scene: Joi.string().allow(''),
 					auto_resolve_enabled: Joi.bool(),

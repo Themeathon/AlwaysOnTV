@@ -512,6 +512,100 @@
 							</v-alert>
 
 							<v-switch
+								v-model="obs.restart_enabled"
+								color="primary"
+								hide-details
+								label="Restart the stream on a schedule"
+							/>
+							<div class="text-caption text-medium-emphasis mb-2">
+								Stops the stream, waits until it is completely off and starts it again, every time it has been live for this long.
+							</div>
+							<template v-if="obs.restart_enabled">
+								<div class="d-flex align-center text-subtitle-2 mb-1">
+									Restart after
+									<v-tooltip
+										v-for="tip in restartTips"
+										:key="tip.service"
+										:model-value="openTip === tip.service"
+										:text="tip.text"
+										location="top"
+										max-width="320"
+										@update:model-value="isOpen => toggleTip(tip.service, isOpen)"
+									>
+										<template #activator="{ props }">
+											<v-btn
+												v-bind="props"
+												:icon="tip.icon"
+												:color="tip.color"
+												:aria-label="`Recommended time for ${tip.service}`"
+												variant="text"
+												size="small"
+												@click="toggleTip(tip.service, true)"
+											/>
+										</template>
+									</v-tooltip>
+								</div>
+								<div class="d-flex flex-wrap ga-2">
+									<v-number-input
+										v-model="obsRestartHours"
+										:min="0"
+										:max="167"
+										:error="!obs.restart_minutes"
+										label="Hours"
+										min-width="140"
+									/>
+									<v-number-input
+										v-model="obsRestartMinutes"
+										:min="0"
+										:max="59"
+										:error="!obs.restart_minutes"
+										label="Minutes"
+										min-width="140"
+									/>
+								</div>
+								<div class="text-subtitle-2 mb-1">
+									Stay offline before starting again
+								</div>
+								<v-number-input
+									v-model="obs.restart_pause_seconds"
+									:min="10"
+									:max="600"
+									label="Seconds"
+									hint="How long the stream stays off, from 10 to 600 seconds"
+									persistent-hint
+								/>
+								<v-switch
+									v-model="obs.restart_wait_enabled"
+									color="primary"
+									persistent-hint
+									hint="The next video starts from the beginning when the stream is back"
+									label="Wait until the current video has ended"
+									class="ml-4 mt-2"
+								/>
+								<v-number-input
+									v-if="obs.restart_wait_enabled"
+									v-model="obs.restart_max_wait_minutes"
+									:min="1"
+									:max="1440"
+									label="Wait at most (minutes)"
+									hint="Then the stream restarts in the middle of the video. It can be live for this much longer, so choose a shorter time above to stay under the limits of YouTube and Twitch."
+									persistent-hint
+									class="ml-4 mt-2"
+								/>
+							</template>
+
+							<v-switch
+								v-model="obs.auto_start_enabled"
+								color="primary"
+								hide-details
+								label="Start the stream again when it ends unexpectedly"
+							/>
+							<div class="text-caption text-medium-emphasis mb-2">
+								For example when Twitch ends it after 48 hours, or when the connection breaks for longer than OBS tries to reconnect.
+								Tries for 10 minutes. A stream that you stop yourself stays off.
+							</div>
+
+							<v-switch
 								v-model="obs.fallback_enabled"
 								color="primary"
 								hide-details
@@ -969,15 +1063,44 @@ const obsSize = computed(() => {
 	return `${option.width}×${option.quality}`;
 });
 
+const restartTips = [
+	{
+		service: 'YouTube', icon: 'mdi-youtube', color: '#ff0000',
+		text: 'Recommended for YouTube: 11 hours 55 minutes. YouTube only saves a recording of streams that are shorter than 12 hours.',
+	},
+	{
+		service: 'Twitch', icon: 'mdi-twitch', color: '#9146ff',
+		text: 'Recommended for Twitch: 47 hours 55 minutes. Twitch limits every stream to 48 hours.',
+	},
+];
+// Set by hand, because the tooltip's own click handling would close a tip that hovering just opened
+const openTip = ref(null);
+const toggleTip = (service, isOpen) => {
+	if (isOpen) openTip.value = service;
+	else if (openTip.value === service) openTip.value = null;
+};
+
 // Form copy of the saved section. The open incident belongs to the server.
 const obs = ref({});
+
+const obsRestartHours = computed({
+	get: () => Math.floor((obs.value.restart_minutes ?? 0) / 60),
+	set: hours => { obs.value.restart_minutes = (hours ?? 0) * 60 + obsRestartMinutes.value; },
+});
+const obsRestartMinutes = computed({
+	get: () => (obs.value.restart_minutes ?? 0) % 60,
+	set: minutes => { obs.value.restart_minutes = obsRestartHours.value * 60 + (minutes ?? 0); },
+});
 
 // Cleared number fields are null and keep their saved value
 const withSaved = (values, saved) => Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value ?? saved[key]]));
 const isChanged = (values, saved) => Object.entries(values).some(([key, value]) => (value ?? saved[key]) !== saved[key]);
 
 // Turned on, but without the value it needs
-const isIncomplete = computed(() => obs.value.fallback_enabled && !obs.value.fallback_scene);
+const isIncomplete = computed(() =>
+	(obs.value.restart_enabled && !obs.value.restart_minutes) ||
+	(obs.value.fallback_enabled && !obs.value.fallback_scene),
+);
 
 const obsAlert = computed(() => {
 	const player = state.obs?.player;
