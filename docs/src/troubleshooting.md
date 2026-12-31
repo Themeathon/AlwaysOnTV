@@ -10,7 +10,7 @@ A banner at the top of Always On TV usually tells you what's wrong:
 - **Playback keeps failing (yellow):** click **Update AlwaysOnTV** in the banner. If you installed yt-dlp yourself, update it with your package manager too.
 - **Your cookies have expired (yellow):** export [new ones](advanced/cookies.md) before YouTube starts blocking you.
 
-Do you have [your own video files](getting-started/adding-videos.md#your-own-video-files) in the library? Then turn on **Play local videos while YouTube playback is broken** under Settings > Playback. Your stream keeps going while you fix the problem.
+Do you have [your own video files](getting-started/adding-videos.md#your-own-video-files) in the library? Then turn on [**Play local videos while YouTube playback is broken**](getting-started/playback.md#when-youtube-has-problems). Your stream keeps going while you fix the problem.
 
 ## The player in OBS
 

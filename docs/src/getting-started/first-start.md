@@ -9,11 +9,28 @@ npm start
 Now open [http://localhost:8085](http://localhost:8085) in your browser and log in.
 
 > [!IMPORTANT]
-> The default password is **`AlwaysOnTV`**. Please change it under Settings > Web Password. If only you can reach the machine, you can also turn the password off there.
+> The default password is **`AlwaysOnTV`**. Please [change it](#change-the-password) right away.
 
 Keep the terminal open, because Always On TV stops when you close it.
 
 Next, [add some videos](adding-videos.md) and [put the player into OBS](../obs/player.md).
+
+## Change the password
+
+Open Settings > Web Password, enter a new password and save. If you're the only one who can reach the machine, you can also turn the password off there.
+
+Players that are already set up, such as the one in OBS, ask for the new password once. If you ever forget it, see [Troubleshooting](../troubleshooting.md#you-forgot-your-password).
+
+## Use your phone or another computer
+
+You can control Always On TV from any device in your network. Open `http://192.168.1.50:8085` there, but with the IP address of the machine that runs it. If the page doesn't load, check that the firewall on that machine allows port 8085.
+
+## Find a setting
+
+The settings have a search bar at the top. Type what you're looking for, and matching settings are highlighted. An orange dot marks a page with unsaved changes, and a red one means that something is missing there. **Open Guide** at the bottom takes you to the matching page of this guide.
+
+> [!NOTE]
+> The search, the dots and the guide button come with the next release and are not in version 2.4.1 yet.
 
 ## Where your data is stored
 
