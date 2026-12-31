@@ -103,7 +103,7 @@ The player can restart your stream on a schedule, for example every 12 hours, an
 
 1. In OBS, open the properties of the browser source and set **Page permissions** to **Full access to OBS**.
 2. Leave **Shutdown source when not visible** and **Refresh browser when scene becomes active** unticked. Otherwise the player is closed as soon as the fallback scene is shown and cannot switch back.
-3. In Always On TV, open Settings > OBS / Streaming. A green message there confirms the permission.
+3. In Always On TV, open Settings > Stream Automation. A green message there confirms the permission.
 4. Turn on what you want to use. Everything is off by default.
 
 **Restart the stream on a schedule** stops the stream each time it has been live for the hours and minutes you set. Once it is completely off, it stays offline for the seconds you chose and then starts again. For YouTube, 11 hours 55 minutes is a good value, since it only saves recordings of streams under 12 hours. For Twitch, use 47 hours 55 minutes, since it limits streams to 48 hours. The time counts from the start of the stream, so a stream that has already been live for longer is restarted right after you save. Stopping the stream yourself never starts it again.
@@ -132,7 +132,7 @@ YouTube sometimes answers requests from servers with "Sign in to confirm you're 
 
 1. Install a browser extension that allows exporting cookies in Netscape format (e.g., "Get cookies.txt LOCALLY").
 2. Log into your YouTube account in that browser and export your active cookies.
-3. In Always On TV, open Settings > Playback and click **Add cookies**. Choose the exported file or paste its contents, then click **Save cookies**.
+3. In Always On TV, open Settings > YouTube Access and click **Add cookies**. Choose the exported file or paste its contents, then click **Save cookies**.
 
 Alternatively, save the exported file as `data/cookies.txt` (`Server/data/cookies.txt` when installed from source). No restart is needed. When the cookies expire, a banner asks you to export fresh ones.
 
@@ -144,7 +144,7 @@ To enable Twitch integration, follow these steps:
 2. Create a new application and obtain the client ID and client secret.
 3. Set the callback URL to `<your server address here>/auth/connect/twitch/callback` in the Twitch application settings. For example, when running with default settings locally, the callback URL should be `http://localhost:8085/auth/connect/twitch/callback`.
 4. Copy the client ID and client secret from the Twitch developer console.
-5. Open the Always On TV web interface and navigate to Settings > Streaming Services > Twitch.
+5. Open the Always On TV web interface and navigate to Settings > Twitch.
 6. Paste the client ID and client secret into the corresponding fields and click save.
 7. The "Connect With Twitch" button will now be clickable, allowing you to establish the Twitch connection.
 
@@ -156,7 +156,7 @@ Only the title follows the video, since the YouTube API cannot set the game. Tit
 2. Enable the [YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com) for it.
 3. Set up the [OAuth consent screen](https://console.cloud.google.com/auth/overview) with the user type **External**, then set its publishing status to **In production**. While it stays in "Testing", Google ends the login after 7 days.
 4. [Create an OAuth client ID](https://console.cloud.google.com/apis/credentials) of type **Web application** and add the redirect URI `<your server address here>/auth/connect/youtube/callback`, for example `http://localhost:8085/auth/connect/youtube/callback`. Google only accepts `localhost` or https here, so connect from the machine Always On TV runs on.
-5. In Always On TV, open Settings > Streaming Services > YouTube, tick **Enabled**, paste the Client ID and Client Secret and click save.
+5. In Always On TV, open Settings > YouTube Livestream, tick **Enabled**, paste the Client ID and Client Secret and click save.
 6. Click **Connect With YouTube**. Google warns that the app is unverified; that is expected, since it is your own app.
 
 ### Updating Always On TV
@@ -181,7 +181,7 @@ Always On TV is released under the [MIT License](LICENSE).
 ## Troubleshooting
 
 **YouTube videos stop playing**
-- *Red banner (bot check):* add or refresh your YouTube cookies under Settings > Playback.
+- *Red banner (bot check):* add or refresh your YouTube cookies under Settings > YouTube Access.
 - *Yellow banner (playback failing):* click **Update AlwaysOnTV** in the banner or under Settings > Updates. If your system installed yt-dlp, update it with your package manager too.
 - To keep the stream running meanwhile, turn on Settings > Playback > **Play local videos while YouTube playback is broken**.
 - Still broken? Ask on [GitHub Discussions](https://github.com/Themeathon/AlwaysOnTV/discussions).
