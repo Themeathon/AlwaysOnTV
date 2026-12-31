@@ -10,12 +10,12 @@ Read the **[User Guide](https://themeathon.github.io/AlwaysOnTV/)** for installa
 
 ## Features
 
-- **24/7 playback:** queue videos and playlists; when the queue is empty, random videos keep the stream going.
-- **YouTube and local files:** add YouTube videos and playlists or scan video files on your server.
+- **24/7 playback:** queue videos and playlists. When the queue is empty, random videos keep the stream going.
+- **[YouTube and local files](https://themeathon.github.io/AlwaysOnTV/getting-started/adding-videos.html):** add YouTube videos and playlists or scan video files on your server.
 - **[OBS browser source](https://themeathon.github.io/AlwaysOnTV/obs/player.html):** works in OBS, Streamlabs and Meld.
-- **[Stream automation](https://themeathon.github.io/AlwaysOnTV/obs/automation.html):** restart on a schedule, recover from drops and switch to a fallback scene.
+- **[Stream automation](https://themeathon.github.io/AlwaysOnTV/obs/automation.html):** restart on a schedule, bring back a broken stream and switch scenes when videos stop. *(next release)*
 - **[Twitch](https://themeathon.github.io/AlwaysOnTV/integrations/twitch.html) and [YouTube](https://themeathon.github.io/AlwaysOnTV/integrations/youtube.html) titles:** follow the video that is playing, including the game on Twitch.
-- **[Discord notifications](https://themeathon.github.io/AlwaysOnTV/integrations/discord.html):** get a message when something breaks or an update is out.
+- **[Discord notifications](https://themeathon.github.io/AlwaysOnTV/integrations/discord.html):** get a message when something breaks or an update is out. *(next release)*
 
 ## Quick start
 

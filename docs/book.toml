@@ -1,6 +1,5 @@
 [book]
-title = "Always On TV"
-description = "Install, set up and troubleshoot Always On TV"
+title = "Always On TV Guide"
 language = "en"
 
 [output.html]

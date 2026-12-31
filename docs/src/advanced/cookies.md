@@ -1,9 +1,21 @@
 # YouTube cookies
 
-YouTube sometimes answers requests from servers with "Sign in to confirm you're not a bot", which stops videos from being added or played. Providing cookies from a logged-in YouTube account avoids this. They are used for video and playlist lookups, DASH streaming and downloads.
+Sometimes YouTube wants you to "confirm you're not a bot", and then videos can't be added or played. This happens a lot on servers. With the cookies of a logged-in YouTube account, you can usually get past it.
 
-1. Install a browser extension that allows exporting cookies in Netscape format (e.g., "Get cookies.txt LOCALLY").
-2. Log into your YouTube account in that browser and export your active cookies.
-3. In Always On TV, open Settings > YouTube Access and click **Add cookies**. Choose the exported file or paste its contents, then click **Save cookies**.
+1. Install a browser extension that exports cookies in the Netscape format, for example "Get cookies.txt LOCALLY".
+2. Log into YouTube in that browser. It's safest to use a second account and not your main one.
+3. Open youtube.com and export the cookies with the extension.
+4. In Always On TV, open Settings > YouTube Access and click **Add cookies**.
+5. Choose the exported file or paste its contents, then click **Save cookies**.
 
-Alternatively, save the exported file as `data/cookies.txt` (`Server/data/cookies.txt` when installed from source). No restart is needed. When the cookies expire, a banner asks you to export fresh ones.
+You don't need to restart anything.
+
+> [!NOTE]
+> In version 2.4.1, this is under Settings > Playback.
+
+> [!WARNING]
+> Keep the exported file to yourself. Anyone who has it can use your YouTube account.
+
+Cookies expire at some point. When that happens, a banner in Always On TV asks you to export new ones.
+
+If you can't use the web interface, save the file as `cookies.txt` in the `data` folder instead (`Server/data` if you installed from source).

@@ -1,22 +1,24 @@
 # First start
 
-To start Always On TV, follow these steps:
+Open a terminal in your Always On TV folder and run:
 
-1. Complete the [installation](installation.md).
-2. In the terminal (in the extracted release folder, or the repository root if installed from source), run:
-   ```bash
-   npm start
-   ```
-   By default, Always On TV starts a web server on port **8085**. You can configure the port in `data/config.json` (`Server/data/config.json` when installed from source).
+```bash
+npm start
+```
 
-The first time you launch Always On TV, a default configuration will be created inside the `data/` folder. All persistent user data (`data.db`, `config.json`, `queue.json`, `history.json`, `cookies.txt`, and `thumbnails/`) is stored in `data/`. Older installations automatically move their root files into `data/` on first startup.
+Now open [http://localhost:8085](http://localhost:8085) in your browser and log in.
 
 > [!IMPORTANT]
-> The default password for the web interface is **`AlwaysOnTV`**. Change it, or turn it off for local use, under Settings > Web Password.
+> The default password is **`AlwaysOnTV`**. Please change it under Settings > Web Password. If only you can reach the machine, you can also turn the password off there.
 
-## Opening the web UI
+Keep the terminal open, because Always On TV stops when you close it.
 
-To access the Always On TV web interface, follow these steps:
+Next, [add some videos](adding-videos.md) and [put the player into OBS](../obs/player.md).
 
-1. Ensure Always On TV is running. (`npm start`).
-2. Open your web browser and navigate to `localhost:8085` (or the port set in the `config.json` file).
+## Where your data is stored
+
+Your videos, playlists, settings and thumbnails are all in the `data` folder. If you installed from source, that's `Server/data`. To make a backup, stop Always On TV and copy that folder.
+
+## Use a different port
+
+Is port 8085 already taken? Open `config.json` in the `data` folder, change `port` and restart Always On TV. Use the new port in all addresses from then on, including the one in OBS.
