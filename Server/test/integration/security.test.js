@@ -336,6 +336,7 @@ describe('security', () => {
 					set_video_time: [undefined, null, '5', {}, NaN, -1, Infinity],
 					obs_player: [undefined, null, {}, { level: 6, scenes: [] }, { level: 5, scenes: [1] }],
 					obs_stuck: [undefined, null, '', {}],
+					obs_stream: [undefined, null, 'x', {}],
 					update_playing_state: [undefined, null, 'false', 0, {}],
 					update_video_length: [undefined, null, 'x', {}, { id: {}, length: 5 }, { id: 'a', length: '5' }, { id: 'a', length: -1 }, { id: 'a', length: null }],
 				};
@@ -430,9 +431,9 @@ describe('security', () => {
 	});
 
 	describe('settings', () => {
-		it('controls OBS only after the user turned it on', () => {
-			const { obs } = Config.getDefaultData();
-			for (const [key, value] of Object.entries(obs)) {
+		it('controls OBS and sends messages only after the user turned it on', () => {
+			const { obs, notifications } = Config.getDefaultData();
+			for (const [key, value] of Object.entries({ ...obs, ...notifications })) {
 				if (typeof value === 'boolean') assert.equal(value, false, key);
 			}
 		});
@@ -453,6 +454,12 @@ describe('security', () => {
 				{ obs: { restart_pause_seconds: 0 } },
 				{ obs: { restart_max_wait_minutes: null } },
 				{ obs: { incident: { scene: 'x' } } },
+				{ notifications: { discord_webhook_url: 'http://192.168.0.1/api/webhooks/1/a' } },
+				{ notifications: { discord_webhook_url: 'https://discord.com.evil.com/api/webhooks/1/a' } },
+				{ notifications: { last_version: 'v9' } },
+				{ notifications: { ping_id: '@everyone' } },
+				{ notifications: { ping_id: 5 } },
+				{ notifications: { ping_type: 'everyone' } },
 			]) assert.equal((await app.api('POST', '/api/settings', body)).code, 400, JSON.stringify(body));
 			assert.equal(JSON.stringify(Config.data), saved);
 		});
@@ -478,6 +485,7 @@ describe('security', () => {
 					restart_enabled: true, restart_minutes: 1450, restart_pause_seconds: 60, restart_wait_enabled: true, restart_max_wait_minutes: 60,
 					auto_start_enabled: true, fallback_enabled: true, fallback_scene: 'Broken', auto_resolve_enabled: true,
 				},
+				notifications: { discord_enabled: false, discord_webhook_url: '', ping_enabled: true, ping_type: 'role', ping_id: '123456789012345678', ping_fallback: true, ping_stream: true, ping_youtube: true, ping_update: true, fallback: true, stream: true, youtube: true, update: true },
 				password_enabled: true,
 				update_check_enabled: true,
 			});

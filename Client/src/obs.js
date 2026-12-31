@@ -74,10 +74,13 @@ export function controlObs({ onResolved, onRestarted }) {
 		const isLost = isLive && !stopRequested;
 		isLive = false;
 		stopRequested = false;
-		if (!isLost || loadStream().restarting || !settings?.auto_start_enabled || level < LEVEL_ALL) return;
+		if (!isLost || loadStream().restarting) return;
+
+		socket.emit('obs_stream', 'ended');
+		if (!settings?.auto_start_enabled || level < LEVEL_ALL) return;
 
 		const now = Date.now();
-		saveStream({ restarting: true, offAt: now, startAt: now + LOST_START_DELAY });
+		saveStream({ restarting: true, lost: true, offAt: now, startAt: now + LOST_START_DELAY });
 	};
 
 	// Opening OBS again must not start a stream
@@ -101,6 +104,7 @@ export function controlObs({ onResolved, onRestarted }) {
 
 		if (streaming) {
 			isLive = true;
+			if (stream.lost) socket.emit('obs_stream', 'back');
 			if (!stream.startedAt || stream.offAt) stream = { startedAt: now };
 
 			const overtime = now - stream.startedAt - interval;
@@ -116,6 +120,7 @@ export function controlObs({ onResolved, onRestarted }) {
 			stream.startAt ??= now + pause;
 			if (now - stream.offAt > pause + START_RETRY_PERIOD) {
 				stream = {};
+				socket.emit('obs_stream', 'failed');
 			} else if (now >= stream.startAt) {
 				stream.startAt = now + START_RETRY_DELAY;
 				action = 'startStreaming';

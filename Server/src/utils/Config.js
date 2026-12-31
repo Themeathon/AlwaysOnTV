@@ -123,6 +123,24 @@ export default class Config {
 				// { scene, since } while OBS shows the fallback scene. Saved, because fixing the problem may take a server restart.
 				incident: null,
 			},
+			notifications: {
+				discord_enabled: false,
+				discord_webhook_url: '',
+				ping_enabled: false,
+				// 'user' or 'role'
+				ping_type: 'user',
+				ping_id: '',
+				ping_fallback: false,
+				ping_stream: false,
+				ping_youtube: false,
+				ping_update: false,
+				fallback: false,
+				stream: false,
+				youtube: false,
+				update: false,
+				// The last release that was announced
+				last_version: '',
+			},
 			local_media: {
 				base_paths: [
 					'',
