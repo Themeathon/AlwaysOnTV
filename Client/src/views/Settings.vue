@@ -9,9 +9,31 @@
 			width="60%"
 			max-width="1000"
 		>
-			<v-card-title>
-				Settings
-			</v-card-title>
+			<div class="search-bar">
+				<v-card-title>
+					Settings
+				</v-card-title>
+				<v-text-field
+					v-model="search.query.value"
+					:hint="searchStatus"
+					persistent-hint
+					clearable
+					autocomplete="off"
+					role="searchbox"
+					label="Search settings"
+					prepend-inner-icon="mdi-magnify"
+					variant="solo-filled"
+					density="compact"
+					class="px-4 pb-2"
+					@keydown.esc="search.query.value = ''"
+				/>
+				<div
+					class="d-sr-only"
+					role="status"
+				>
+					{{ searchStatus }}
+				</div>
+			</div>
 
 			<div :class="mdAndUp ? 'd-flex' : ''">
 				<v-tabs
@@ -35,6 +57,7 @@
 							:value="section.value"
 							:prepend-icon="section.icon"
 							:text="section.title"
+							:class="tabClass(section.value)"
 						>
 							<template
 								v-if="changedSections.has(section.value) || incompleteSections.has(section.value)"
@@ -55,664 +78,805 @@
 					v-model="tab"
 					class="flex-grow-1"
 				>
-					<v-tabs-window-item value="playback">
+					<v-tabs-window-item
+						eager
+						value="playback"
+						data-tab="playback"
+					>
 						<v-card-text>
-							<div class="text-subtitle-1 mb-1">
-								When the queue is empty
-							</div>
-							<v-checkbox
-								v-model="useRandomPlaylist"
-								hide-details
-								label="Uses a random video from the Random Playlist"
-								@change="toggleCheckbox('useRandomPlaylist')"
-							/>
-							<v-checkbox
-								v-model="useEntireRandomPlaylist"
-								hide-details
-								label="Uses an entire random playlist"
-								@change="toggleCheckbox('useEntireRandomPlaylist')"
-							/>
-							<v-divider class="my-4" />
-							<v-select
-								v-model="selectedVideoQuality"
-								:items="videoQualityOptions"
-								item-title="name"
-								item-value="quality"
-								persistent-hint
-								hint="Will be applied to the next video"
-								label="Max. Video Quality"
-								class="mb-2"
-							/>
-							<v-select
-								v-model="youtubePlaybackMode"
-								:items="playbackModeOptions"
-								item-title="name"
-								item-value="mode"
-								persistent-hint
-								hint="Streaming starts instantly; downloading fetches videos to disk before they play"
-								label="YouTube Playback"
-								class="mb-2"
-							/>
-							<v-select
-								v-model="prefetchQueueAmount"
-								:items="prefetchOptions"
-								persistent-hint
-								:hint="youtubePlaybackMode === 'download' ? 'How many upcoming videos to pre-download in advance' : 'How many upcoming videos to prepare streams for in advance'"
-								label="Queue Caching Look-Ahead Amount"
-							/>
-							<v-switch
-								v-model="localMediaFallback"
-								:disabled="!settingsData.local_video_count"
-								color="primary"
-								hide-details
-								class="mt-2"
-								label="Play local videos while YouTube playback is broken"
-							/>
-							<div class="text-caption text-medium-emphasis">
-								<template v-if="settingsData.local_video_count">
-									Plays random videos from your {{ settingsData.local_video_count }} local videos until you fix the problem or skip to the next video.
-								</template>
-								<template v-else>
-									Add videos under Local Media first.
-								</template>
-							</div>
-						</v-card-text>
-					</v-tabs-window-item>
-
-					<v-tabs-window-item value="youtube-access">
-						<v-card-text>
-							<div class="text-subtitle-1 mb-2">
-								YouTube cookies
-							</div>
-							<v-alert
-								v-if="cookieAlert"
-								:color="cookieAlert.color"
-								:icon="cookieAlert.icon"
-								variant="tonal"
-								density="compact"
-							>
-								{{ cookieAlert.text }}
-								<div class="d-flex flex-wrap ga-2 mt-2">
-									<v-btn
-										variant="outlined"
-										size="small"
-										prepend-icon="mdi-cookie-edit"
-										@click="openCookiesDialog"
-									>
-										{{ cookieStatus.state === 'missing' ? 'Add cookies' : 'Manage cookies' }}
-									</v-btn>
-									<v-btn
-										v-if="cookieStatus.file_exists"
-										:loading="isDeletingCookies"
-										variant="text"
-										size="small"
-										color="error"
-										prepend-icon="mdi-delete"
-										@click="deleteCookies"
-									>
-										Delete cookies.txt
-									</v-btn>
+							<SettingItem section="playback">
+								<div class="text-subtitle-1 mb-1">
+									When the queue is empty
 								</div>
-							</v-alert>
-
+								<v-checkbox
+									v-model="useRandomPlaylist"
+									hide-details
+									label="Uses a random video from the Random Playlist"
+									@change="toggleCheckbox('useRandomPlaylist')"
+								/>
+								<v-checkbox
+									v-model="useEntireRandomPlaylist"
+									hide-details
+									label="Uses an entire random playlist"
+									@change="toggleCheckbox('useEntireRandomPlaylist')"
+								/>
+							</SettingItem>
 							<v-divider class="my-4" />
-							<div class="text-subtitle-1 mb-1">
-								yt-dlp
-							</div>
-							<div class="text-body-2 mb-2">
-								<template v-if="ytdlp?.version">
-									Version {{ ytdlp.version }}, {{ ytdlp.source === 'system' ? 'installed by your system' : 'installed by AOTV' }}
-								</template>
-								<span
-									v-else-if="ytdlp"
-									class="text-error"
-								>
-									yt-dlp was not found.{{ ytdlp.supported ? '' : ' Install it with your package manager.' }}
-								</span>
-							</div>
-							<div class="text-caption text-medium-emphasis mb-2">
-								<template v-if="ytdlp?.source === 'system'">
-									Keep it current with your package manager, since YouTube changes often break older versions.
-								</template>
-								<template v-else>
-									Updates together with AlwaysOnTV under Updates.
-								</template>
-							</div>
-							<v-btn
-								v-if="ytdlp?.source === 'missing' && ytdlp.supported"
-								:loading="isUpdatingYtDlp"
-								variant="outlined"
-								size="small"
-								prepend-icon="mdi-download"
-								@click="updateYtDlp"
-							>
-								Install yt-dlp
-							</v-btn>
+							<SettingItem section="playback">
+								<v-select
+									v-model="selectedVideoQuality"
+									:items="videoQualityOptions"
+									item-title="name"
+									item-value="quality"
+									persistent-hint
+									hint="Will be applied to the next video"
+									label="Max. Video Quality"
+									class="mb-2"
+								/>
+							</SettingItem>
+							<SettingItem section="playback">
+								<v-select
+									v-model="youtubePlaybackMode"
+									:items="playbackModeOptions"
+									item-title="name"
+									item-value="mode"
+									persistent-hint
+									hint="Streaming starts instantly; downloading fetches videos to disk before they play"
+									label="YouTube Playback"
+									class="mb-2"
+								/>
+							</SettingItem>
+							<SettingItem section="playback">
+								<v-select
+									v-model="prefetchQueueAmount"
+									:items="prefetchOptions"
+									persistent-hint
+									:hint="youtubePlaybackMode === 'download' ? 'How many upcoming videos to pre-download in advance' : 'How many upcoming videos to prepare streams for in advance'"
+									label="Queue Caching Look-Ahead Amount"
+								/>
+							</SettingItem>
+
+							<SettingItem section="playback">
+								<v-switch
+									v-model="localMediaFallback"
+									:disabled="!settingsData.local_video_count"
+									color="primary"
+									hide-details
+									class="mt-2"
+									label="Play local videos while YouTube playback is broken"
+								/>
+								<div class="text-caption text-medium-emphasis">
+									<template v-if="settingsData.local_video_count">
+										Plays random videos from your {{ settingsData.local_video_count }} local videos until you fix the problem or skip to the next video.
+									</template>
+									<template v-else>
+										Add videos under Local Media first.
+									</template>
+								</div>
+							</SettingItem>
 						</v-card-text>
 					</v-tabs-window-item>
 
-					<v-tabs-window-item value="local-media">
+					<v-tabs-window-item
+						eager
+						value="youtube-access"
+						data-tab="youtube-access"
+					>
+						<v-card-text>
+							<SettingItem section="youtube-access">
+								<div class="text-subtitle-1 mb-2">
+									YouTube cookies
+								</div>
+								<v-alert
+									v-if="cookieAlert"
+									:color="cookieAlert.color"
+									:icon="cookieAlert.icon"
+									variant="tonal"
+									density="compact"
+								>
+									{{ cookieAlert.text }}
+									<div class="d-flex flex-wrap ga-2 mt-2">
+										<v-btn
+											variant="outlined"
+											size="small"
+											prepend-icon="mdi-cookie-edit"
+											@click="openCookiesDialog"
+										>
+											{{ cookieStatus.state === 'missing' ? 'Add cookies' : 'Manage cookies' }}
+										</v-btn>
+										<v-btn
+											v-if="cookieStatus.file_exists"
+											:loading="isDeletingCookies"
+											variant="text"
+											size="small"
+											color="error"
+											prepend-icon="mdi-delete"
+											@click="deleteCookies"
+										>
+											Delete cookies.txt
+										</v-btn>
+									</div>
+								</v-alert>
+							</SettingItem>
+
+							<v-divider class="my-4" />
+							<SettingItem
+								section="youtube-access"
+								keywords="version"
+							>
+								<div class="text-subtitle-1 mb-1">
+									yt-dlp
+								</div>
+								<div class="text-body-2 mb-2">
+									<template v-if="ytdlp?.version">
+										Version {{ ytdlp.version }}, {{ ytdlp.source === 'system' ? 'installed by your system' : 'installed by AOTV' }}
+									</template>
+									<span
+										v-else-if="ytdlp"
+										class="text-error"
+									>
+										yt-dlp was not found.{{ ytdlp.supported ? '' : ' Install it with your package manager.' }}
+									</span>
+								</div>
+								<div class="text-caption text-medium-emphasis mb-2">
+									<template v-if="ytdlp?.source === 'system'">
+										Keep it current with your package manager, since YouTube changes often break older versions.
+									</template>
+									<template v-else>
+										Updates together with AlwaysOnTV under Updates.
+									</template>
+								</div>
+								<v-btn
+									v-if="ytdlp?.source === 'missing' && ytdlp.supported"
+									:loading="isUpdatingYtDlp"
+									variant="outlined"
+									size="small"
+									prepend-icon="mdi-download"
+									@click="updateYtDlp"
+								>
+									Install yt-dlp
+								</v-btn>
+							</SettingItem>
+						</v-card-text>
+					</v-tabs-window-item>
+
+					<v-tabs-window-item
+						eager
+						value="local-media"
+						data-tab="local-media"
+					>
 						<v-card-subtitle class="pt-4">
 							Paths the server will scan for local video files.
 						</v-card-subtitle>
 						<v-card-text>
-							<v-row
-								v-for="(path, index) in localBasePaths"
-								:key="index"
-								density="compact"
-								align="center"
+							<SettingItem
+								section="local-media"
+								keywords="local media videos files folder"
 							>
-								<v-col cols="10">
-									<v-text-field
-										v-model="localBasePaths[index]"
-										:label="`Path ${index + 1}`"
-										variant="solo-filled"
-										density="compact"
-										hide-details="auto"
-										placeholder="/path/to/your/videos"
-									/>
-								</v-col>
-								<v-col cols="2">
-									<v-btn
-										icon="mdi-delete"
-										variant="text"
-										color="red"
-										size="small"
-										title="Remove Path"
-										@click="removePath(index)"
-									/>
-								</v-col>
-							</v-row>
-							<v-row density="compact">
-								<v-col class="d-flex justify-center">
-									<v-btn
-										icon="mdi-plus"
-										variant="outlined"
-										color="green"
-										size="small"
-										title="Add New Path"
-										@click="addPath"
-									/>
-								</v-col>
-							</v-row>
+								<v-row
+									v-for="(path, index) in localBasePaths"
+									:key="index"
+									density="compact"
+									align="center"
+								>
+									<v-col cols="10">
+										<v-text-field
+											v-model="localBasePaths[index]"
+											:label="`Path ${index + 1}`"
+											variant="solo-filled"
+											density="compact"
+											hide-details="auto"
+											placeholder="/path/to/your/videos"
+										/>
+									</v-col>
+									<v-col cols="2">
+										<v-btn
+											icon="mdi-delete"
+											variant="text"
+											color="red"
+											size="small"
+											title="Remove Path"
+											@click="removePath(index)"
+										/>
+									</v-col>
+								</v-row>
+								<v-row density="compact">
+									<v-col class="d-flex justify-center">
+										<v-btn
+											icon="mdi-plus"
+											variant="outlined"
+											color="green"
+											size="small"
+											title="Add New Path"
+											@click="addPath"
+										/>
+									</v-col>
+								</v-row>
+							</SettingItem>
 						</v-card-text>
 					</v-tabs-window-item>
 
-					<v-tabs-window-item value="twitch">
+					<v-tabs-window-item
+						eager
+						value="twitch"
+						data-tab="twitch"
+					>
 						<v-card-subtitle class="pt-4">
 							Channel: {{ channelNameAndLogin }}
 						</v-card-subtitle>
 						<v-card-text class="pt-0">
-							<v-checkbox
-								v-model="twitchEnabled"
-								hide-details
-								label="Enabled"
-							/>
-							<v-text-field
-								v-model="streamingTitle"
-								:disabled="!twitchEnabled"
-								color="dark"
-								label="Streaming Title"
-								variant="solo-filled"
-								hide-details
-								hint="If you want to use the video title in your streaming title use this: {{videoTitle}}"
-							/>
-							<v-text-field
-								v-model="clientID"
-								:disabled="!twitchEnabled"
-								class="my-2"
-								:append-icon="showClientID ? 'mdi-eye' : 'mdi-eye-off'"
-								:type="showClientID ? 'text' : 'password'"
-								label="Client ID"
-								variant="solo-filled"
-								hide-details
-								@click:append="showClientID = !showClientID"
-							/>
-							<v-text-field
-								v-model="clientSecret"
-								:disabled="!twitchEnabled"
-								class="my-2"
-								:append-icon="showClientSecret ? 'mdi-eye' : 'mdi-eye-off'"
-								:type="showClientSecret ? 'text' : 'password'"
-								label="Client Secret"
-								variant="solo-filled"
-								hide-details
-								@click:append="showClientSecret = !showClientSecret"
-							/>
-							<v-btn
-								color="purple"
-								variant="outlined"
-								prepend-icon="mdi-twitch"
-								:loading="isAuthenticating === 'twitch'"
-								:disabled="!canAuthenticate || !twitchEnabled"
-								class="my-2"
-								@click="openAuth('twitch')"
+							<SettingItem
+								section="twitch"
+								keywords="twitch"
 							>
-								Connect With Twitch
-							</v-btn>
-							<v-expansion-panels class="my-2">
-								<v-expansion-panel title="How to set up Twitch">
-									<v-expansion-panel-text>
-										<ol class="ml-4 text-body-2">
-											<li class="mb-2">
-												Open the <a
-													href="https://dev.twitch.tv/console/apps"
-													target="_blank"
-													rel="noopener"
-												>Twitch Developer Console</a> and register a new application.
-											</li>
-											<li class="mb-2">
-												Set its OAuth Redirect URL to <code>{{ twitchCallbackURL }}</code>.
-											</li>
-											<li>
-												Enter the Client ID and Client Secret, save, then click <strong>Connect With Twitch</strong>.
-											</li>
-										</ol>
-									</v-expansion-panel-text>
-								</v-expansion-panel>
-							</v-expansion-panels>
+								<v-checkbox
+									v-model="twitchEnabled"
+									hide-details
+									label="Enabled"
+								/>
+							</SettingItem>
+							<SettingItem section="twitch">
+								<v-text-field
+									v-model="streamingTitle"
+									:disabled="!twitchEnabled"
+									color="dark"
+									label="Streaming Title"
+									variant="solo-filled"
+									hide-details
+									hint="If you want to use the video title in your streaming title use this: {{videoTitle}}"
+								/>
+							</SettingItem>
+							<SettingItem section="twitch">
+								<v-text-field
+									v-model="clientID"
+									:disabled="!twitchEnabled"
+									class="my-2"
+									:append-icon="showClientID ? 'mdi-eye' : 'mdi-eye-off'"
+									:type="showClientID ? 'text' : 'password'"
+									label="Client ID"
+									variant="solo-filled"
+									hide-details
+									@click:append="showClientID = !showClientID"
+								/>
+							</SettingItem>
+							<SettingItem section="twitch">
+								<v-text-field
+									v-model="clientSecret"
+									:disabled="!twitchEnabled"
+									class="my-2"
+									:append-icon="showClientSecret ? 'mdi-eye' : 'mdi-eye-off'"
+									:type="showClientSecret ? 'text' : 'password'"
+									label="Client Secret"
+									variant="solo-filled"
+									hide-details
+									@click:append="showClientSecret = !showClientSecret"
+								/>
+							</SettingItem>
+							<SettingItem section="twitch">
+								<v-btn
+									color="purple"
+									variant="outlined"
+									prepend-icon="mdi-twitch"
+									:loading="isAuthenticating === 'twitch'"
+									:disabled="!canAuthenticate || !twitchEnabled"
+									class="my-2"
+									@click="openAuth('twitch')"
+								>
+									Connect With Twitch
+								</v-btn>
+								<v-expansion-panels class="my-2">
+									<v-expansion-panel title="How to set up Twitch">
+										<v-expansion-panel-text>
+											<ol class="ml-4 text-body-2">
+												<li class="mb-2">
+													Open the <a
+														href="https://dev.twitch.tv/console/apps"
+														target="_blank"
+														rel="noopener"
+													>Twitch Developer Console</a> and register a new application.
+												</li>
+												<li class="mb-2">
+													Set its OAuth Redirect URL to <code>{{ twitchCallbackURL }}</code>.
+												</li>
+												<li>
+													Enter the Client ID and Client Secret, save, then click <strong>Connect With Twitch</strong>.
+												</li>
+											</ol>
+										</v-expansion-panel-text>
+									</v-expansion-panel>
+								</v-expansion-panels>
+							</SettingItem>
 						</v-card-text>
 					</v-tabs-window-item>
 
-					<v-tabs-window-item value="youtube">
+					<v-tabs-window-item
+						eager
+						value="youtube"
+						data-tab="youtube"
+					>
 						<v-card-subtitle class="pt-4">
 							Channel: {{ settingsData.youtube?.connected ? (settingsData.youtube.channel?.title ?? 'Connected') : 'Not connected' }}
 						</v-card-subtitle>
 						<v-card-text class="pt-0">
-							<v-checkbox
-								v-model="youtubeEnabled"
-								hide-details
-								label="Enabled"
-							/>
-							<v-text-field
-								v-model="youtubeTitle"
-								:disabled="!youtubeEnabled"
-								maxlength="100"
-								color="dark"
-								label="Streaming Title"
-								variant="solo-filled"
-								hide-details
-								hint="If you want to use the video title in your streaming title use this: {{videoTitle}}"
-							/>
-							<v-alert
-								v-if="settingsData.youtube?.last_error"
-								color="error"
-								variant="tonal"
-								density="compact"
-								class="my-2"
+							<SettingItem
+								section="youtube"
+								keywords="youtube"
 							>
-								Last title update failed: {{ settingsData.youtube.last_error }}
-							</v-alert>
-							<div class="text-caption text-medium-emphasis my-2">
-								YouTube titles can be up to 100 characters long, and YouTube allows about 190 title changes per day.
-							</div>
-							<v-text-field
-								v-model="youtubeClientID"
-								:disabled="!youtubeEnabled"
-								class="my-2"
-								:append-icon="showYouTubeClientID ? 'mdi-eye' : 'mdi-eye-off'"
-								:type="showYouTubeClientID ? 'text' : 'password'"
-								label="Client ID"
-								variant="solo-filled"
-								hide-details
-								@click:append="showYouTubeClientID = !showYouTubeClientID"
-							/>
-							<v-text-field
-								v-model="youtubeClientSecret"
-								:disabled="!youtubeEnabled"
-								class="my-2"
-								:append-icon="showYouTubeClientSecret ? 'mdi-eye' : 'mdi-eye-off'"
-								:type="showYouTubeClientSecret ? 'text' : 'password'"
-								label="Client Secret"
-								variant="solo-filled"
-								hide-details
-								@click:append="showYouTubeClientSecret = !showYouTubeClientSecret"
-							/>
-							<v-btn
-								color="red"
-								variant="outlined"
-								prepend-icon="mdi-youtube"
-								:loading="isAuthenticating === 'youtube'"
-								:disabled="!youtubeCredentialsSaved || !youtubeEnabled"
-								class="my-2"
-								@click="openAuth('youtube')"
-							>
-								Connect With YouTube
-							</v-btn>
-							<v-expansion-panels class="my-2">
-								<v-expansion-panel title="How to set up YouTube">
-									<v-expansion-panel-text>
-										<ol class="ml-4 text-body-2">
-											<li class="mb-2">
-												<a
-													href="https://console.cloud.google.com/projectcreate"
-													target="_blank"
-													rel="noopener"
-												>Create a Google Cloud project</a>.
-											</li>
-											<li class="mb-2">
-												<a
-													href="https://console.cloud.google.com/apis/library/youtube.googleapis.com"
-													target="_blank"
-													rel="noopener"
-												>Enable the YouTube Data API v3</a> for it.
-											</li>
-											<li class="mb-2">
-												Set up the <a
-													href="https://console.cloud.google.com/auth/overview"
-													target="_blank"
-													rel="noopener"
-												>OAuth consent screen</a> with the user type <strong>External</strong>, then set its publishing status to
-												<strong>In production</strong>. In "Testing", Google ends the login after 7 days.
-											</li>
-											<li class="mb-2">
-												<a
-													href="https://console.cloud.google.com/apis/credentials"
-													target="_blank"
-													rel="noopener"
-												>Create an OAuth client ID</a> of type <strong>Web application</strong> with this redirect URI:
-												<code>{{ youtubeCallbackURL }}</code>
-											</li>
-											<li>
-												Enter the Client ID and Client Secret, save, then click <strong>Connect With YouTube</strong>.
-												Google warns that the app is unverified; that is expected for your own app.
-											</li>
-										</ol>
-										<p class="text-caption mt-2">
-											Google only accepts <code>localhost</code> or https redirect URIs, so connect from the machine AlwaysOnTV runs on.
-										</p>
-									</v-expansion-panel-text>
-								</v-expansion-panel>
-							</v-expansion-panels>
+								<v-checkbox
+									v-model="youtubeEnabled"
+									hide-details
+									label="Enabled"
+								/>
+							</SettingItem>
+							<SettingItem section="youtube">
+								<v-text-field
+									v-model="youtubeTitle"
+									:disabled="!youtubeEnabled"
+									maxlength="100"
+									color="dark"
+									label="Streaming Title"
+									variant="solo-filled"
+									hide-details
+									hint="If you want to use the video title in your streaming title use this: {{videoTitle}}"
+								/>
+								<v-alert
+									v-if="settingsData.youtube?.last_error"
+									color="error"
+									variant="tonal"
+									density="compact"
+									class="my-2"
+								>
+									Last title update failed: {{ settingsData.youtube.last_error }}
+								</v-alert>
+								<div class="text-caption text-medium-emphasis my-2">
+									YouTube titles can be up to 100 characters long, and YouTube allows about 190 title changes per day.
+								</div>
+							</SettingItem>
+							<SettingItem section="youtube">
+								<v-text-field
+									v-model="youtubeClientID"
+									:disabled="!youtubeEnabled"
+									class="my-2"
+									:append-icon="showYouTubeClientID ? 'mdi-eye' : 'mdi-eye-off'"
+									:type="showYouTubeClientID ? 'text' : 'password'"
+									label="Client ID"
+									variant="solo-filled"
+									hide-details
+									@click:append="showYouTubeClientID = !showYouTubeClientID"
+								/>
+							</SettingItem>
+							<SettingItem section="youtube">
+								<v-text-field
+									v-model="youtubeClientSecret"
+									:disabled="!youtubeEnabled"
+									class="my-2"
+									:append-icon="showYouTubeClientSecret ? 'mdi-eye' : 'mdi-eye-off'"
+									:type="showYouTubeClientSecret ? 'text' : 'password'"
+									label="Client Secret"
+									variant="solo-filled"
+									hide-details
+									@click:append="showYouTubeClientSecret = !showYouTubeClientSecret"
+								/>
+							</SettingItem>
+							<SettingItem section="youtube">
+								<v-btn
+									color="red"
+									variant="outlined"
+									prepend-icon="mdi-youtube"
+									:loading="isAuthenticating === 'youtube'"
+									:disabled="!youtubeCredentialsSaved || !youtubeEnabled"
+									class="my-2"
+									@click="openAuth('youtube')"
+								>
+									Connect With YouTube
+								</v-btn>
+								<v-expansion-panels class="my-2">
+									<v-expansion-panel title="How to set up YouTube">
+										<v-expansion-panel-text>
+											<ol class="ml-4 text-body-2">
+												<li class="mb-2">
+													<a
+														href="https://console.cloud.google.com/projectcreate"
+														target="_blank"
+														rel="noopener"
+													>Create a Google Cloud project</a>.
+												</li>
+												<li class="mb-2">
+													<a
+														href="https://console.cloud.google.com/apis/library/youtube.googleapis.com"
+														target="_blank"
+														rel="noopener"
+													>Enable the YouTube Data API v3</a> for it.
+												</li>
+												<li class="mb-2">
+													Set up the <a
+														href="https://console.cloud.google.com/auth/overview"
+														target="_blank"
+														rel="noopener"
+													>OAuth consent screen</a> with the user type <strong>External</strong>, then set its publishing status to
+													<strong>In production</strong>. In "Testing", Google ends the login after 7 days.
+												</li>
+												<li class="mb-2">
+													<a
+														href="https://console.cloud.google.com/apis/credentials"
+														target="_blank"
+														rel="noopener"
+													>Create an OAuth client ID</a> of type <strong>Web application</strong> with this redirect URI:
+													<code>{{ youtubeCallbackURL }}</code>
+												</li>
+												<li>
+													Enter the Client ID and Client Secret, save, then click <strong>Connect With YouTube</strong>.
+													Google warns that the app is unverified; that is expected for your own app.
+												</li>
+											</ol>
+											<p class="text-caption mt-2">
+												Google only accepts <code>localhost</code> or https redirect URIs, so connect from the machine AlwaysOnTV runs on.
+											</p>
+										</v-expansion-panel-text>
+									</v-expansion-panel>
+								</v-expansion-panels>
+							</SettingItem>
 						</v-card-text>
 					</v-tabs-window-item>
 
-					<v-tabs-window-item value="obs">
+					<v-tabs-window-item
+						eager
+						value="obs"
+						data-tab="obs"
+					>
 						<v-card-subtitle class="pt-4">
 							Add this URL as a Browser source in OBS or other streaming software.
 						</v-card-subtitle>
 						<v-card-text>
-							<v-text-field
-								:model-value="obsURL"
-								readonly
-								label="Player URL"
-								variant="solo-filled"
-								hint="If OBS runs on another machine, replace localhost with this machine's IP address"
-								persistent-hint
-								append-inner-icon="mdi-content-copy"
-								@click:append-inner="copyOBSURL"
-							/>
-							<div class="text-subtitle-1 mt-6 mb-2">
-								Quick setup
-							</div>
-							<ol class="ml-5 text-body-2">
-								<li class="mb-3">
-									Copy the Player URL above.
-								</li>
-								<li class="mb-3">
-									In OBS, add a <strong>Browser</strong> source. Paste the URL, set the size to {{ obsSize }} (your Max. Video Quality)
-									and tick <strong>Control audio via OBS</strong>.
-								</li>
-								<li
-									v-if="settingsData.password_enabled"
-									class="mb-3"
-								>
-									Select the source, click <strong>Interact</strong> and enter your web password. OBS remembers it for a year.
-									<div>
-										<v-btn
-											variant="text"
-											size="small"
-											prepend-icon="mdi-lock-open"
-											class="px-1 step-btn"
-											@click="tab = 'security'"
-										>
-											Turn off the password
-										</v-btn>
-									</div>
-								</li>
-								<li>
-									In <strong>Interact</strong>, click the player and press <kbd>k</kbd> to hide the navigation bar and controls.
-									OBS remembers this too.
-									<div>
-										<v-btn
-											variant="text"
-											size="small"
-											prepend-icon="mdi-play"
-											:href="obsURL"
-											target="_blank"
-											class="px-1 step-btn"
-										>
-											Try it in your browser
-										</v-btn>
-									</div>
-								</li>
-							</ol>
-							<v-btn
-								variant="text"
-								prepend-icon="mdi-open-in-new"
-								href="https://github.com/Themeathon/AlwaysOnTV#adding-the-player-to-obs"
-								target="_blank"
-								rel="noopener"
-								class="mt-4"
-							>
-								Full guide &amp; troubleshooting
-							</v-btn>
-						</v-card-text>
-					</v-tabs-window-item>
-
-					<v-tabs-window-item value="automation">
-						<v-card-text>
-							<div class="text-subtitle-1 mb-2">
-								Let AlwaysOnTV control OBS
-							</div>
-							<v-alert
-								:color="obsAlert.color"
-								:icon="obsAlert.icon"
-								variant="tonal"
-								density="compact"
-								class="mb-4"
-							>
-								{{ obsAlert.text }}
-							</v-alert>
-							<v-switch
-								v-model="obs.restart_enabled"
-								color="primary"
-								hide-details
-								label="Restart the stream on a schedule"
-							/>
-							<div class="text-caption text-medium-emphasis mb-2">
-								Stops the stream, waits until it is completely off and starts it again, every time it has been live for this long.
-							</div>
-							<template v-if="obs.restart_enabled">
-								<div class="d-flex align-center text-subtitle-2 mb-1">
-									Restart after
-									<v-tooltip
-										v-for="tip in restartTips"
-										:key="tip.service"
-										:model-value="openTip === tip.service"
-										:text="tip.text"
-										location="top"
-										max-width="320"
-										@update:model-value="isOpen => toggleTip(tip.service, isOpen)"
+							<SettingItem section="obs">
+								<v-text-field
+									:model-value="obsURL"
+									readonly
+									label="Player URL"
+									variant="solo-filled"
+									hint="If OBS runs on another machine, replace localhost with this machine's IP address"
+									persistent-hint
+									append-inner-icon="mdi-content-copy"
+									@click:append-inner="copyOBSURL"
+								/>
+							</SettingItem>
+							<SettingItem section="obs">
+								<div class="text-subtitle-1 mt-6 mb-2">
+									Quick setup
+								</div>
+								<ol class="ml-5 text-body-2">
+									<li class="mb-3">
+										Copy the Player URL above.
+									</li>
+									<li class="mb-3">
+										In OBS, add a <strong>Browser</strong> source. Paste the URL, set the size to {{ obsSize }} (your Max. Video Quality)
+										and tick <strong>Control audio via OBS</strong>.
+									</li>
+									<li
+										v-if="settingsData.password_enabled"
+										class="mb-3"
 									>
-										<template #activator="{ props }">
+										Select the source, click <strong>Interact</strong> and enter your web password. OBS remembers it for a year.
+										<div>
 											<v-btn
-												v-bind="props"
-												:icon="tip.icon"
-												:color="tip.color"
-												:aria-label="`Recommended time for ${tip.service}`"
 												variant="text"
 												size="small"
-												@click="toggleTip(tip.service, true)"
-											/>
-										</template>
-									</v-tooltip>
-								</div>
-								<div class="d-flex flex-wrap ga-2">
-									<v-number-input
-										v-model="obsRestartHours"
-										:min="0"
-										:max="167"
-										:error="!obs.restart_minutes"
-										label="Hours"
-										min-width="140"
-									/>
-									<v-number-input
-										v-model="obsRestartMinutes"
-										:min="0"
-										:max="59"
-										:error="!obs.restart_minutes"
-										label="Minutes"
-										min-width="140"
-									/>
-								</div>
-								<div class="text-subtitle-2 mb-1">
-									Stay offline before starting again
-								</div>
-								<v-number-input
-									v-model="obs.restart_pause_seconds"
-									:min="10"
-									:max="600"
-									label="Seconds"
-									hint="How long the stream stays off, from 10 to 600 seconds"
-									persistent-hint
-								/>
-								<v-switch
-									v-model="obs.restart_wait_enabled"
-									color="primary"
-									persistent-hint
-									hint="The next video starts from the beginning when the stream is back"
-									label="Wait until the current video has ended"
-									class="ml-4 mt-2"
-								/>
-								<v-number-input
-									v-if="obs.restart_wait_enabled"
-									v-model="obs.restart_max_wait_minutes"
-									:min="1"
-									:max="1440"
-									label="Wait at most (minutes)"
-									hint="Then the stream restarts in the middle of the video. It can be live for this much longer, so choose a shorter time above to stay under the limits of YouTube and Twitch."
-									persistent-hint
-									class="ml-4 mt-2"
-								/>
-							</template>
-							<v-switch
-								v-model="obs.auto_start_enabled"
-								color="primary"
-								hide-details
-								label="Start the stream again when it ends unexpectedly"
-							/>
-							<div class="text-caption text-medium-emphasis mb-2">
-								For example when Twitch ends it after 48 hours, or when the connection breaks for longer than OBS tries to reconnect.
-								Tries for 10 minutes. A stream that you stop yourself stays off.
-							</div>
-							<v-switch
-								v-model="obs.fallback_enabled"
-								color="primary"
-								hide-details
-								label="Switch the scene when videos stop playing"
-							/>
-							<div class="text-caption text-medium-emphasis mb-2">
-								OBS switches to another scene when no video has played for 5 minutes. After you fix the problem, click Resolved
-								in the banner at the top of AlwaysOnTV to switch back.
-							</div>
-							<v-combobox
-								v-if="obs.fallback_enabled"
-								:model-value="obs.fallback_scene"
-								:items="state.obs?.player?.scenes ?? []"
-								:error="!obs.fallback_scene"
-								:hint="obsSceneHint"
-								persistent-hint
-								clearable
-								label="Scene name"
-								@update:model-value="value => obs.fallback_scene = (value ?? '').trim()"
-							/>
-							<v-switch
-								v-if="obs.fallback_enabled"
-								v-model="obs.auto_resolve_enabled"
-								color="primary"
-								persistent-hint
-								hint="Returns to the previous scene without a click, once videos have played for 30 seconds"
-								label="Switch back automatically when videos play again"
-								class="ml-4 mt-2"
-							/>
+												prepend-icon="mdi-lock-open"
+												class="px-1 step-btn"
+												@click="tab = 'security'"
+											>
+												Turn off the password
+											</v-btn>
+										</div>
+									</li>
+									<li>
+										In <strong>Interact</strong>, click the player and press <kbd>k</kbd> to hide the navigation bar and controls.
+										OBS remembers this too.
+										<div>
+											<v-btn
+												variant="text"
+												size="small"
+												prepend-icon="mdi-play"
+												:href="obsURL"
+												target="_blank"
+												class="px-1 step-btn"
+											>
+												Try it in your browser
+											</v-btn>
+										</div>
+									</li>
+								</ol>
+								<v-btn
+									variant="text"
+									prepend-icon="mdi-open-in-new"
+									href="https://github.com/Themeathon/AlwaysOnTV#adding-the-player-to-obs"
+									target="_blank"
+									rel="noopener"
+									class="mt-4"
+								>
+									Full guide &amp; troubleshooting
+								</v-btn>
+							</SettingItem>
 						</v-card-text>
 					</v-tabs-window-item>
 
-					<v-tabs-window-item value="notifications">
+					<v-tabs-window-item
+						eager
+						value="automation"
+						data-tab="automation"
+					>
 						<v-card-text>
-							<v-switch
-								v-model="notifications.discord_enabled"
-								color="primary"
-								hide-details
-								label="Send messages to Discord"
-							/>
-							<div class="text-caption text-medium-emphasis mb-2">
-								In Discord, open the settings of a channel, then Integrations &gt; Webhooks. Create a webhook and copy its URL.
-							</div>
-							<template v-if="notifications.discord_enabled">
-								<v-text-field
-									v-model.trim="notifications.discord_webhook_url"
-									:append-icon="showWebhook ? 'mdi-eye' : 'mdi-eye-off'"
-									:type="showWebhook ? 'text' : 'password'"
-									:error="!isWebhookValid"
-									hint="Keep it secret: everyone with this URL can post to your channel"
-									persistent-hint
-									autocomplete="off"
-									placeholder="https://discord.com/api/webhooks/..."
-									label="Webhook URL"
-									variant="solo-filled"
-									@click:append="showWebhook = !showWebhook"
-								/>
+							<SettingItem
+								section="automation"
+								keywords="page permissions full access connected"
+							>
+								<div class="text-subtitle-1 mb-2">
+									Let AlwaysOnTV control OBS
+								</div>
+								<v-alert
+									:color="obsAlert.color"
+									:icon="obsAlert.icon"
+									variant="tonal"
+									density="compact"
+									class="mb-4"
+								>
+									{{ obsAlert.text }}
+								</v-alert>
+							</SettingItem>
+
+							<SettingItem
+								section="automation"
+								:keywords="obs.restart_enabled ? '' : 'hours minutes seconds stay offline wait until the current video has ended'"
+							>
 								<v-switch
-									v-model="notifications.ping_enabled"
+									v-model="obs.restart_enabled"
+									color="primary"
+									hide-details
+									label="Restart the stream on a schedule"
+								/>
+								<div class="text-caption text-medium-emphasis mb-2">
+									Stops the stream, waits until it is completely off and starts it again, every time it has been live for this long.
+								</div>
+							</SettingItem>
+							<template v-if="obs.restart_enabled">
+								<SettingItem
+									section="automation"
+									keywords="youtube twitch recommended limit"
+								>
+									<div class="d-flex align-center text-subtitle-2 mb-1">
+										Restart after
+										<v-tooltip
+											v-for="tip in restartTips"
+											:key="tip.service"
+											:model-value="openTip === tip.service"
+											:text="tip.text"
+											location="top"
+											max-width="320"
+											@update:model-value="isOpen => toggleTip(tip.service, isOpen)"
+										>
+											<template #activator="{ props }">
+												<v-btn
+													v-bind="props"
+													:icon="tip.icon"
+													:color="tip.color"
+													:aria-label="`Recommended time for ${tip.service}`"
+													variant="text"
+													size="small"
+													@click="toggleTip(tip.service, true)"
+												/>
+											</template>
+										</v-tooltip>
+									</div>
+									<div class="d-flex flex-wrap ga-2">
+										<v-number-input
+											v-model="obsRestartHours"
+											:min="0"
+											:max="167"
+											:error="!obs.restart_minutes"
+											label="Hours"
+											min-width="140"
+										/>
+										<v-number-input
+											v-model="obsRestartMinutes"
+											:min="0"
+											:max="59"
+											:error="!obs.restart_minutes"
+											label="Minutes"
+											min-width="140"
+										/>
+									</div>
+								</SettingItem>
+								<SettingItem section="automation">
+									<div class="text-subtitle-2 mb-1">
+										Stay offline before starting again
+									</div>
+									<v-number-input
+										v-model="obs.restart_pause_seconds"
+										:min="10"
+										:max="600"
+										label="Seconds"
+										hint="How long the stream stays off, from 10 to 600 seconds"
+										persistent-hint
+									/>
+								</SettingItem>
+								<SettingItem section="automation">
+									<v-switch
+										v-model="obs.restart_wait_enabled"
+										color="primary"
+										persistent-hint
+										hint="The next video starts from the beginning when the stream is back"
+										label="Wait until the current video has ended"
+										class="ml-4 mt-2"
+									/>
+									<v-number-input
+										v-if="obs.restart_wait_enabled"
+										v-model="obs.restart_max_wait_minutes"
+										:min="1"
+										:max="1440"
+										label="Wait at most (minutes)"
+										hint="Then the stream restarts in the middle of the video. It can be live for this much longer, so choose a shorter time above to stay under the limits of YouTube and Twitch."
+										persistent-hint
+										class="ml-4 mt-2"
+									/>
+								</SettingItem>
+							</template>
+
+							<SettingItem section="automation">
+								<v-switch
+									v-model="obs.auto_start_enabled"
+									color="primary"
+									hide-details
+									label="Start the stream again when it ends unexpectedly"
+								/>
+								<div class="text-caption text-medium-emphasis mb-2">
+									For example when Twitch ends it after 48 hours, or when the connection breaks for longer than OBS tries to reconnect.
+									Tries for 10 minutes. A stream that you stop yourself stays off.
+								</div>
+							</SettingItem>
+
+							<SettingItem
+								section="automation"
+								:keywords="obs.fallback_enabled ? '' : 'fallback scene name switch back automatically when videos play again'"
+							>
+								<v-switch
+									v-model="obs.fallback_enabled"
+									color="primary"
+									hide-details
+									label="Switch the scene when videos stop playing"
+								/>
+								<div class="text-caption text-medium-emphasis mb-2">
+									OBS switches to another scene when no video has played for 5 minutes. After you fix the problem, click Resolved
+									in the banner at the top of AlwaysOnTV to switch back.
+								</div>
+							</SettingItem>
+							<SettingItem
+								section="automation"
+								keywords="fallback"
+							>
+								<v-combobox
+									v-if="obs.fallback_enabled"
+									:model-value="obs.fallback_scene"
+									:items="state.obs?.player?.scenes ?? []"
+									:error="!obs.fallback_scene"
+									:hint="obsSceneHint"
+									persistent-hint
+									clearable
+									label="Scene name"
+									@update:model-value="value => obs.fallback_scene = (value ?? '').trim()"
+								/>
+							</SettingItem>
+							<SettingItem section="automation">
+								<v-switch
+									v-if="obs.fallback_enabled"
+									v-model="obs.auto_resolve_enabled"
 									color="primary"
 									persistent-hint
-									hint="Choose below which messages ping. Good news, like a stream that is live again, never does."
-									label="Ping me or a role"
+									hint="Returns to the previous scene without a click, once videos have played for 30 seconds"
+									label="Switch back automatically when videos play again"
+									class="ml-4 mt-2"
 								/>
-								<div
-									v-if="notifications.ping_enabled"
-									class="d-flex flex-wrap ga-2 mt-2"
-								>
-									<v-select
-										v-model="notifications.ping_type"
-										:items="[{ title: 'A user', value: 'user' }, { title: 'A role', value: 'role' }]"
-										label="Who to ping"
-										min-width="140"
-										max-width="180"
-									/>
+							</SettingItem>
+						</v-card-text>
+					</v-tabs-window-item>
+
+					<v-tabs-window-item
+						eager
+						value="notifications"
+						data-tab="notifications"
+					>
+						<v-card-text>
+							<SettingItem
+								section="notifications"
+								:keywords="notifications.discord_enabled ? '' : `url test ping mention user role id ${notificationTypes.map(type => `${type.title} ${type.text}`).join(' ')}`"
+							>
+								<v-switch
+									v-model="notifications.discord_enabled"
+									color="primary"
+									hide-details
+									label="Send messages to Discord"
+								/>
+								<div class="text-caption text-medium-emphasis mb-2">
+									In Discord, open the settings of a channel, then Integrations &gt; Webhooks. Create a webhook and copy its URL.
+								</div>
+							</SettingItem>
+							<template v-if="notifications.discord_enabled">
+								<SettingItem section="notifications">
 									<v-text-field
-										v-model.trim="notifications.ping_id"
-										:error="!isPingValid"
-										:label="notifications.ping_type === 'role' ? 'Role ID' : 'User ID'"
-										:hint="notifications.ping_type === 'role'
-											? 'Turn on Developer Mode in Discord under Settings > Advanced. Then right-click the role in the server settings and copy its ID.'
-											: 'Turn on Developer Mode in Discord under Settings > Advanced. Then right-click your name and copy your user ID.'"
+										v-model.trim="notifications.discord_webhook_url"
+										:append-icon="showWebhook ? 'mdi-eye' : 'mdi-eye-off'"
+										:type="showWebhook ? 'text' : 'password'"
+										:error="!isWebhookValid"
+										hint="Keep it secret: everyone with this URL can post to your channel"
 										persistent-hint
 										autocomplete="off"
-										inputmode="numeric"
-										min-width="240"
+										placeholder="https://discord.com/api/webhooks/..."
+										label="Webhook URL"
+										variant="solo-filled"
+										@click:append="showWebhook = !showWebhook"
 									/>
-								</div>
-								<v-btn
-									:disabled="!isWebhookValid || (notifications.ping_enabled && !isPingValid)"
-									:loading="isTestingWebhook"
-									variant="outlined"
-									size="small"
-									prepend-icon="mdi-send"
-									class="my-3"
-									@click="testWebhook"
+								</SettingItem>
+								<SettingItem
+									section="notifications"
+									keywords="mention user role id"
 								>
-									Send test message
-								</v-btn>
+									<v-switch
+										v-model="notifications.ping_enabled"
+										color="primary"
+										persistent-hint
+										hint="Choose below which messages ping. Good news, like a stream that is live again, never does."
+										label="Ping me or a role"
+									/>
+								</SettingItem>
+								<SettingItem
+									section="notifications"
+									keywords="ping mention"
+								>
+									<div
+										v-if="notifications.ping_enabled"
+										class="d-flex flex-wrap ga-2 mt-2"
+									>
+										<v-select
+											v-model="notifications.ping_type"
+											:items="[{ title: 'A user', value: 'user' }, { title: 'A role', value: 'role' }]"
+											label="Who to ping"
+											min-width="140"
+											max-width="180"
+										/>
+										<v-text-field
+											v-model.trim="notifications.ping_id"
+											:error="!isPingValid"
+											:label="notifications.ping_type === 'role' ? 'Role ID' : 'User ID'"
+											:hint="notifications.ping_type === 'role'
+												? 'Turn on Developer Mode in Discord under Settings > Advanced. Then right-click the role in the server settings and copy its ID.'
+												: 'Turn on Developer Mode in Discord under Settings > Advanced. Then right-click your name and copy your user ID.'"
+											persistent-hint
+											autocomplete="off"
+											inputmode="numeric"
+											min-width="240"
+										/>
+									</div>
+								</SettingItem>
+								<SettingItem section="notifications">
+									<v-btn
+										:disabled="!isWebhookValid || (notifications.ping_enabled && !isPingValid)"
+										:loading="isTestingWebhook"
+										variant="outlined"
+										size="small"
+										prepend-icon="mdi-send"
+										class="my-3"
+										@click="testWebhook"
+									>
+										Send test message
+									</v-btn>
+								</SettingItem>
 
 								<div class="text-subtitle-2 mt-2">
 									Send a message when
 								</div>
-								<template
+								<SettingItem
 									v-for="type in notificationTypes"
 									:key="type.key"
+									section="notifications"
 								>
 									<v-switch
 										v-model="notifications[type.key]"
@@ -730,84 +894,100 @@
 										hide-details
 										class="ml-4"
 									/>
-								</template>
+								</SettingItem>
 							</template>
 						</v-card-text>
 					</v-tabs-window-item>
 
-					<v-tabs-window-item value="security">
+					<v-tabs-window-item
+						eager
+						value="security"
+						data-tab="security"
+					>
 						<v-card-text>
-							<v-switch
-								v-model="passwordEnabled"
-								color="primary"
-								hide-details
-								label="Require a password to open the web interface"
-							/>
-							<v-text-field
-								v-model="newPassword"
-								:disabled="!passwordEnabled"
-								:append-icon="showNewPassword ? 'mdi-eye' : 'mdi-eye-off'"
-								:type="showNewPassword ? 'text' : 'password'"
-								:hint="passwordRequired ? 'Set a password to turn protection on' : 'Leave empty to keep the current password'"
-								:error="passwordRequired"
-								persistent-hint
-								autocomplete="new-password"
-								label="New Password"
-								variant="solo-filled"
-								class="my-2"
-								@click:append="showNewPassword = !showNewPassword"
-							/>
+							<SettingItem section="security">
+								<v-switch
+									v-model="passwordEnabled"
+									color="primary"
+									hide-details
+									label="Require a password to open the web interface"
+								/>
+							</SettingItem>
+							<SettingItem section="security">
+								<v-text-field
+									v-model="newPassword"
+									:disabled="!passwordEnabled"
+									:append-icon="showNewPassword ? 'mdi-eye' : 'mdi-eye-off'"
+									:type="showNewPassword ? 'text' : 'password'"
+									:hint="passwordRequired ? 'Set a password to turn protection on' : 'Leave empty to keep the current password'"
+									:error="passwordRequired"
+									persistent-hint
+									autocomplete="new-password"
+									label="New Password"
+									variant="solo-filled"
+									class="my-2"
+									@click:append="showNewPassword = !showNewPassword"
+								/>
+							</SettingItem>
 						</v-card-text>
 					</v-tabs-window-item>
 
-					<v-tabs-window-item value="updates">
+					<v-tabs-window-item
+						eager
+						value="updates"
+						data-tab="updates"
+					>
 						<v-card-subtitle class="pt-4">
 							Installed version: v{{ settingsData.version }}
 						</v-card-subtitle>
 						<v-card-text>
-							<v-switch
-								v-model="updateCheckEnabled"
-								color="primary"
-								hide-details
-								label="Notify me when a new AlwaysOnTV version is released"
-							/>
+							<SettingItem section="updates">
+								<v-switch
+									v-model="updateCheckEnabled"
+									color="primary"
+									hide-details
+									label="Notify me when a new AlwaysOnTV version is released"
+								/>
+							</SettingItem>
 
 							<v-divider class="my-4" />
-							<div class="text-subtitle-1 mb-1">
-								Update packages
-							</div>
-							<div class="text-caption text-medium-emphasis mb-2">
-								Updates the server and web interface packages{{ ytdlp?.source === 'managed' ? ' and yt-dlp' : '' }}, then restarts AlwaysOnTV.
-								Try this first when YouTube playback stops working. New AlwaysOnTV versions still come through the release banner.
-							</div>
-							<v-btn
-								:loading="selfUpdate.isUpdating.value"
-								variant="outlined"
-								size="small"
-								prepend-icon="mdi-update"
-								@click="selfUpdate.startSelfUpdate"
-							>
-								{{ ytdlp?.source === 'managed' ? 'Update packages & yt-dlp' : 'Update packages' }}
-							</v-btn>
-							<div
-								v-if="selfUpdate.isUpdating.value && selfUpdate.status.value?.step"
-								class="text-caption mt-2"
-							>
-								{{ selfUpdate.status.value.step }}...
-							</div>
-							<div
-								v-for="note in selfUpdate.status.value?.notes ?? []"
-								:key="note"
-								class="text-caption mt-2"
-							>
-								{{ note }}
-							</div>
-							<div
-								v-if="selfUpdate.error.value"
-								class="text-caption text-error mt-2"
-							>
-								Update failed, nothing was changed: {{ selfUpdate.error.value }}
-							</div>
+							<SettingItem section="updates">
+								<div class="text-subtitle-1 mb-1">
+									Update packages
+								</div>
+								<div class="text-caption text-medium-emphasis mb-2">
+									Updates the server and web interface packages{{ ytdlp?.source === 'managed' ? ' and yt-dlp' : '' }}, then restarts AlwaysOnTV.
+									Try this first when YouTube playback stops working. New AlwaysOnTV versions still come through the release banner.
+								</div>
+								<v-btn
+									:loading="selfUpdate.isUpdating.value"
+									variant="outlined"
+									size="small"
+									prepend-icon="mdi-update"
+									@click="selfUpdate.startSelfUpdate"
+								>
+									{{ ytdlp?.source === 'managed' ? 'Update packages & yt-dlp' : 'Update packages' }}
+								</v-btn>
+								<div
+									v-if="selfUpdate.isUpdating.value && selfUpdate.status.value?.step"
+									class="text-caption mt-2"
+								>
+									{{ selfUpdate.status.value.step }}...
+								</div>
+								<div
+									v-for="note in selfUpdate.status.value?.notes ?? []"
+									:key="note"
+									class="text-caption mt-2"
+								>
+									{{ note }}
+								</div>
+								<div
+									v-if="selfUpdate.error.value"
+									class="text-caption text-error mt-2"
+								>
+									Update failed, nothing was changed: {{ selfUpdate.error.value }}
+								</div>
+							</SettingItem>
 						</v-card-text>
 					</v-tabs-window-item>
 				</v-tabs-window>
@@ -959,14 +1139,16 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useDisplay } from 'vuetify';
 
+import SettingItem from '@/components/SettingItem.vue';
 import emitter from '@/event-bus';
 import ky, { API_URL, isLoading } from '@/ky';
 import { savePassword } from '@/password';
 import { useSelfUpdate } from '@/selfUpdate';
+import { useSettingsSearch } from '@/settingsSearch';
 import { state } from '@/socket';
 
 const selfUpdate = useSelfUpdate();
@@ -988,8 +1170,40 @@ const sections = [
 const route = useRoute();
 const tab = ref(sections.some(section => section.value === route.query.tab) ? route.query.tab : 'playback');
 
+const search = useSettingsSearch(Object.fromEntries(sections.map(section => [section.value, section.title])));
+const matchedTabs = search.matchedSections;
+const tabClass = value => ({
+	'tab--match': matchedTabs.value.has(value),
+	'tab--dimmed': matchedTabs.value.size > 0 && !matchedTabs.value.has(value),
+});
+
+const searchStatus = computed(() => {
+	if (!search.words.value.length) return '';
+	if (!matchedTabs.value.size) return 'No setting found';
+	const count = search.matchCount.value;
+	const titles = sections.filter(section => matchedTabs.value.has(section.value)).map(section => section.title);
+	return `${count} matching ${count === 1 ? 'setting' : 'settings'} in ${titles.join(', ')}`;
+});
+
 // Otherwise a tab opened from further down starts in the middle
 watch(tab, () => { document.documentElement.scrollTop = 0; });
+
+// Only while typing, so the other tabs can still be opened during a search
+const TAB_ANIMATION = 350;
+watch(search.words, async words => {
+	// The settings report their matches first
+	await nextTick();
+	const matched = matchedTabs.value;
+	if (!matched.size) return;
+
+	if (!matched.has(tab.value)) {
+		tab.value = sections.find(section => matched.has(section.value)).value;
+		// Until then the page is as long as the old tab
+		await new Promise(resolve => { setTimeout(resolve, TAB_ANIMATION); });
+		if (words !== search.words.value) return;
+	}
+	document.querySelector(`[data-tab="${tab.value}"] .setting-item--match`)?.scrollIntoView({ block: 'nearest' });
+});
 
 const obsURL = new URL('video', `${window.location.origin  }/`).href;
 
@@ -1471,9 +1685,17 @@ const toggleCheckbox = changedCheckbox => {
 </script>
 
 <style scoped>
-/* A card cuts off its content by default, which would keep the save bar from sticking */
+/* A card cuts off its content by default, which would keep the search bar from sticking */
 .settings-card {
   overflow: visible;
+}
+
+.search-bar {
+  position: sticky;
+  top: var(--v-layout-top, 64px);
+  z-index: 2;
+  border-radius: inherit;
+  background: rgb(var(--v-theme-surface));
 }
 
 .save-bar {
@@ -1483,6 +1705,15 @@ const toggleCheckbox = changedCheckbox => {
   border-top: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
   border-radius: inherit;
   background: rgb(var(--v-theme-surface));
+}
+
+.tab--match {
+  color: rgb(var(--v-theme-primary));
+  font-weight: bold;
+}
+
+.tab--dimmed:not(:hover, :focus-visible) {
+  opacity: 0.35;
 }
 
 .v-row + .v-row {
