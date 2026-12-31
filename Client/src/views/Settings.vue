@@ -583,16 +583,6 @@
 										</div>
 									</li>
 								</ol>
-								<v-btn
-									variant="text"
-									prepend-icon="mdi-open-in-new"
-									href="https://themeathon.github.io/AlwaysOnTV/obs/player.html"
-									target="_blank"
-									rel="noopener"
-									class="mt-4"
-								>
-									Full guide &amp; troubleshooting
-								</v-btn>
 							</SettingItem>
 						</v-card-text>
 					</v-tabs-window-item>
@@ -991,6 +981,16 @@
 			</div>
 
 			<v-card-actions class="save-bar">
+				<v-btn
+					variant="text"
+					prepend-icon="mdi-book-open-variant"
+					:href="guide.href"
+					:aria-label="`Open guide: ${guide.title}`"
+					target="_blank"
+					rel="noopener"
+				>
+					<span class="hide-on-phone">Open&nbsp;</span>Guide
+				</v-btn>
 				<v-spacer />
 				<span
 					v-if="incompleteSections.size"
@@ -1153,19 +1153,24 @@ const selfUpdate = useSelfUpdate();
 const { mdAndUp } = useDisplay();
 
 const sections = [
-	{ value: 'playback', title: 'Playback', icon: 'mdi-play-circle', group: 'Videos' },
-	{ value: 'youtube-access', title: 'YouTube Access', icon: 'mdi-cookie' },
-	{ value: 'local-media', title: 'Local Media', icon: 'mdi-folder' },
-	{ value: 'obs', title: 'OBS Setup', icon: 'mdi-broadcast', group: 'Streaming' },
-	{ value: 'automation', title: 'Stream Automation', icon: 'mdi-robot' },
-	{ value: 'twitch', title: 'Twitch', icon: 'mdi-twitch' },
-	{ value: 'youtube', title: 'YouTube Livestream', icon: 'mdi-youtube' },
-	{ value: 'notifications', title: 'Notifications', icon: 'mdi-bell', group: 'System' },
-	{ value: 'security', title: 'Web Password', icon: 'mdi-lock' },
-	{ value: 'updates', title: 'Updates', icon: 'mdi-update' },
+	{ value: 'playback', title: 'Playback', icon: 'mdi-play-circle', guide: 'getting-started/playback.html', group: 'Videos' },
+	{ value: 'youtube-access', title: 'YouTube Access', icon: 'mdi-cookie', guide: 'advanced/cookies.html' },
+	{ value: 'local-media', title: 'Local Media', icon: 'mdi-folder', guide: 'getting-started/adding-videos.html#your-own-video-files' },
+	{ value: 'obs', title: 'OBS Setup', icon: 'mdi-broadcast', guide: 'obs/player.html', group: 'Streaming' },
+	{ value: 'automation', title: 'Stream Automation', icon: 'mdi-robot', guide: 'obs/automation.html' },
+	{ value: 'twitch', title: 'Twitch', icon: 'mdi-twitch', guide: 'integrations/twitch.html' },
+	{ value: 'youtube', title: 'YouTube Livestream', icon: 'mdi-youtube', guide: 'integrations/youtube.html' },
+	{ value: 'notifications', title: 'Notifications', icon: 'mdi-bell', guide: 'integrations/discord.html', group: 'System' },
+	{ value: 'security', title: 'Web Password', icon: 'mdi-lock', guide: 'getting-started/first-start.html#change-the-password' },
+	{ value: 'updates', title: 'Updates', icon: 'mdi-update', guide: 'getting-started/updating.html' },
 ];
 const route = useRoute();
 const tab = ref(sections.some(section => section.value === route.query.tab) ? route.query.tab : 'playback');
+
+const guide = computed(() => {
+	const section = sections.find(({ value }) => value === tab.value);
+	return { title: section.title, href: `https://themeathon.github.io/AlwaysOnTV/${section.guide}` };
+});
 
 const search = useSettingsSearch(Object.fromEntries(sections.map(section => [section.value, section.title])));
 const matchedTabs = search.matchedSections;
