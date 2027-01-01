@@ -60,6 +60,7 @@ describe('YouTube', () => {
 
 		// Token, broadcasts, snippet and the update itself
 		assert.equal(google.requests.length, 4);
-		assert.equal(mock.calls.filter(call => call.arguments[1] === 15_000).length, 4);
+		// got subtracts the milliseconds that already passed
+		assert.equal(mock.calls.filter(({ arguments: [, delay] }) => delay > 14_000 && delay <= 15_000).length, 4);
 	});
 });
