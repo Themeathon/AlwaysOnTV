@@ -1,6 +1,8 @@
 export const REPO_URL = 'https://github.com/Themeathon/AlwaysOnTV';
 export const GUIDE_URL = 'https://themeathon.github.io/AlwaysOnTV/';
 
+export const countVideos = count => `${count} ${count === 1 ? 'video' : 'videos'}`;
+
 export function chunkItems(items, size) {
 	return Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));
 }

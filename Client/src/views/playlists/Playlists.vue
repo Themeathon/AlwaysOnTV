@@ -218,7 +218,7 @@
 								{{ item.title }}
 							</div>
 							<div class="clamp-1">
-								{{ item.videoCount }} {{ item.videoCount === 1 ? 'video' : 'videos' }} · {{ getPlaylistLengthFormatted(item.playlistLength) }}
+								{{ countVideos(item.videoCount) }} · {{ getPlaylistLengthFormatted(item.playlistLength) }}
 							</div>
 							<div v-if="item.randomPlaylist">
 								Random videos come from here
@@ -291,7 +291,7 @@
 						</v-list-item-title>
 
 						<v-list-item-subtitle class="mt-1">
-							{{ item.videoCount }} {{ item.videoCount === 1 ? 'video' : 'videos' }} ·
+							{{ countVideos(item.videoCount) }} ·
 							{{ getPlaylistLengthFormatted(item.playlistLength) }}
 							<template v-if="item.randomPlaylist">
 								· Random videos come from here
@@ -656,7 +656,7 @@ import SelectGameDialog from '@/composables/SelectGameDialog.vue';
 import { formatClock } from '@/duration';
 import ky, { getErrorMessage, isLoading } from '@/ky';
 import { useTouch } from '@/touch';
-import { debounce } from '@/utils';
+import { countVideos, debounce } from '@/utils';
 
 const isTouch = useTouch();
 const snackbar = ref(false);
@@ -925,7 +925,7 @@ const forceDelete = ref(false);
 const router = useRouter();
 const openPlaylist = item => router.push({ name: item.randomPlaylist ? 'random-playlist-view' : 'playlist-view', params: { id: item.id } });
 const sheetFor = item => ({
-	title: item.title, info: `${item.videoCount} ${item.videoCount === 1 ? 'video' : 'videos'} · ${getPlaylistLengthFormatted(item.playlistLength)}`,
+	title: item.title, info: `${countVideos(item.videoCount)} · ${getPlaylistLengthFormatted(item.playlistLength)}`,
 	image: item.thumbnail_url ?? '', actions: actionsFor(item),
 });
 

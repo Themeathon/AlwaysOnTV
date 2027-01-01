@@ -969,35 +969,7 @@
 								section="updates"
 								keywords="support recommend"
 							>
-								<v-alert
-									color="primary"
-									variant="tonal"
-									density="compact"
-								>
-									<template #prepend>
-										<v-icon
-											icon="mdi-star-outline"
-											color="kofi"
-										/>
-									</template>
-									<div class="d-flex flex-wrap align-center ga-2">
-										<span class="flex-grow-1">
-											<strong>Do you like Always On TV?</strong>
-											A star on GitHub helps others find it.
-										</span>
-										<v-btn
-											color="primary"
-											variant="flat"
-											size="small"
-											prepend-icon="mdi-github"
-											:href="REPO_URL"
-											target="_blank"
-											rel="noopener"
-										>
-											Star on GitHub
-										</v-btn>
-									</div>
-								</v-alert>
+								<StarBanner permanent />
 							</SettingItem>
 						</v-card-text>
 					</v-tabs-window-item>
@@ -1160,13 +1132,14 @@ import { useRoute } from 'vue-router';
 import { useDisplay } from 'vuetify';
 
 import SettingItem from '@/components/SettingItem.vue';
+import StarBanner from '@/components/StarBanner.vue';
 import emitter from '@/event-bus';
 import ky, { API_URL, isLoading } from '@/ky';
 import { savePassword } from '@/password';
 import { useSelfUpdate } from '@/selfUpdate';
 import { useSettingsSearch } from '@/settingsSearch';
 import { state } from '@/socket';
-import { GUIDE_URL, REPO_URL } from '@/utils';
+import { GUIDE_URL } from '@/utils';
 
 const selfUpdate = useSelfUpdate();
 

@@ -22,7 +22,7 @@
 				<h2 v-else>
 					Queue
 				</h2>
-				<small class="text-medium-emphasis">{{ showsQueue ? join(countOf(queue.items), queue.items.length && queueLength) : countOf(history) }}</small>
+				<small class="text-medium-emphasis">{{ showsQueue ? join(countVideos(queue.items.length), queue.items.length && queueLength) : countVideos(history.length) }}</small>
 				<QueueActions
 					v-if="showsQueue"
 					:menu="xs"
@@ -51,7 +51,8 @@ import QueueActions from '@/components/player/QueueActions.vue';
 import QueueDialogs from '@/components/player/QueueDialogs.vue';
 import Timeline from '@/components/player/Timeline.vue';
 import StarBanner from '@/components/StarBanner.vue';
-import { countOf, history, join, queue, queueLength, usePlayer } from '@/player';
+import { history, join, queue, queueLength, usePlayer } from '@/player';
+import { countVideos } from '@/utils';
 
 usePlayer();
 

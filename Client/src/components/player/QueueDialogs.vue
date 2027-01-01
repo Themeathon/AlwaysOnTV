@@ -31,7 +31,7 @@
 					{{ playlist?.title }}
 				</div>
 				<div class="text-medium-emphasis">
-					{{ countOf({ length: playlist?.videoCount ?? 0 }) }} · {{ formatClock(playlist?.playlistLength) }}
+					{{ countVideos(playlist?.videoCount ?? 0) }} · {{ formatClock(playlist?.playlistLength) }}
 				</div>
 			</v-card-text>
 			<v-card-actions>
@@ -93,7 +93,7 @@
 	>
 		<v-card
 			title="Clear the entire queue?"
-			:text="`This removes ${countOf(queue.items)} from the queue. The videos themselves stay in your library.`"
+			:text="`This removes ${countVideos(queue.items.length)} from the queue. The videos themselves stay in your library.`"
 		>
 			<v-card-actions>
 				<v-btn
@@ -150,7 +150,8 @@ import AddRandomVideosDialog from '@/composables/AddRandomVideosDialog.vue';
 import SelectPlaylistDialog from '@/composables/SelectPlaylistDialog.vue';
 import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
 import { formatClock } from '@/duration';
-import { addPlaylist, addRandom, addVideo, addVideos, clear, countOf, dialog, isPreparing, message, move, queue, WAIT_LIMIT } from '@/player';
+import { addPlaylist, addRandom, addVideo, addVideos, clear, dialog, isPreparing, message, move, queue, WAIT_LIMIT } from '@/player';
+import { countVideos } from '@/utils';
 
 const videoPicker = ref(null);
 const playlistPicker = ref(null);

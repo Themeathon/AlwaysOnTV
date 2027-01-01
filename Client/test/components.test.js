@@ -677,7 +677,7 @@ describe('Dashboard.vue star banner', () => {
 		await flushPromises();
 		return wrapper;
 	};
-	const question = 'Do you like Always On TV?';
+	const question = 'A star on GitHub helps others find it. We only ask once.';
 
 	it('asks for a star after a few videos, and never again after the answer', async () => {
 		expect((await open(4, false)).text()).not.toContain(question);
