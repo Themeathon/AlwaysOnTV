@@ -668,6 +668,33 @@ describe('Dashboard.vue with damaged entries', () => {
 	});
 });
 
+describe('Dashboard.vue star banner', () => {
+	const open = async (played, star_prompt_seen) => {
+		const items = Array.from({ length: played }, (_, i) => ({ id: `vid-${i}`, title: 'Sample Video' }));
+		mocks.kyGet.mockImplementation(url => ({ queue: { current_video: {}, items: [] }, history: { items }, settings: { star_prompt_seen } })[url]);
+		mocks.asyncEmit.mockResolvedValue({});
+		const wrapper = await mountWithVuetify(Dashboard);
+		await flushPromises();
+		return wrapper;
+	};
+	const question = 'Do you like Always On TV?';
+
+	it('asks for a star after a few videos, and never again after the answer', async () => {
+		expect((await open(4, false)).text()).not.toContain(question);
+		expect((await open(5, true)).text()).not.toContain(question);
+
+		for (const answer of ['No thanks', 'Star on GitHub']) {
+			mocks.kyPost.mockClear();
+			const wrapper = await open(5, false);
+			expect(wrapper.text()).toContain(question);
+			await findBtnByText(wrapper, answer).trigger('click');
+			expect(wrapper.text()).not.toContain(question);
+			await flushPromises();
+			expect(mocks.kyPost).toHaveBeenCalledWith('settings', { json: { star_prompt_seen: true } });
+		}
+	});
+});
+
 describe('Dashboard.vue playback controls regression', () => {
 	const activeVideo = {
 		id: 'vid-1',

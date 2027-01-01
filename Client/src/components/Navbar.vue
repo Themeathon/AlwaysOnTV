@@ -111,6 +111,7 @@ import { useRoute } from 'vue-router';
 import { useDisplay } from 'vuetify';
 
 import emitter from '@/event-bus';
+import { GUIDE_URL } from '@/utils';
 
 const { smAndDown } = useDisplay();
 const route = useRoute();
@@ -130,6 +131,7 @@ const items = [
 ];
 const player = { title: 'Video Player', prependIcon: 'mdi-television-play', to: { name: 'video-player' } };
 const links = [
+	{ title: 'Guide', class: 'link-guide', prependIcon: 'mdi-book-open-variant-outline', href: GUIDE_URL, target: '_blank', rel: 'noopener' },
 	{ title: 'Help & Discussions', class: 'link-help', prependIcon: 'mdi-help-circle-outline', href: 'https://github.com/Themeathon/AlwaysOnTV/discussions', target: '_blank', rel: 'noopener' },
 	{ title: 'Support us on Ko-fi', class: 'link-kofi', prependIcon: 'mdi-coffee-outline', href: 'https://ko-fi.com/alwaysontv', target: '_blank', rel: 'noopener' },
 ];

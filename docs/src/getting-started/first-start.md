@@ -23,9 +23,9 @@ Players that are already set up, such as the one in OBS, ask for the new passwor
 
 ## Find your way around
 
-The sidebar on the left takes you to every page. If you need more room, click the button at the top of it. The sidebar then only shows icons, and you see the name of a page when you point at its icon. Click the button again to bring the names back. Your browser remembers your choice.
+The sidebar on the left takes you to every page. If you need more room, click the button at the top of it. The sidebar then only shows icons, and you see the name of a page when you point at its icon. Click the button again to bring the names back. Your browser remembers your choice. **Guide** at the bottom always brings you back to this guide.
 
-On a phone or in a narrow window, the pages are at the bottom of the screen instead. **Video Player**, **Help & Discussions** and **Support us on Ko-fi** are in the ⋮ menu at the top right.
+On a phone or in a narrow window, the pages are at the bottom of the screen instead. **Video Player**, **Guide**, **Help & Discussions** and **Support us on Ko-fi** are in the ⋮ menu at the top right.
 
 ## Use your phone or another computer
 

@@ -675,6 +675,7 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		await page.see('Video Player');
 		assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.v-menu .v-list-item')].map(el => [window.e2e.text(el), el.href])), [
 			['Video Player', `${url}/video`],
+			['Guide', 'https://themeathon.github.io/AlwaysOnTV/'],
 			['Help & Discussions', 'https://github.com/Themeathon/AlwaysOnTV/discussions'],
 			['Support us on Ko-fi', 'https://ko-fi.com/alwaysontv'],
 		]);

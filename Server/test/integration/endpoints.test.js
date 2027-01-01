@@ -286,7 +286,7 @@ describe('API endpoints', () => {
 				twitch_enabled: true, client_id: 'cid', client_secret: 'csecret', title_replacement: 'T {{videoTitle}}',
 				youtube_enabled: true, youtube_client_id: 'yid', youtube_client_secret: 'ysecret', youtube_title_replacement: 'Y {{videoTitle}}',
 				use_random_playlist: false, use_entire_random_playlist: true, max_video_quality: 480, prefetch_queue_amount: 4,
-				youtube_playback_mode: 'download', local_media_fallback: true, local_base_paths: ['/a', '/b'],
+				youtube_playback_mode: 'download', local_media_fallback: true, star_prompt_seen: true, local_base_paths: ['/a', '/b'],
 			};
 			const response = await ok('POST', '/api/settings', values);
 			assert.equal(JSON.stringify(response).includes('ysecret'), false);
@@ -295,7 +295,7 @@ describe('API endpoints', () => {
 			assert.deepEqual([saved.twitch.enabled, saved.twitch.client_id, saved.twitch.client_secret, saved.twitch.title_replacement], [true, 'cid', 'csecret', 'T {{videoTitle}}']);
 			assert.deepEqual([saved.youtube.enabled, saved.youtube.client_id, saved.youtube.client_secret, saved.youtube.title_replacement], [true, 'yid', 'ysecret', 'Y {{videoTitle}}']);
 			assert.deepEqual([saved.use_random_playlist, saved.use_entire_random_playlist, saved.max_video_quality, saved.prefetch_queue_amount], [false, true, 480, 4]);
-			assert.deepEqual([saved.youtube_playback_mode, saved.local_media_fallback, saved.local_media.base_paths], ['download', true, ['/a', '/b']]);
+			assert.deepEqual([saved.youtube_playback_mode, saved.local_media_fallback, saved.star_prompt_seen, saved.local_media.base_paths], ['download', true, true, ['/a', '/b']]);
 
 			const shown = await ok('GET', '/api/settings');
 			assert.equal(shown.max_video_quality, 480);

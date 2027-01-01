@@ -1,5 +1,6 @@
 <template>
 	<div class="dash">
+		<StarBanner />
 		<NowPlaying />
 		<section>
 			<header class="dash-head">
@@ -49,6 +50,7 @@ import NowPlaying from '@/components/player/NowPlaying.vue';
 import QueueActions from '@/components/player/QueueActions.vue';
 import QueueDialogs from '@/components/player/QueueDialogs.vue';
 import Timeline from '@/components/player/Timeline.vue';
+import StarBanner from '@/components/StarBanner.vue';
 import { countOf, history, join, queue, queueLength, usePlayer } from '@/player';
 
 usePlayer();
