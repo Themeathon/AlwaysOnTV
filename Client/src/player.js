@@ -8,6 +8,9 @@ import { countVideos, listTitles } from '@/utils';
 // Queue, history and playback, shared by the parts of the dashboard. Only kept up to date between usePlayer() and its unmount.
 export const queue = ref({ items: [] });
 export const history = ref([]);
+// The first random videos that play after the queue, and how many there are. Only while the schedule is on.
+const nothingPlanned = () => ({ count: 0, items: [] });
+export const planned = ref(nothingPlanned());
 export const isLoaded = ref(false);
 export const progress = ref(0);
 export const length = ref(0);
@@ -179,8 +182,12 @@ const setLists = (newQueue, newHistory) => {
 };
 const loadLists = async () => {
 	const version = ++listVersion;
+	const oldPlan = planned.value;
 	const [newQueue, newHistory] = await Promise.all([ky.get('queue').json(), ky.get('history').json()]);
-	if (version === listVersion) setLists(newQueue, newHistory);
+	if (version !== listVersion) return;
+	// Unless the server has sent a newer one meanwhile
+	if (planned.value === oldPlan) planned.value = newQueue.planned ?? nothingPlanned();
+	setLists(newQueue, newHistory);
 };
 
 let isLoading = false;
@@ -241,6 +248,7 @@ const socketHandlers = {
 			if (disabled.value) stopWaiting();
 		}
 	},
+	plan_update: plan => { planned.value = plan; },
 	queue_history_update: update => setLists(update.queue, update.history),
 };
 
@@ -248,6 +256,7 @@ const socketHandlers = {
 export const usePlayer = () => {
 	queue.value = { items: [] };
 	history.value = [];
+	planned.value = nothingPlanned();
 	progress.value = length.value = 0;
 	isLoaded.value = isPlaying.value = isActive.value = isPreparing.value = message.show = false;
 	dialog.name = '';

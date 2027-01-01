@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { after, before, beforeEach, describe, it } from 'node:test';
 
-import { startApp } from '../helpers/app.js';
+import { io } from 'socket.io-client';
+
+import { PASSWORD, startApp } from '../helpers/app.js';
 
 const { default: PlaylistDatabase } = await import('../../src/db/PlaylistDatabase.js');
 const { default: PlaylistVideoDatabase } = await import('../../src/db/PlaylistVideoDatabase.js');
@@ -126,6 +128,43 @@ describe('Schedule export', () => {
 		assert.equal((await ScheduleExport.run()).items[0].title, `Title ${rest[0]}`);
 		assert.equal((await VideoQueue.advanceQueue()).id, rest[0]);
 		assert.deepEqual([search.callCount(), VideoQueue.upNext], [0, null]);
+	});
+
+	it('shows the next 10 on the dashboard, live, and never with a player link or a path', async t => {
+		await addRandom(Array.from({ length: 12 }, (_, i) => `v${i}`));
+		const { data: { key } } = await app.api('POST', '/api/player-link');
+		const connect = async auth => {
+			const socket = io(app.baseUrl, { auth, transports: ['websocket'], forceNew: true });
+			t.after(() => socket.close());
+			const plans = [];
+			socket.on('plan_update', plan => plans.push(plan));
+			await new Promise((resolve, reject) => { socket.once('connect', resolve).once('connect_error', reject); });
+			return { socket, plans };
+		};
+		const dashboard = await connect({ password: PASSWORD });
+		const player = await connect({ playerKey: key });
+		// A refill of the plan may send another one in between
+		const nextPlan = async (act, isExpected = () => true) => {
+			const plan = new Promise(resolve => { dashboard.socket.on('plan_update', update => { if (isExpected(update)) resolve(update); }); });
+			await act();
+			return plan;
+		};
+		const load = async () => (await app.api('GET', '/api/queue')).data.planned;
+		assert.deepEqual(await load(), { count: 0, items: [] });
+
+		const plan = await nextPlan(() => ScheduleExport.run());
+		assert.deepEqual([plan.count, plan.items.map(({ id }) => id)], [24, ids().slice(0, 10)]);
+		assert.deepEqual(Object.keys(plan.items[0]), ['id', 'title', 'length', 'thumbnail_url', 'game']);
+		assert.deepEqual(await load(), plan);
+		assert.equal((await fetch(`${app.baseUrl}/api/queue`, { headers: { cookie: `player_key=${key}` } })).status, 401);
+
+		const [first, second] = plan.items;
+		const afterDelete = await nextPlan(() => app.api('POST', `/api/videos/id/${first.id}/delete`, { force: true }));
+		assert.equal(afterDelete.items[0].id, second.id);
+		await nextPlan(() => VideoQueue.advanceQueue(), ({ items }) => items[0]?.id === plan.items[2].id);
+		await nextPlan(() => setEnabled(false), ({ count, items }) => count === 0 && items.length === 0);
+		assert.equal(await load(), undefined);
+		assert.deepEqual(player.plans, []);
 	});
 
 	it('ends the search when nothing can play', async t => {
