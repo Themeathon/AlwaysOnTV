@@ -1,5 +1,6 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 
+import { useTouch } from '@/touch';
 import { chunkItems } from '@/utils';
 
 const GAP = 16;
@@ -7,8 +8,11 @@ const GAP = 16;
 const PHONE_WIDTH = 560;
 const PHONE_GAP = 8;
 const PHONE_PAGE_SIZE = 24;
+// The visible buttons below each card on touch screens
+const TOUCH_ACTIONS = 52;
 
-// The largest cards that still fit two full rows. Too little height for that shows one row, never a cut-off second one.
+// The largest cards that still fit two full rows, a little smaller if that fills the width.
+// Too little height for two rows shows one, never a cut-off second one.
 // min and max: card width, ratio: width / height of the picture, info: height below the picture
 export function fitCards({ width, height }, { min, max, ratio, info, phoneColumns }) {
 	if (width < PHONE_WIDTH) {
@@ -21,11 +25,14 @@ export function fitCards({ width, height }, { min, max, ratio, info, phoneColumn
 	}
 
 	const widthFor = rows => Math.floor(Math.min(max, width, ((height + GAP) / rows - GAP - info) * ratio));
-	const cardWidth = widthFor(2) >= min ? widthFor(2) : Math.max(min, widthFor(1));
+	const largest = widthFor(2) >= min ? widthFor(2) : Math.max(min, widthFor(1));
+	const columnsOf = cardWidth => (width + GAP) / (cardWidth + GAP);
+	const columns = Math.min(Math.ceil(columnsOf(largest)), Math.floor(columnsOf(min)));
+	const cardWidth = Math.min(largest, Math.floor((width + GAP) / columns - GAP));
 
 	return {
 		cardWidth,
-		columns: Math.max(1, Math.floor((width + GAP) / (cardWidth + GAP))),
+		columns,
 		rows: Math.max(1, Math.floor((height + GAP) / (cardWidth / ratio + info + GAP))),
 		gap: GAP,
 	};
@@ -53,7 +60,8 @@ export function useCardGrid(items, options) {
 	});
 	onBeforeUnmount(() => observer.disconnect());
 
-	const layout = computed(() => fitCards(size.value, options));
+	const isTouch = useTouch();
+	const layout = computed(() => fitCards(size.value, { ...options, info: options.info + (isTouch.value ? TOUCH_ACTIONS : 0) }));
 	const pages = computed(() => chunkItems(items.value, layout.value.columns * layout.value.rows));
 	watch(pages, ({ length }) => {
 		page.value = Math.min(page.value, Math.max(1, length));
@@ -72,6 +80,7 @@ export function useCardGrid(items, options) {
 			gap: `${layout.value.gap}px`,
 			gridTemplateColumns: `repeat(${layout.value.columns}, ${layout.value.cardWidth}px)`,
 		})),
-		infoStyle: { height: `${options.info}px` },
+		// On touch screens the buttons line up at the bottom instead
+		infoStyle: computed(() => isTouch.value ? undefined : { height: `${options.info}px` }),
 	};
 }
