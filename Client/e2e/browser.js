@@ -126,6 +126,8 @@ export async function launchBrowser(binary, profileDir) {
 				},
 
 				async usePhone() {
+					// Chrome draws no frames in a tab behind another one, and menus wait for a frame to show up
+					await command('Page.bringToFront');
 					await command('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
 					await command('Emulation.setTouchEmulationEnabled', { enabled: true });
 					await command('Emulation.setEmulatedMedia', { features: [{ name: 'hover', value: 'none' }] });

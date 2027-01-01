@@ -16,6 +16,7 @@
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {
+    "@fontsource-variable/hanken-grotesk": "^6.0.2",
     "@mdi/font": "7.4.47",
     "dashjs": "^5.2.1",
     "ky": "^2.1.0",

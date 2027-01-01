@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { reactive, ref } from 'vue';
+import { h, reactive, ref } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { createVuetify } from 'vuetify';
 import * as components from 'vuetify/components';
@@ -210,10 +210,16 @@ afterEach(() => {
 });
 
 describe('Authorization.vue', () => {
+	// v-main only works inside v-app
+	const mountLogin = async () => {
+		const app = await mountWithVuetify(() => h(components.VApp, () => h(Authorization)));
+		return app.findComponent(Authorization);
+	};
+
 	it('auto-authenticates on mount when initial auth succeeds', async () => {
 		mocks.authPost.mockResolvedValueOnce({ authenticated: true });
 
-		const wrapper = await mountWithVuetify(Authorization);
+		const wrapper = await mountLogin();
 		await flushPromises();
 
 		expect(mocks.authPost).toHaveBeenCalledWith('');
@@ -227,19 +233,19 @@ describe('Authorization.vue', () => {
 			.mockRejectedValueOnce(new Error('Unauthorized'))
 			.mockResolvedValueOnce({ authenticated: true });
 
-		const wrapper = await mountWithVuetify(Authorization);
+		const wrapper = await mountLogin();
 		await flushPromises();
 
-		const authorizeBtn = findBtnByText(wrapper, 'Authorize');
-		expect(authorizeBtn).toBeDefined();
-		expect(authorizeBtn.props('disabled')).toBe(true);
+		const loginBtn = findBtnByText(wrapper, 'Log in');
+		expect(loginBtn).toBeDefined();
+		expect(loginBtn.props('disabled')).toBe(true);
 
 		const input = wrapper.find('input');
 		expect(input.attributes('type')).toBe('password');
 		await input.setValue('my-secret');
-		expect(authorizeBtn.props('disabled')).toBe(false);
+		expect(loginBtn.props('disabled')).toBe(false);
 
-		await authorizeBtn.trigger('click');
+		await wrapper.find('form').trigger('submit');
 		await flushPromises();
 
 		expect(mocks.password.savePassword).toHaveBeenCalledWith('my-secret');
@@ -255,11 +261,11 @@ describe('Authorization.vue', () => {
 				response: new Response('Invalid password', { status: 401 }),
 			});
 
-		const wrapper = await mountWithVuetify(Authorization);
+		const wrapper = await mountLogin();
 		await flushPromises();
 
 		await wrapper.find('input').setValue('wrong-pass');
-		await findBtnByText(wrapper, 'Authorize').trigger('click');
+		await wrapper.find('form').trigger('submit');
 		await flushPromises();
 
 		expect(wrapper.text()).toContain('Invalid password');

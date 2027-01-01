@@ -1015,6 +1015,7 @@ const addNewPlaylistToQueue = async () => {
 <style scoped>
 .dashboard-page {
 	min-height: 560px;
+	padding: 16px;
 }
 
 .dashboard {

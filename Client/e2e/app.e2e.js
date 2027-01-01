@@ -39,6 +39,19 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		return (await res.json()).data;
 	};
 
+	// These two run in the page
+	const pressK = () => { window.dispatchEvent(new KeyboardEvent('keypress', { key: 'k' })); };
+	// Exactly these bars exist, the video fills the room they leave, and nothing scrolls
+	const videoFits = (...bars) => {
+		const box = selector => document.querySelector(selector)?.getBoundingClientRect();
+		const { left, top, right, bottom } = box('video');
+		const { scrollHeight, clientHeight, scrollWidth, clientWidth } = document.documentElement;
+		const room = [box('.sidebar')?.right ?? 0, box('.topbar')?.bottom ?? 0, innerWidth, box('.bottombar')?.top ?? innerHeight];
+		return ['.sidebar', '.topbar', '.bottombar'].filter(box).join() === bars.join()
+			&& [left, top, right, bottom].every((edge, i) => Math.abs(edge - room[i]) < 1)
+			&& scrollHeight === clientHeight && scrollWidth === clientWidth;
+	};
+
 	before(async () => {
 		assert.ok(fs.existsSync(path.join(CLIENT_DIR, 'dist', 'index.html')), 'Client/dist is missing, run "npm run build" first');
 
@@ -98,17 +111,28 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 
 	it('asks for the password, rejects a wrong one, and remembers the right one', async () => {
 		await page.goto(`${url}/`);
-		await page.see('Please authenticate with this app.');
+		await page.see('Enter the web password to continue.');
 		await page.fill('Password', 'wrong');
-		await page.click('Authorize');
+		await page.click('Log in');
 		await page.see('Incorrect password');
 		await page.fill('Password', PASSWORD);
-		await page.click('Authorize');
+		await page.click('Log in');
 		await page.see('Queue');
 
 		await page.reload();
 		await page.see('Queue');
 		assert.equal(await page.eval(() => decodeURIComponent(document.cookie.match(/password=([^;]*)/)[1])), PASSWORD);
+	});
+
+	it('keeps the sidebar collapsed after a reload', async () => {
+		const sidebarIs = width => page.waitFor(`a sidebar of ${width}px`, w => document.querySelector('.sidebar').getBoundingClientRect().width === w, width);
+		await sidebarIs(224);
+		await page.clickOn('[aria-label="Hide sidebar"]');
+		await sidebarIs(68);
+		await page.reload();
+		await sidebarIs(68);
+		await page.clickOn('[aria-label="Show sidebar"]');
+		await sidebarIs(224);
 	});
 
 	it('scans local videos and lists, pages, filters and switches the view', async () => {
@@ -206,6 +230,7 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 	it('shows the random playlist', async () => {
 		await page.goto(`${url}/playlists/random`);
 		await page.see('Clip 02');
+		assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.sidebar .v-list-item--active')].map(window.e2e.text)), ['Playlists']);
 	});
 
 	it('searches Twitch once per pause in typing and adds nothing by itself', async () => {
@@ -249,11 +274,12 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		await playing();
 		assert.equal((await api('GET', 'history')).items[0].title, 'Clip 05');
 
-		// "k" hides the player's navigation bar through the event bus
-		const barHeight = () => document.querySelector('.v-app-bar').getBoundingClientRect().height;
-		assert.ok(await player.eval(barHeight) > 0);
-		await player.eval(() => { window.dispatchEvent(new KeyboardEvent('keypress', { key: 'k' })); });
-		await player.waitFor('the navigation bar to hide', () => document.querySelector('.v-app-bar').getBoundingClientRect().height === 0);
+		await player.waitFor('the video beside the sidebar', videoFits, '.sidebar');
+		await player.eval(pressK);
+		await player.waitFor('the video to cover the window', videoFits);
+		// The choice is saved, so later tests need the sidebar back
+		await player.eval(pressK);
+		await player.waitFor('the sidebar to return', videoFits, '.sidebar');
 		assert.deepEqual(player.errors, []);
 	});
 
@@ -293,7 +319,7 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 
 		await page.reload();
 		await page.see('Settings');
-		await page.gone('Please authenticate');
+		await page.gone('Enter the web password');
 		assert.equal(await page.eval(() => decodeURIComponent(document.cookie.match(/password=([^;]*)/)[1])), 'changed; ещё 🔒');
 	});
 
@@ -320,6 +346,39 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		await page.waitFor('the edit entry', () => { const el = [...document.querySelectorAll('.v-menu .v-list-item')].find(item => item.textContent.includes('Edit Video')); el?.click(); return Boolean(el); });
 		await page.see('New Title');
 		assert.equal(await page.eval(() => document.querySelector('.v-dialog.v-overlay--active .v-card').getBoundingClientRect().right <= innerWidth), true);
+	});
+
+	it('reaches every page and link on a phone', async () => {
+		await page.goto(`${url}/`);
+		for (const [title, route] of [['Playlists', '/playlists'], ['Videos', '/videos'], ['Games', '/games'], ['Settings', '/settings'], ['Dashboard', '/']]) {
+			await page.waitFor(`${title} in the bottom bar`, name => {
+				const el = [...document.querySelectorAll('.bottombar .v-btn')].find(button => window.e2e.text(button) === name);
+				const { left, top, width, height } = el.getBoundingClientRect();
+				if (!el.contains(document.elementFromPoint(left + width / 2, top + height / 2))) return false;
+				el.click();
+				return true;
+			}, title);
+			await page.waitFor(route, target => location.pathname === target, route);
+		}
+
+		await page.clickOn('[aria-label="More"]');
+		await page.see('Video Player');
+		assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.v-menu .v-list-item')].map(el => [window.e2e.text(el), el.href])), [
+			['Video Player', `${url}/video`],
+			['Help & Discussions', 'https://github.com/Themeathon/AlwaysOnTV/discussions'],
+			['Support us on Ko-fi', 'https://ko-fi.com/alwaysontv'],
+		]);
+		await page.click('Video Player');
+		await page.waitFor('the player', () => location.pathname === '/video' && document.querySelector('video'));
+	});
+
+	it('fits the video between the bars of a phone, and on the whole screen without them', async () => {
+		await page.goto(`${url}/video`);
+		await page.waitFor('the video between the bars', videoFits, '.topbar', '.bottombar');
+		await page.eval(pressK);
+		await page.waitFor('the video to cover the screen', videoFits);
+		await page.eval(pressK);
+		await page.waitFor('the bars to return', videoFits, '.topbar', '.bottombar');
 	});
 
 	it('ran without errors in the page', () => {

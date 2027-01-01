@@ -570,12 +570,6 @@ const startFreezeCheck = () => {
 };
 </script>
 
-<style>
-html, body {
-  overflow-y: auto;
-}
-</style>
-
 <style scoped>
 .playback-problem {
 	position: fixed;
@@ -594,7 +588,7 @@ html, body {
 #videoPlayer {
   display: block;
   width: 100%;
-  height: calc(100dvh - var(--v-layout-top, 0px));
+  height: calc(100dvh - var(--v-layout-top, 0px) - var(--v-layout-bottom, 0px));
   object-fit: contain;
   background-color: #000;
 }
