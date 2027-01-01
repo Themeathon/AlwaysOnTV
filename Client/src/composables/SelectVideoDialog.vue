@@ -1,16 +1,18 @@
 <template>
 	<v-dialog
 		v-model="dialog"
-		fullscreen
+		:fullscreen="$vuetify.display.xs"
+		max-width="860"
+		height="86%"
 	>
 		<v-card>
 			<v-toolbar
-				dark
-				density="compact"
+				color="transparent"
 			>
 				<v-btn
 					icon
 					dark
+					aria-label="Close"
 					@click="dialog = false"
 				>
 					<v-icon>mdi-close</v-icon>
@@ -22,7 +24,8 @@
 				<v-btn
 					icon
 					class="mr-2"
-					:color="selectionMode ? 'green' : ''"
+					:color="selectionMode ? 'primary' : ''"
+					:aria-label="selectionMode ? 'Disable Multi-Select' : 'Enable Multi-Select'"
 					@click="toggleSelectionMode"
 				>
 					<v-icon>mdi-checkbox-multiple-marked</v-icon>
@@ -45,7 +48,6 @@
 							v-model="search"
 							append-inner-icon="mdi-magnify"
 							label="Video Name"
-							variant="solo-filled"
 							hide-details
 						/>
 					</v-col>
@@ -58,7 +60,6 @@
 							v-model="filter"
 							label="Filter"
 							append-inner-icon="mdi-filter-menu"
-							variant="solo-filled"
 							:items="['Title', 'Game']"
 							multiple
 							hide-details
@@ -71,7 +72,6 @@
 
 			<v-progress-linear
 				:indeterminate="loading"
-				color="blue"
 			/>
 
 			<v-card-text
@@ -87,16 +87,12 @@
 							class="py-2"
 							@click="onItemClick(item)"
 						>
-							<v-list-item-title class="text-h5 font-weight-bold">
+							<v-list-item-title>
 								{{ item.title }}
 							</v-list-item-title>
 
-							<v-list-item-subtitle class="text-h6 font-weight-regular">
-								<strong>Game:</strong> {{ item.gameTitle }}
-							</v-list-item-subtitle>
-
-							<v-list-item-subtitle class="text-h6 font-weight-regular">
-								<strong>Video Length:</strong> {{ formatVideoLength(item.length) }}
+							<v-list-item-subtitle>
+								{{ item.gameTitle }} · {{ formatVideoLength(item.length) }}
 							</v-list-item-subtitle>
 
 							<template #prepend>
@@ -115,8 +111,7 @@
 									:lazy-src="placeholderImage"
 									cover
 									:aspect-ratio="16 / 9"
-									height="100"
-									style="aspect-ratio: 16 / 9;"
+									width="125"
 									class="mr-4"
 								/>
 							</template>
@@ -135,8 +130,8 @@
 				</div>
 				<v-spacer />
 				<v-btn
-					color="green"
-					variant="elevated"
+					color="primary"
+					variant="flat"
 					:disabled="selectedItems.length === 0"
 					@click="emitSelected"
 				>

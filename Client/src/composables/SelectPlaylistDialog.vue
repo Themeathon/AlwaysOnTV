@@ -1,16 +1,18 @@
 <template>
 	<v-dialog
 		v-model="dialog"
-		fullscreen
+		:fullscreen="$vuetify.display.xs"
+		max-width="860"
+		height="86%"
 	>
 		<v-card>
 			<v-toolbar
-				dark
-				density="compact"
+				color="transparent"
 			>
 				<v-btn
 					icon
 					dark
+					aria-label="Close"
 					@click="dialog = false"
 				>
 					<v-icon>mdi-close</v-icon>
@@ -23,7 +25,6 @@
 					v-model="search"
 					append-inner-icon="mdi-magnify"
 					label="Search Playlist"
-					variant="solo-filled"
 					hide-details
 					autofocus
 				/>
@@ -33,7 +34,6 @@
 
 			<v-progress-linear
 				:indeterminate="loading"
-				color="blue"
 			/>
 
 			<v-card-text
@@ -52,10 +52,10 @@
 						>
 							<template #prepend>
 								<v-avatar
-									color="green-darken-1"
-									rounded="0"
+									rounded
 									class="mr-4"
-									size="125"
+									width="125"
+									height="70"
 								>
 									<v-icon size="large">
 										mdi-plus
@@ -63,7 +63,7 @@
 								</v-avatar>
 							</template>
 
-							<v-list-item-title class="text-h5 font-weight-bold text-green">
+							<v-list-item-title>
 								Create New Playlist...
 							</v-list-item-title>
 
@@ -77,18 +77,12 @@
 							class="py-2"
 							@click="selectPlaylist(item)"
 						>
-							<v-list-item-title class="text-h5 font-weight-bold">
+							<v-list-item-title>
 								{{ item.title }}
 							</v-list-item-title>
 
-							<v-list-item-subtitle class="text-h6 font-weight-regular">
-								<p>
-									<strong>Total Videos:</strong> {{ item.videoCount }}
-								</p>
-
-								<p>
-									<strong>Estimated Length:</strong> {{ getPlaylistLengthFormatted(item.playlistLength) }}
-								</p>
+							<v-list-item-subtitle>
+								{{ item.videoCount }} {{ item.videoCount === 1 ? 'video' : 'videos' }} · {{ getPlaylistLengthFormatted(item.playlistLength) }}
 							</v-list-item-subtitle>
 
 							<template #prepend>
@@ -118,7 +112,6 @@
 				<v-text-field
 					v-model="newPlaylistName"
 					label="Playlist Name"
-					variant="solo-filled"
 					hide-details
 					autofocus
 					@keyup.enter="createPlaylist"
@@ -127,15 +120,14 @@
 			<v-card-actions>
 				<v-spacer />
 				<v-btn
-					color="red"
 					variant="text"
 					@click="createDialog = false"
 				>
 					Cancel
 				</v-btn>
 				<v-btn
-					color="green"
-					variant="text"
+					color="primary"
+					variant="flat"
 					:loading="isCreating"
 					:disabled="!newPlaylistName"
 					@click="createPlaylist"

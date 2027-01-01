@@ -5,43 +5,32 @@
 		>
 			<div class="d-flex flex-column h-100">
 				<v-card-text>
-					<div class="playlist-header d-flex align-center">
+					<div class="playlist-header">
 						<v-img
 							:src="playlistData.thumbnail_url || placeholderImage"
 							cover
 							:aspect-ratio="16 / 9"
-							width="250"
-							max-width="250"
-							class="ma-4"
 						/>
 
-						<v-spacer />
-
-						<div class="playlist-title text-center text-wrap">
-							<p class="text-h3 mx-4">
-								Random Playlist
-							</p>
-
-							<p class="mt-2 text-subtitle-1">
+						<div class="playlist-title">
+							<h1>Random Playlist</h1>
+							<p>
 								<strong>Estimated length:</strong> {{ queueLength }}
 							</p>
 						</div>
 
-						<v-spacer />
-
-						<v-btn
-							class="ml-2"
-							color="primary"
-							variant="outlined"
-							prepend-icon="mdi-plus"
-							@click="openAddVideoDialog"
-						>
-							Add Video To Playlist
-						</v-btn>
+						<div class="playlist-buttons">
+							<v-btn
+								color="primary"
+								variant="flat"
+								prepend-icon="mdi-plus"
+								@click="openAddVideoDialog"
+							>
+								Add Video To Playlist
+							</v-btn>
+						</div>
 					</div>
 				</v-card-text>
-
-				<v-divider thickness="3" />
 
 				<v-card-text
 					style="position: relative; height:100%;"
@@ -60,11 +49,7 @@
 								</v-list-item-title>
 
 								<v-list-item-subtitle>
-									<strong>Game:</strong> {{ getGameByVideoID(item.id)?.title }}
-								</v-list-item-subtitle>
-
-								<v-list-item-subtitle>
-									<strong>Length:</strong> {{ getVideoLength(item.id) }}
+									{{ getGameByVideoID(item.id)?.title }} · {{ getVideoLength(item.id) }}
 								</v-list-item-subtitle>
 
 								<template #prepend>
@@ -77,14 +62,14 @@
 										class="mr-5 my-2"
 									/>
 									<v-btn
-										v-if="item.source_type !== 'local'"
+										v-if="playlistData.videoInfo[item.id].source_type !== 'local'"
 										icon="mdi-youtube"
-										size="x-small"
-										variant="tonal"
+										size="small"
+										variant="text"
 										class="hide-on-phone mr-3"
-										color="red"
 										:href="'https://youtu.be/' + item.id"
 										target="_blank"
+										aria-label="Watch On YouTube"
 									>
 										<v-tooltip
 											activator="parent"
@@ -96,12 +81,12 @@
 										<v-icon />
 									</v-btn>
 									<v-btn
-										icon="mdi-trash-can"
-										size="x-small"
-										variant="tonal"
+										icon="mdi-delete-outline"
+										size="small"
+										variant="text"
 										class="hide-on-phone mr-5"
-										color="red"
 										:loading="isLoading"
+										aria-label="Remove Video From Playlist"
 										@click="removeVideoFromPlaylist(item.id)"
 									>
 										<v-tooltip
@@ -118,6 +103,9 @@
 									<ItemMenu
 										class="phone-only"
 										:actions="actionsFor(item)"
+										:title="playlistData.videoInfo[item.id].title"
+										:info="`${getGameByVideoID(item.id)?.title} · ${getVideoLength(item.id)}`"
+										:image="playlistData.videoInfo[item.id].thumbnail_url"
 									/>
 								</template>
 							</v-list-item>
@@ -135,14 +123,13 @@
 	>
 		<v-card flat>
 			<v-card-title>
-				<span class="text-h5">Adds a video to the playlist</span>
+				Adds a video to the playlist
 			</v-card-title>
 			<v-card-text>
 				<v-container>
 					<v-row>
 						<v-btn
-							color="green-darken-1"
-							variant="text"
+							variant="tonal"
 							prepend-icon="mdi-magnify"
 							@click="openSelectVideoDialog"
 						>
@@ -154,7 +141,7 @@
 						<v-col
 							cols="12"
 							sm="6"
-							class="pl-0"
+							class="half"
 						>
 							<v-img
 								:src="selectedVideo.thumbnail_url || placeholderImage"
@@ -166,15 +153,14 @@
 						<v-col
 							cols="12"
 							sm="6"
-							class="pr-0"
+							class="half"
 						>
-							<div class="d-flex flex-column justify-space-around h-100">
+							<div class="facts">
 								<div>
 									<v-text-field
 										v-model="selectedVideo.title"
 										label="Video"
 										readonly
-										variant="solo-filled"
 										hide-details
 									/>
 								</div>
@@ -183,7 +169,6 @@
 										v-model="selectedVideo.id"
 										label="Video ID"
 										readonly
-										variant="solo-filled"
 										hide-details
 									/>
 								</div>
@@ -196,15 +181,14 @@
 			<v-card-actions>
 				<v-spacer />
 				<v-btn
-					color="red-darken-1"
 					variant="text"
 					@click="addVideoDialog = false"
 				>
 					Close
 				</v-btn>
 				<v-btn
-					color="green-darken-1"
-					variant="text"
+					color="primary"
+					variant="flat"
 					:disabled="disableAddVideoToPlaylist"
 					:loading="isLoading"
 					@click="addNewVideoToPlaylist"
@@ -231,7 +215,6 @@
 
 		<template #actions>
 			<v-btn
-				color="blue"
 				variant="text"
 				@click="snackbar = false"
 			>
@@ -279,8 +262,8 @@ const getVideoLength = (videoId, asString = true) => {
 const addVideoDialog = ref(false);
 
 const actionsFor = item => [
-	item.source_type !== 'local' && { title: 'Watch on YouTube', prependIcon: 'mdi-youtube', href: `https://youtu.be/${item.id}`, target: '_blank' },
-	{ title: 'Remove From Playlist', prependIcon: 'mdi-trash-can', color: 'red', onClick: () => removeVideoFromPlaylist(item.id) },
+	playlistData.value.videoInfo[item.id].source_type !== 'local' && { title: 'Watch on YouTube', prependIcon: 'mdi-youtube', href: `https://youtu.be/${item.id}`, target: '_blank' },
+	{ title: 'Remove From Playlist', prependIcon: 'mdi-delete-outline', color: 'error', onClick: () => removeVideoFromPlaylist(item.id) },
 ];
 
 const openAddVideoDialog = () => {

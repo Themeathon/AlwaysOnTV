@@ -1,9 +1,10 @@
 <template>
 	<div class="page">
 		<div class="page-toolbar">
+			<h1>Games</h1>
 			<v-btn
 				color="primary"
-				variant="outlined"
+				variant="flat"
 				prepend-icon="mdi-plus"
 				@click="openCreateGameDialog"
 			>
@@ -13,7 +14,6 @@
 				v-model="gameSearch"
 				label="Search games"
 				append-inner-icon="mdi-magnify"
-				variant="solo-filled"
 				density="compact"
 				hide-details
 				max-width="320"
@@ -30,12 +30,14 @@
 				<v-btn
 					value="grid"
 					icon="mdi-view-grid"
+					aria-label="Grid View"
 				>
 					<v-icon>mdi-view-grid</v-icon>
 				</v-btn>
 				<v-btn
 					value="list"
 					icon="mdi-view-list"
+					aria-label="List View"
 				>
 					<v-icon>mdi-view-list</v-icon>
 				</v-btn>
@@ -70,8 +72,19 @@
 					:key="item.id"
 					v-slot="{ isHovering, props }"
 				>
-					<v-card v-bind="props">
-						<div class="position-relative">
+					<!-- The buttons on the picture also show for the keyboard -->
+					<v-card
+						v-bind="props"
+						@focusin="props.onMouseenter"
+						@focusout="props.onMouseleave"
+					>
+						<div
+							class="position-relative"
+							:tabindex="item.id === '499973' ? undefined : 0"
+							role="group"
+							:aria-label="item.title"
+							@click="isTouch && openSheet(sheetFor(item))"
+						>
 							<v-img
 								:src="item.thumbnail_url"
 								:lazy-src="placeholderImage"
@@ -81,7 +94,7 @@
 
 							<v-overlay
 								v-if="item.id !== '499973'"
-								:model-value="canHover && isHovering"
+								:model-value="!isTouch && isHovering"
 								contained
 								class="align-center justify-center"
 								scrim="#000000"
@@ -90,8 +103,9 @@
 									<v-btn
 										icon="mdi-movie-open-plus"
 										size="small"
-										color="blue-darken-1"
+										color="raised"
 										variant="flat"
+										aria-label="Assign Game to Videos"
 										@click="openAssignGameDialog(item)"
 									>
 										<v-tooltip
@@ -104,10 +118,11 @@
 										<v-icon>mdi-movie-open-plus</v-icon>
 									</v-btn>
 									<v-btn
-										icon="mdi-trash-can"
+										icon="mdi-delete-outline"
 										size="small"
-										color="red-darken-1"
+										color="raised"
 										variant="flat"
+										aria-label="Delete Game"
 										@click="openDeleteDialog(item)"
 									>
 										<v-tooltip
@@ -117,15 +132,10 @@
 										>
 											Delete Game
 										</v-tooltip>
-										<v-icon>mdi-trash-can</v-icon>
+										<v-icon>mdi-delete-outline</v-icon>
 									</v-btn>
 								</div>
 							</v-overlay>
-							<ItemMenu
-								v-if="!canHover"
-								class="card-menu"
-								:actions="actionsFor(item)"
-							/>
 						</div>
 						<div
 							class="card-info"
@@ -144,6 +154,17 @@
 								{{ item.videoCount }} {{ item.videoCount === 1 ? 'video' : 'videos' }}
 							</div>
 						</div>
+						<div
+							v-if="isTouch"
+							class="card-actions"
+						>
+							<v-btn
+								variant="tonal"
+								@click="openSheet(sheetFor(item))"
+							>
+								Edit
+							</v-btn>
+						</div>
 					</v-card>
 				</v-hover>
 			</div>
@@ -155,28 +176,20 @@
 			flat
 		>
 			<v-virtual-scroll
-				:items="sortedGames"
+				:items="shownGames"
 				height="100%"
 				item-height="120"
 			>
-				<template #default="{ item }">
+				<template #default="{ item, index }">
 					<v-list-item
-						class="draggable-item py-2 mb-1 rounded"
+						class="py-2 mb-1 rounded"
 						link
-						:class="{
-							'drag-source': draggedItem && draggedItem.id === item.id,
-							'drag-target': dragOverItem && dragOverItem.id === item.id && draggedItem && draggedItem.id !== item.id
-						}"
-						draggable="true"
-						@dragstart="onDragStart($event, item)"
-						@dragenter.prevent="onDragEnter(item)"
-						@dragover.prevent
-						@dragend="onDragEnd"
-						@drop="onDrop($event, item)"
+						v-bind="canDrag ? dragRow(item.from, index) : {}"
 					>
 						<template #prepend>
 							<v-icon
-								class="hide-on-phone mr-4 cursor-grab"
+								v-if="canDrag"
+								class="mr-4"
 								color="grey-darken-1"
 							>
 								mdi-drag-horizontal-variant
@@ -192,28 +205,29 @@
 							/>
 						</template>
 
-						<v-list-item-title class="text-h6">
+						<v-list-item-title>
 							{{ item.title }}
 						</v-list-item-title>
 
 						<v-list-item-subtitle class="mt-1">
-							<strong>Twitch ID:</strong> {{ item.id }}
-							<span class="mx-2">•</span>
-							<strong>Videos:</strong> {{ item.videoCount }}
+							{{ item.videoCount }} {{ item.videoCount === 1 ? 'video' : 'videos' }} · Twitch ID {{ item.id }}
 						</v-list-item-subtitle>
 
 						<template #append>
 							<ItemMenu
-								class="phone-only"
-								:actions="actionsFor(item)"
+								v-if="isTouch"
+								v-bind="sheetFor(item)"
 							/>
-							<div class="hide-on-phone d-flex align-center">
+							<div
+								v-else
+								class="d-flex align-center"
+							>
 								<v-btn
 									v-if="item.id !== '499973'"
 									icon="mdi-movie-open-plus"
 									variant="text"
-									color="blue-darken-1"
 									class="mr-1"
+									aria-label="Assign to Videos"
 									@click="openAssignGameDialog(item)"
 								>
 									<v-tooltip
@@ -227,9 +241,9 @@
 
 								<v-btn
 									v-if="item.id !== '499973'"
-									icon="mdi-trash-can"
+									icon="mdi-delete-outline"
 									variant="text"
-									color="red-darken-1"
+									aria-label="Delete"
 									@click="openDeleteDialog(item)"
 								>
 									<v-tooltip
@@ -238,7 +252,7 @@
 									>
 										Delete
 									</v-tooltip>
-									<v-icon>mdi-trash-can</v-icon>
+									<v-icon>mdi-delete-outline</v-icon>
 								</v-btn>
 							</div>
 						</template>
@@ -261,7 +275,7 @@
 	>
 		<v-card>
 			<v-card-title>
-				<span class="text-h5">Add a new game</span>
+				Add a new game
 			</v-card-title>
 			<v-card-text>
 				<v-row
@@ -287,7 +301,6 @@
 						append-inner-icon="mdi-magnify"
 						placeholder="Just Chatting or ID=509658"
 						required
-						variant="solo-filled"
 						hide-details="auto"
 					/>
 				</v-row>
@@ -307,7 +320,7 @@
 							:disabled="isLoading"
 							@click="!item.isAdded && addNewGame(item)"
 						>
-							<v-list-item-title class="text-h5 font-weight-bold">
+							<v-list-item-title>
 								{{ item.name }}
 							</v-list-item-title>
 							<v-list-item-subtitle v-if="item.isAdded">
@@ -328,7 +341,7 @@
 				</v-virtual-scroll>
 			</v-card-text>
 			<v-card-actions>
-				<div class="d-flex flex-column text-center">
+				<div class="d-flex flex-column">
 					<v-checkbox
 						v-model="addMultipleGames"
 						label="Add multiple games"
@@ -346,7 +359,6 @@
 				</div>
 				<v-spacer />
 				<v-btn
-					color="red-darken-1"
 					variant="text"
 					@click="createGameDialog = false"
 				>
@@ -366,15 +378,14 @@
 			<v-card-actions>
 				<v-spacer />
 				<v-btn
-					color="red-darken-1"
 					variant="text"
-					@click="deletingGame = false"
+					@click="deleteDialog = false"
 				>
 					Cancel
 				</v-btn>
 				<v-btn
-					color="green-darken-1"
-					variant="text"
+					color="error"
+					variant="flat"
 					:loading="isLoading"
 					@click="deleteGame(deletingGame)"
 				>
@@ -391,7 +402,6 @@
 		{{ snackbarText }}
 		<template #actions>
 			<v-btn
-				color="blue"
 				variant="text"
 				@click="snackbar = false"
 			>
@@ -409,9 +419,12 @@ import { useCardGrid } from '@/cardGrid';
 import ItemMenu from '@/components/ItemMenu.vue';
 import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
 import ky, { getErrorMessage, isLoading } from '@/ky';
-import { canHover, debounce } from '@/utils';
+import { useRowDrag } from '@/rowDrag';
+import { openSheet, useTouch } from '@/touch';
+import { debounce } from '@/utils';
 
 const createGameDialog = ref(false);
+const isTouch = useTouch();
 const snackbar = ref(false);
 const snackbarText = ref('');
 const games = ref([]);
@@ -420,35 +433,6 @@ const searchErrorMessages = ref('');
 const checkboxShowAdded = ref(false);
 const addMultipleGames = ref(false);
 const viewMode = ref(localStorage.getItem('games_view_mode') || 'grid');
-
-const draggedItem = ref(null);
-const dragOverItem = ref(null);
-
-const onDragStart = (event, item) => {
-	draggedItem.value = item;
-	event.dataTransfer.effectAllowed = 'move';
-};
-
-const onDragEnter = item => {
-	if (item.id !== draggedItem.value?.id) {
-		dragOverItem.value = item;
-	}
-};
-
-const onDragEnd = () => {
-	draggedItem.value = null;
-	dragOverItem.value = null;
-};
-
-const onDrop = (event, targetItem) => {
-	const sourceItem = draggedItem.value;
-	if (!sourceItem || sourceItem.id === targetItem.id) {
-		onDragEnd();
-		return;
-	}
-	moveGame(sourceItem, targetItem);
-	onDragEnd();
-};
 
 const moveGame = async (sourceItem, targetItem) => {
 	const newIndex = sortedGames.value.findIndex(g => g.id === targetItem.id) + 1;
@@ -533,10 +517,8 @@ const checkboxBasedSearchedGames = computed(() => {
 });
 
 const deleteDialog = ref(false);
-const deletingGame = ref(false);
+const deletingGame = ref({});
 const gameSearch = ref('');
-
-watch(deletingGame, newValue => { deleteDialog.value = !!newValue; });
 
 const sortedGames = computed(() => {
 	return games.value.filter(game => {
@@ -545,7 +527,12 @@ const sortedGames = computed(() => {
 	});
 });
 
-const { area, page, pageCount, pageItems, gridStyle, infoStyle } = useCardGrid(sortedGames, { min: 110, max: 200, ratio: 5 / 7, info: 80, phoneColumns: 3 });
+// A search hides the games in between, so the new place would be unclear
+const canDrag = computed(() => !isTouch.value && !gameSearch.value);
+const { rows, dragRow } = useRowDrag(sortedGames, (from, to) => moveGame(sortedGames.value[from], sortedGames.value[to]));
+const shownGames = computed(() => rows.value.map(({ item, from }) => ({ ...item, from })));
+
+const { area, page, pageCount, pageItems, gridStyle, infoStyle } = useCardGrid(sortedGames, { min: 110, max: 200, ratio: 5 / 7, info: 72, phoneColumns: 3 });
 
 const fetchGames = async () => {
 	games.value = await ky.get('games').json();
@@ -593,20 +580,25 @@ const addNewGame = async category => {
 	}
 };
 
+const sheetFor = item => ({ title: item.title, info: `${item.videoCount} ${item.videoCount === 1 ? 'video' : 'videos'} · Twitch ID ${item.id}`, actions: actionsFor(item) });
+
 const actionsFor = item => {
 	const position = games.value.findIndex(({ id }) => id === item.id);
 	const [previous, next] = [games.value[position - 1], games.value[position + 1]];
 
 	return [
 		// Rows cannot be dragged on a touch screen
-		!gameSearch.value && previous && { title: 'Move Up', prependIcon: 'mdi-arrow-up', onClick: () => moveGame(item, previous) },
-		!gameSearch.value && next && { title: 'Move Down', prependIcon: 'mdi-arrow-down', onClick: () => moveGame(item, next) },
+		{ title: 'Move Up', prependIcon: 'mdi-arrow-up', disabled: Boolean(gameSearch.value) || !previous, onClick: () => moveGame(item, previous) },
+		{ title: 'Move Down', prependIcon: 'mdi-arrow-down', disabled: Boolean(gameSearch.value) || !next, onClick: () => moveGame(item, next) },
 		item.id !== '499973' && { title: 'Assign Game to Videos', prependIcon: 'mdi-movie-open-plus', onClick: () => openAssignGameDialog(item) },
-		item.id !== '499973' && { title: 'Delete Game', prependIcon: 'mdi-trash-can', color: 'red', onClick: () => openDeleteDialog(item) },
+		item.id !== '499973' && { title: 'Delete Game', prependIcon: 'mdi-delete-outline', color: 'error', onClick: () => openDeleteDialog(item) },
 	];
 };
 
-const openDeleteDialog = item => { deletingGame.value = item; };
+const openDeleteDialog = item => {
+	deletingGame.value = item;
+	deleteDialog.value = true;
+};
 
 const deleteGame = async game => {
 	try {
@@ -641,23 +633,3 @@ const searchForGameOnTwitch = debounce(async () => {
 	}
 }, 500);
 </script>
-
-<style scoped>
-.cursor-grab { cursor: grab; }
-.cursor-grab:active { cursor: grabbing; }
-.draggable-item {
-	transition: all 0.2s ease-in-out;
-	border: 2px solid transparent !important;
-}
-.drag-source {
-	opacity: 0.4;
-	background-color: #E0E0E0;
-	box-shadow: none !important;
-}
-.drag-target {
-	border-color: rgb(var(--v-theme-primary)) !important;
-	background-color: rgba(var(--v-theme-primary), 0.08);
-	transform: scale(1.005);
-	z-index: 1;
-}
-</style>

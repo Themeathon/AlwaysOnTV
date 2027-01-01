@@ -1,16 +1,18 @@
 <template>
 	<v-dialog
 		v-model="dialog"
-		fullscreen
+		:fullscreen="$vuetify.display.xs"
+		max-width="860"
+		height="86%"
 	>
 		<v-card>
 			<v-toolbar
-				dark
-				density="compact"
+				color="transparent"
 			>
 				<v-btn
 					icon
 					dark
+					aria-label="Close"
 					@click="dialog = false"
 				>
 					<v-icon>mdi-close</v-icon>
@@ -23,7 +25,6 @@
 					v-model="search"
 					append-inner-icon="mdi-magnify"
 					label="Game Name"
-					variant="solo-filled"
 					:disabled="isLoading"
 					:loading="isLoading"
 					hide-details
@@ -44,7 +45,7 @@
 							class="py-2"
 							@click="openCreateGameDialog"
 						>
-							<v-list-item-title class="text-h5 font-weight-bold">
+							<v-list-item-title>
 								{{ item.title }}
 							</v-list-item-title>
 
@@ -64,7 +65,7 @@
 							class="py-2"
 							@click="selectGame(item)"
 						>
-							<v-list-item-title class="text-h5 font-weight-bold">
+							<v-list-item-title>
 								{{ item.title }}
 							</v-list-item-title>
 
@@ -92,7 +93,7 @@
 	>
 		<v-card>
 			<v-card-title>
-				<span class="text-h5">Add a new game</span>
+				Add a new game
 			</v-card-title>
 
 			<v-card-text>
@@ -119,7 +120,6 @@
 						append-inner-icon="mdi-magnify"
 						placeholder="Just Chatting or ID=509658"
 						required
-						variant="solo-filled"
 						hide-details="auto"
 					/>
 				</v-row>
@@ -140,7 +140,7 @@
 							:disabled="isLoading"
 							@click="addNewGame(item)"
 						>
-							<v-list-item-title class="text-h5 font-weight-bold">
+							<v-list-item-title>
 								{{ item.name }}
 							</v-list-item-title>
 
@@ -163,7 +163,6 @@
 				<span>Found {{ filteredSearchedGames.length }} games</span>
 				<v-spacer />
 				<v-btn
-					color="red-darken-1"
 					variant="text"
 					@click="createGameDialog = false"
 				>
@@ -181,7 +180,6 @@
 
 		<template #actions>
 			<v-btn
-				color="blue"
 				variant="text"
 				@click="snackbar = false"
 			>
