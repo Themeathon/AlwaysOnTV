@@ -323,6 +323,21 @@ describe('release swap', () => {
 		assert.equal(fs.readdirSync(path.join(root, 'backups')).filter(name => /^pre-[12]-/.test(name)).length, 3);
 	});
 
+	it('keeps the newest backup of a finished version besides the three newest', async () => {
+		const root = install('stable-backup', STARTS);
+		const names = ['3.0.1-from-3.0.0', '3.1.0-beta.1-from-3.0.1', '3.1.0-beta.2-from-3.1.0-beta.1', '3.1.0-beta.3-from-3.1.0-beta.2', '3.1.0-beta.4-from-3.1.0-beta.3']
+			.map((name, i) => `pre-v${name}-2020-01-0${i + 1}T00-00-00-000Z`);
+		names.forEach((name, i) => {
+			write(root, { [`backups/${name}/user.txt`]: '' });
+			fs.utimesSync(path.join(root, 'backups', name), i + 1, i + 1);
+		});
+		write(root, { '.pending-update.json': JSON.stringify({ ...JSON.parse(read(root, '.pending-update.json')), from_version: '3.1.0-beta.4' }) });
+		assert.equal(await run(root), 0);
+		const kept = fs.readdirSync(path.join(root, 'backups')).filter(name => name.endsWith('Z'));
+		assert.equal(kept.length, 4);
+		assert.deepEqual(kept.filter(name => names.includes(name)), [names[1], names[3], names[4]]);
+	});
+
 	it('stops when asked to while the new version starts, and tries it again at the next start', { skip: process.platform === 'win32' && 'Windows has no SIGTERM' }, async () => {
 		for (const signal of ['SIGTERM', 'SIGINT']) {
 			const root = install(`stop-${signal}`, `

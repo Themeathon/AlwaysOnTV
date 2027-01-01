@@ -107,20 +107,22 @@ function saveSwap(swap) {
 	fs.renameSync(`${SWAP_FILE}.tmp`, SWAP_FILE);
 }
 
-function backupData(toVersion) {
+function backupData({ from_version, to_version }) {
 	if (!exists(DATA_DIR)) return null;
 
 	fs.mkdirSync(BACKUPS_DIR, { recursive: true });
 	const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-	const backupPath = path.join(BACKUPS_DIR, `pre-${toVersion}-${stamp}`);
+	const backupPath = path.join(BACKUPS_DIR, `pre-${to_version}-from-${from_version}-${stamp}`);
 	copyPath(DATA_DIR, backupPath);
 
 	const existing = fs.readdirSync(BACKUPS_DIR)
 		.filter(name => /^pre-.+-\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z$/.test(name))
 		.map(name => ({ name, full: path.join(BACKUPS_DIR, name), mtime: fs.statSync(path.join(BACKUPS_DIR, name)).mtimeMs }))
 		.sort((a, b) => b.mtime - a.mtime);
+	// The way back from a beta, however many betas came after it
+	const lastStable = existing.find(({ name }) => /-from-[\d.]+-\d{4}-\d\d-\d\dT/.test(name));
 	for (const old of existing.slice(MAX_BACKUPS)) {
-		remove(old.full);
+		if (old !== lastStable) remove(old.full);
 	}
 
 	return backupPath;
@@ -164,7 +166,7 @@ function swapToStaged(pending) {
 	if (readSwap()) throw new Error(`an earlier update still has files in ${PREVIOUS_DIR}`);
 
 	const entries = getReleaseEntries(pending.staged_dir).map(planEntry);
-	const swap = { ...pending, backup_path: backupData(pending.to_version), entries };
+	const swap = { ...pending, backup_path: backupData(pending), entries };
 
 	// Left behind by an older launcher, and may hold the user's own files
 	if (exists(PREVIOUS_DIR)) fs.renameSync(PREVIOUS_DIR, `${PREVIOUS_DIR}-${Date.now()}`);

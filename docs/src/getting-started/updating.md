@@ -22,7 +22,25 @@ Turn on **Also offer beta versions** under Settings > Updates and save. From the
 If you turn the switch off again, you keep the version you have and get the next finished one.
 
 > [!WARNING]
-> You can't simply go back from a beta to an older version, since that one may not be able to read your data anymore. **Auto Update** saves a copy of your data in the folder `backups` before each update. If you update manually, keep your old folder.
+> An older version may not be able to read the data of a beta. **Auto Update** therefore saves a copy of your data before each update, and you need that copy to [go back](#go-back-to-an-older-version). If you update manually, keep your old folder.
+
+## Go back to an older version
+
+Before each update, **Auto Update** copies your `data` folder into the folder `backups`, which is in the install folder. After the update, a message shows you the exact place.
+
+The name of a copy tells you which versions it belongs to. `pre-v3.1.0-beta.1-from-3.0.0-…` was made before the update to 3.1.0-beta.1 and contains the data of version 3.0.0. Copies made by 3.0.0-beta.1 and older don't have the `from` part.
+
+1. Stop Always On TV.
+2. Download the version you want to go back to from the [releases](https://github.com/Themeathon/AlwaysOnTV/releases) and extract it into a new folder.
+3. Copy the backup that belongs to this version into the new folder and rename it to `data`.
+4. Run `npm run setup` in the new folder, then `npm start`.
+
+Keep the folder of the newer version until everything works. If you updated manually, there is no backup; stop Always On TV and start it from your old folder instead.
+
+> [!NOTE]
+> You get everything back as it was right before the update, so changes you made after it are missing. A backup has your settings, library, playlists and thumbnails, but not your own video files, since updates never touch those.
+
+Always On TV keeps the three newest backups, and also the newest one of a finished version. So you can still leave the betas after trying several of them.
 
 ## Update packages
 

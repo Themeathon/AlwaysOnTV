@@ -312,6 +312,28 @@ describe('UpdateBanner.vue', () => {
 		expect(findBtnByText(wrapper, 'Auto Update').props('disabled')).toBe(true);
 	});
 
+	it('says before a beta and after an update where the data is saved', async () => {
+		localStorage.removeItem('closed_backup_notice');
+		const update = { update_available: true, latest_version: 'v3.1.0-beta.1', current_version: '3.0.0', can_auto_update: true };
+		const last_backup = { path: '/aotv/backups/pre-v3.0.0-from-2.4.1-x', from_version: '2.4.1' };
+		mocks.kyGet.mockImplementation(url => url === 'update' ? update : { last_backup });
+		const text = wrapper => wrapper.text().replace(/\s+/g, ' ');
+
+		const wrapper = await mountWithVuetify(UpdateBanner);
+		await flushPromises();
+		expect(text(wrapper)).toContain('folder backups, so you can go back to v3.0.0.');
+		expect(text(wrapper)).toContain(`Your data from before (v2.4.1) is saved in ${last_backup.path}`);
+
+		await wrapper.find('.v-alert__close button').trigger('click');
+		expect(text(wrapper)).not.toContain(last_backup.path);
+
+		update.latest_version = 'v3.1.0';
+		const next = await mountWithVuetify(UpdateBanner);
+		await flushPromises();
+		expect(text(next)).toContain('v3.1.0');
+		expect(text(next)).not.toMatch(/beta|backups/);
+	});
+
 	it('enables Auto Update when can_auto_update is true', async () => {
 		mocks.kyGet.mockImplementation(url => {
 			if (url === 'update') {

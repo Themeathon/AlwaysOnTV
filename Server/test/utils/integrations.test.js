@@ -228,7 +228,7 @@ describe('Integrations and UpdateChecker', () => {
 			fs.cpSync(path.join(SERVER_DIR, 'src'), path.join(root, 'src'), { recursive: true });
 			fs.copyFileSync(path.join(SERVER_DIR, 'package.json'), path.join(root, 'package.json'));
 			fs.symlinkSync(path.join(SERVER_DIR, 'node_modules'), path.join(root, 'node_modules'), 'junction');
-			const { default: ReleaseUpdater } = await import(pathToFileURL(path.join(root, 'src/utils/ReleaseUpdater.js')).href);
+			const { default: ReleaseUpdater, findBackup } = await import(pathToFileURL(path.join(root, 'src/utils/ReleaseUpdater.js')).href);
 
 			handleRequest = (req, res) => res.end('not a zip');
 			const failure = async sha256 => {
@@ -240,6 +240,14 @@ describe('Integrations and UpdateChecker', () => {
 			assert.match(await failure('a'.repeat(64)), /checksum mismatch/);
 			assert.match(await failure(crypto.hash('sha256', 'not a zip').toUpperCase()), /^Extracting release failed/);
 			assert.equal(fs.existsSync(path.join(root, '.pending-update.json')), false);
+
+			const backups = path.join(root, 'backups');
+			assert.equal(findBackup('3.0.0', backups), null);
+			const stamp = day => `2027-01-0${day}T10-00-00-000Z`;
+			for (const name of [`3.0.0-from-2.4.1-${stamp(1)}`, `3.0.0-from-3.0.0-beta.2-${stamp(2)}`, `3.0.0-beta.2-${stamp(3)}`, 'party']) fs.mkdirSync(path.join(backups, `pre-v${name}`), { recursive: true });
+			assert.deepEqual(findBackup('3.0.0', backups), { path: path.join(backups, `pre-v3.0.0-from-3.0.0-beta.2-${stamp(2)}`), from_version: '3.0.0-beta.2' });
+			assert.deepEqual(findBackup('3.0.0-beta.2', backups), { path: path.join(backups, `pre-v3.0.0-beta.2-${stamp(3)}`), from_version: null });
+			assert.equal(findBackup('3.0.1', backups), null);
 		});
 	});
 
