@@ -54,6 +54,7 @@ vi.mock('dashjs', () => {
 	return { MediaPlayer };
 });
 
+import emitter from '@/event-bus';
 import VideoPlayer from '@/views/VideoPlayer.vue';
 
 const reply = data => ({ status: 200, json: async () => data });
@@ -662,5 +663,14 @@ describe('VideoPlayer.vue', () => {
 		await flushPromises();
 		expect(server.index).toBe(0);
 		expect(alive().map(({ url }) => url)).toEqual(['/api/mpd/video-1']);
+	});
+
+	it('shows the navigation again when the player closes', async () => {
+		localStorage.setItem('navbar_hidden', 'true');
+		await mountPlayer();
+		expect(emitter.$emit).toHaveBeenLastCalledWith('navbar_update', true);
+		wrapper.unmount();
+		expect(emitter.$emit).toHaveBeenLastCalledWith('navbar_update', false);
+		localStorage.removeItem('navbar_hidden');
 	});
 });
