@@ -194,8 +194,9 @@
 									density="compact"
 									class="mt-3"
 								>
-									<strong>Don't use your normal YouTube account.</strong>
-									Create a second one just for Always On TV. Otherwise the cookies soon stop working.
+									<strong>Use a second YouTube account, not your normal one.</strong>
+									YouTube keeps replacing the cookies of an account that is open in a browser. The ones you saved here then stop working, and so do your videos.
+									So go back to your normal account right after exporting, and don't open the second one again.
 								</v-alert>
 							</SettingItem>
 
@@ -1022,13 +1023,16 @@
 			<v-card-text>
 				<ol class="ml-4">
 					<li class="mb-2">
-						Install a browser extension that exports cookies in Netscape format, for example "Get cookies.txt LOCALLY".
+						Install a browser extension that exports cookies in Netscape format, for example "Get cookies.txt LOCALLY", and allow it in private windows.
 					</li>
 					<li class="mb-2">
-						Log into YouTube in that browser with your second account, not your normal one.
+						Open a private window and log into YouTube with a second account, not your normal one.
 					</li>
 					<li class="mb-2">
-						Open youtube.com and export the cookies with the extension.
+						In the same tab, open <code>youtube.com/robots.txt</code> and export the cookies with the extension.
+					</li>
+					<li class="mb-2">
+						Close the private window right away, without logging out. Don't open this account in a browser again, or the cookies stop working.
 					</li>
 					<li>
 						Choose the exported file below, or paste its contents. It replaces <code>cookies.txt</code> in the <code>data</code> folder.
