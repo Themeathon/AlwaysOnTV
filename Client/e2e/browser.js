@@ -22,10 +22,13 @@ const PAGE_HELPERS = `window.e2e = {
 	field: label => [...e2e.scope().querySelectorAll('.v-input')].filter(e2e.visible).find(el => [...el.querySelectorAll('label')].some(l => e2e.text(l) === label))?.querySelector('input, textarea'),
 };`;
 
+// Without a screen the browser reports no mouse, and the page would show its touch version
+const MOUSE = '--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4';
+
 // A small Chrome DevTools Protocol client, enough to use the web interface like a person would
 export async function launchBrowser(binary, profileDir) {
 	const child = spawn(binary, [
-		'--headless=new', '--no-sandbox', '--remote-debugging-port=0', `--user-data-dir=${profileDir}`,
+		'--headless=new', MOUSE, '--no-sandbox', '--remote-debugging-port=0', `--user-data-dir=${profileDir}`,
 		'--window-size=1600,1100', '--autoplay-policy=no-user-gesture-required', '--mute-audio', 'about:blank',
 	], { stdio: ['ignore', 'ignore', 'pipe'] });
 
@@ -125,9 +128,26 @@ export async function launchBrowser(binary, profileDir) {
 					throw new Error(`Timed out waiting for ${what}. The page shows: ${shown.slice(0, 1500)}`);
 				},
 
+				// Chrome draws no frames in a tab behind another one, and menus and dragged rows wait for a frame
+				toFront: () => command('Page.bringToFront'),
+				resize: (width, height) => command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }),
+
+				// A real mouse, unlike click(). Needs toFront() first.
+				mouseDown: ({ x, y }) => command('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 }),
+				mouseMove: ({ x, y }) => command('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'left', buttons: 1 }),
+				mouseUp: ({ x, y }) => command('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 }),
+				// A point in the nth element; (0.5, 0.5) is its middle
+				point: (selector, n = 0, right = 0.5, down = 0.5) => page.eval((s, i, r, d) => {
+					const { left, top, width, height } = document.querySelectorAll(s)[i].getBoundingClientRect();
+					return { x: left + width * r, y: top + height * d };
+				}, selector, n, right, down),
+				press: async key => {
+					await command('Input.dispatchKeyEvent', { type: 'keyDown', key });
+					await command('Input.dispatchKeyEvent', { type: 'keyUp', key });
+				},
+
 				async usePhone() {
-					// Chrome draws no frames in a tab behind another one, and menus wait for a frame to show up
-					await command('Page.bringToFront');
+					await page.toFront();
 					await command('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
 					await command('Emulation.setTouchEmulationEnabled', { enabled: true });
 					await command('Emulation.setEmulatedMedia', { features: [{ name: 'hover', value: 'none' }] });
