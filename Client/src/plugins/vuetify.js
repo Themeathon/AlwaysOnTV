@@ -18,6 +18,8 @@ const rounded = 'var(--radius)';
 
 // https://vuetifyjs.com/en/introduction/why-vuetify/#feature-guides
 export default createVuetify({
+	// The widths in styles.css. Vuetify's own are 840 and 1145.
+	display: { thresholds: { md: 960, lg: 1280 } },
 	theme: {
 		defaultTheme: 'aotv',
 		themes: {
