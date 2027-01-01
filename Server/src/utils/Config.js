@@ -9,9 +9,16 @@ import { PATHS } from '#utils/Paths.js';
 import pino from '#utils/Pino.js';
 
 // Keyed by config_version, NOT app version. Additive fields are filled by mergeDefaults automatically.
-const CURRENT_CONFIG_VERSION = 1;
+const CURRENT_CONFIG_VERSION = 2;
 const CONFIG_MIGRATIONS = [
-	// Example: { version: 2, up: (data) => { ... } }
+	// The clock was part of the stream info before it applied to the whole app
+	{
+		version: 2,
+		up: data => {
+			if (data.stream_info.clock === '12h') data.formats.clock = '12h';
+			delete data.stream_info.clock;
+		},
+	},
 ];
 
 function isPlainObject(value) {
@@ -114,6 +121,15 @@ export default class Config {
 			youtube_playback_mode: 'stream',
 			local_media_fallback: false,
 			star_prompt_seen: false,
+			// For the web interface and the text files. The JSON of the stream info always uses the standard formats.
+			formats: {
+				// One of DATE_FORMATS in Formats.js
+				date: 'D MMM YYYY',
+				// '24h' or '12h'
+				clock: '24h',
+				// 0 is Sunday, 1 Monday, 6 Saturday
+				week_start: 1,
+			},
 			update_check: {
 				enabled: true,
 				dismissed_version: '',
@@ -155,8 +171,6 @@ export default class Config {
 				schedule_enabled: false,
 				// Only reads the stream info. Empty until the web address is turned on.
 				key: '',
-				// '24h' or '12h'
-				clock: '24h',
 				template: '{{title}} ({{game}})',
 			},
 			local_media: {

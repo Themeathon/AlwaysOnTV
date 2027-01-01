@@ -8,6 +8,7 @@
 - [First start](getting-started/first-start.md)
 - [Adding videos](getting-started/adding-videos.md)
 - [Playback settings](getting-started/playback.md)
+- [Date and time](getting-started/date-and-time.md)
 - [Updating](getting-started/updating.md)
 
 # OBS

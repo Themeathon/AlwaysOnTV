@@ -195,6 +195,14 @@ export async function launchBrowser(binary, profileDir) {
 					el.dispatchEvent(new Event('input', { bubbles: true }));
 					return true;
 				}, label, text),
+				// Real keys, for fields that format the text while someone types. Replaces what is in the field.
+				async type(label, text) {
+					await page.waitFor(`field "${label}"`, l => { const el = window.e2e.field(l); el?.focus(); el?.select(); return Boolean(el); }, label);
+					for (const key of text) {
+						await command('Input.dispatchKeyEvent', { type: 'keyDown', key, text: key });
+						await command('Input.dispatchKeyEvent', { type: 'keyUp', key });
+					}
+				},
 				value: label => page.waitFor(`field "${label}"`, l => window.e2e.field(l)?.value, label),
 
 				async upload(label, file) {

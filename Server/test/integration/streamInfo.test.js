@@ -84,7 +84,8 @@ describe('stream info', () => {
 	});
 
 	it('writes one text per file, with the template and the chosen clock', async () => {
-		Object.assign(Config.data.stream_info, { clock: '12h', template: '{{videoTitle}} · {{ remaining }} left {{typo}} {{constructor}}' });
+		Config.data.formats.clock = '12h';
+		Object.assign(Config.data.stream_info, { template: '{{videoTitle}} · {{ remaining }} left {{typo}} {{constructor}}' });
 		await StreamInfo.update();
 		assert.deepEqual(['title', 'game', 'length', 'elapsed', 'remaining', 'queue-count', 'queue-length', 'published', 'now-playing'].map(name => read(`${name}.txt`)), [
 			'My best run', 'Retro', '1:02:33', '12:04', '50:29', '1', '4 h 20 min', '24 Oct 2009', 'My best run · 50:29 left {{typo}} {{constructor}}',
@@ -93,9 +94,35 @@ describe('stream info', () => {
 		assert.equal(JSON.parse(read('info.json')).current.title, 'My best run');
 		assert.deepEqual(fs.readdirSync(PATHS.streamInfoDir).filter(name => name.endsWith('.tmp')), []);
 
-		Config.data.stream_info.clock = '24h';
+		Config.data.formats.clock = '24h';
 		await StreamInfo.update();
 		assert.match(read('on-air-since.txt'), /^\d\d:42$/);
+	});
+
+	it('uses the chosen formats in the texts, and never in the JSON', async () => {
+		const standard = { ...Config.data.formats };
+		const choose = formats => app.api('POST', '/api/settings', { formats });
+		const texts = async () => StreamInfo.getTexts(await StreamInfo.getInfo());
+		const info = async () => JSON.stringify((await StreamInfo.getInfo()).current);
+		try {
+			const json = await info();
+			for (const [date, text] of [
+				['D MMM YYYY', '24 Oct 2009'], ['MMM D, YYYY', 'Oct 24, 2009'], ['DD/MM/YYYY', '24/10/2009'],
+				['MM/DD/YYYY', '10/24/2009'], ['DD.MM.YYYY', '24.10.2009'], ['YYYY-MM-DD', '2009-10-24'],
+			]) {
+				assert.equal((await choose({ date, clock: '12h' })).code, 200);
+				assert.equal((await texts()).recorded, text);
+			}
+			assert.equal(await info(), json);
+			for (const wrong of [{ date: 'YYYY' }, { clock: '24' }, { week_start: 2 }, { week_start: '1' }, { other: 1 }]) assert.equal((await choose(wrong)).code, 400);
+
+			// Edited by hand
+			Object.assign(Config.data.formats, { date: 'nonsense', clock: 24 });
+			assert.equal((await texts()).recorded, '24 Oct 2009');
+			assert.match((await texts())['on-air-since'], /^\d\d:42$/);
+		} finally {
+			Config.data.formats = standard;
+		}
 	});
 
 	it('only writes what has changed, and tries a failed file again', async t => {
@@ -231,7 +258,7 @@ describe('stream info', () => {
 			assert.equal((await get('', renewed.data.key)).status, 200);
 
 			// Saving again keeps the address
-			await app.api('POST', '/api/settings', { stream_info: { web_enabled: true, clock: '12h' } });
+			await app.api('POST', '/api/settings', { stream_info: { web_enabled: true } });
 			assert.equal(Config.data.stream_info.key, renewed.data.key);
 			assert.equal((await app.api('POST', '/api/settings', { stream_info: { key: 'mine' } })).code, 400);
 		});

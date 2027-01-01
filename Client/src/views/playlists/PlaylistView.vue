@@ -443,14 +443,9 @@
 				</v-row>
 
 				<v-row class="mt-4">
-					<v-text-field
+					<OriginalDate
 						v-model="editingVideo.recorded_at"
-						type="date"
-						max="9999-12-31"
-						label="Original date"
-						:hint="`When this was recorded or broadcast.${editingVideo.source_type === 'local' ? '' : ' Empty uses the date from YouTube.'}`"
-						persistent-hint
-						clearable
+						:is-local="editingVideo.source_type === 'local'"
 					/>
 				</v-row>
 
@@ -601,6 +596,7 @@ import { useRoute, useRouter } from 'vue-router';
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
 import ItemMenu from '@/components/ItemMenu.vue';
 import MoveButtons from '@/components/MoveButtons.vue';
+import OriginalDate from '@/components/OriginalDate.vue';
 import SelectGameDialog from '@/composables/SelectGameDialog.vue';
 import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
 import { formatClock, formatLong } from '@/duration';
@@ -684,11 +680,9 @@ const getGameThumbnailURL = () => selectedGame.value?.thumbnail_url || placehold
 const getGameTitle = () => selectedGame.value?.title || 'N/A';
 const getGameID = () => selectedGame.value?.id || 'N/A';
 
-// A cleared date field is null or empty
-const recordedAt = computed(() => editingVideo.value.recorded_at || null);
 const hasNewDetails = computed(() => editingVideo.value.title !== originalEditingVideo.value.title ||
 	selectedGame.value?.id !== originalEditingVideo.value.gameId ||
-	recordedAt.value !== (originalEditingVideo.value.recorded_at ?? null));
+	editingVideo.value.recorded_at !== originalEditingVideo.value.recorded_at);
 
 const canSaveEdit = computed(() => {
 	if (!editingVideo.value || !originalEditingVideo.value) return false;
@@ -737,7 +731,7 @@ const editVideo = async videoId => {
 				json: {
 					title: editingVideo.value.title,
 					gameId: selectedGame.value?.id,
-					recorded_at: recordedAt.value,
+					recorded_at: editingVideo.value.recorded_at,
 				},
 			}).json();
 		}

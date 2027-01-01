@@ -1,5 +1,6 @@
 import { computed, onBeforeUnmount, reactive, ref } from 'vue';
 
+import { formatHeading, formatTime } from '@/formats';
 import ky, { getErrorMessage } from '@/ky';
 import { asyncEmit, socket } from '@/socket';
 import { sheet } from '@/touch';
@@ -39,9 +40,7 @@ export const join = (...parts) => parts.filter(Boolean).join(' · ');
 export const queueLength = computed(() => short(queue.value.items.reduce((sum, video) => sum + (video?.length || 0), 0)));
 export const timeLeft = computed(() => Math.max(0, length.value - progress.value));
 
-const clockFormat = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
-const dayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-export const playedAt = ({ played_at }) => (Date.parse(played_at) ? clockFormat.format(new Date(played_at)) : '');
+export const playedAt = ({ played_at }) => (Date.parse(played_at) ? formatTime(played_at) : '');
 
 // The end of the current video only moves when it is off by this much, so the rows do not change every second
 const END_TOLERANCE = 15 * 1000;
@@ -57,10 +56,10 @@ export const schedule = list => {
 	return list.map(video => {
 		const start = end;
 		end += (video?.length || 0) * 1000;
-		const day = dayFormat.format(start);
+		const day = formatHeading(start);
 		const isNewDay = day !== lastDay;
 		lastDay = day;
-		return { start: clockFormat.format(start), end: clockFormat.format(end), day: isNewDay ? day : '' };
+		return { start: formatTime(start), end: formatTime(end), day: isNewDay ? day : '' };
 	});
 };
 

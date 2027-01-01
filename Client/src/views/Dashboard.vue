@@ -1,5 +1,8 @@
 <template>
-	<div class="dash">
+	<div
+		class="dash"
+		:class="{ 'dash--12h': formats.clock === '12h' }"
+	>
 		<StarBanner />
 		<NowPlaying />
 		<section>
@@ -51,6 +54,7 @@ import QueueActions from '@/components/player/QueueActions.vue';
 import QueueDialogs from '@/components/player/QueueDialogs.vue';
 import Timeline from '@/components/player/Timeline.vue';
 import StarBanner from '@/components/StarBanner.vue';
+import { formats } from '@/formats';
 import { history, join, queue, queueLength, usePlayer } from '@/player';
 import { countVideos } from '@/utils';
 
