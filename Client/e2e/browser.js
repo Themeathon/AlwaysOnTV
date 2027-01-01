@@ -15,7 +15,7 @@ export function findBrowser() {
 
 // Runs in the page. Only looks at what the user can reach: the topmost open dialog, or else the page
 const PAGE_HELPERS = `window.e2e = {
-	visible: el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden',
+	visible: el => el.getClientRects().length > 0 && !el.closest('[inert]') && getComputedStyle(el).visibility !== 'hidden',
 	text: el => el.textContent.trim().replace(/\\s+/g, ' '),
 	scope: () => [...document.querySelectorAll('.v-dialog.v-overlay--active')].at(-1) ?? document,
 	button: text => [...e2e.scope().querySelectorAll('button, a.v-btn, .v-list-item, .v-tab, .v-expansion-panel-title')].find(el => e2e.visible(el) && !el.disabled && e2e.text(el) === text),
@@ -187,6 +187,12 @@ export async function launchBrowser(binary, profileDir) {
 
 				click: text => page.waitFor(`button "${text}"`, t => { const el = window.e2e.button(t); el?.click(); return Boolean(el); }, text),
 				clickOn: selector => page.waitFor(selector, s => { const el = [...window.e2e.scope().querySelectorAll(s)].find(window.e2e.visible); el?.click(); return Boolean(el); }, selector),
+
+				toggle: label => page.waitFor(`the switch "${label}"`, text => {
+					const input = [...document.querySelectorAll('.v-switch')].find(el => !el.closest('[inert]') && el.textContent.includes(text))?.querySelector('input');
+					input?.click();
+					return Boolean(input);
+				}, label),
 
 				fill: (label, text) => page.waitFor(`field "${label}"`, (l, t) => {
 					const el = window.e2e.field(l);
