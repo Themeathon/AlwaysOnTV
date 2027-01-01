@@ -722,6 +722,38 @@ describe('Dashboard.vue with damaged entries', () => {
 	});
 });
 
+describe('Dashboard.vue planned random videos', () => {
+	it('lists them after the queue with their times, but not as a part of it', async () => {
+		const video = (id, length) => ({ id, title: id, length, game: { title: 'Celeste' } });
+		const planned = { count: 11, items: Array.from({ length: 10 }, (_, i) => video(`random-${i}`, 600)) };
+		mocks.kyGet.mockImplementation(() => ({ current_video: { id: 'now', play_id: 'p', length: 60 }, items: [video('queued', 300)], planned }));
+		mocks.asyncEmit.mockResolvedValue({ playerActive: true });
+		const wrapper = await mountWithVuetify(Dashboard);
+		await flushPromises();
+
+		const list = wrapper.find('.planned');
+		const rows = list.findAll('.slot');
+		expect(rows).toHaveLength(10);
+		expect(rows[0].text()).toContain('Random');
+		expect(list.text()).toContain('And 1 more random video');
+		const end = text => text.match(/to (\d\d:\d\d)/)[1];
+		expect(rows[0].find('time').text().slice(0, 5)).toBe(end(wrapper.find('.slot time').text()));
+		expect(list.findAll('button')).toEqual([]);
+		expect(wrapper.find('.dash-head').text()).toContain('1 video · 5 min');
+
+		// The queue runs empty
+		mocks.triggerSocketEvent('queue_history_update', { queue: { current_video: {}, items: [] }, history: { items: [] } });
+		await flushPromises();
+		expect(wrapper.find('.planned').exists()).toBe(true);
+		expect(wrapper.text()).not.toContain('Nothing is planned after this.');
+
+		mocks.triggerSocketEvent('plan_update', { count: 0, items: [] });
+		await flushPromises();
+		expect(wrapper.find('.planned').exists()).toBe(false);
+		expect(wrapper.text()).toContain('Nothing is planned after this.');
+	});
+});
+
 describe('Dashboard.vue star banner', () => {
 	const open = async (played, star_prompt_seen) => {
 		const items = Array.from({ length: played }, (_, i) => ({ id: `vid-${i}`, title: 'Sample Video' }));

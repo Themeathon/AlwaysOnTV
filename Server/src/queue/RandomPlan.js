@@ -1,13 +1,17 @@
 import PlaylistDatabase from '#db/PlaylistDatabase.js';
 import RandomPlaylistDatabase from '#db/RandomPlaylistDatabase.js';
+import VideoDatabase from '#db/VideoDatabase.js';
 import Config from '#utils/Config.js';
 import { PATHS } from '#utils/Paths.js';
 
+import Socket from '../Socket.js';
 import AbstractQueue from './AbstractQueue.js';
 
 const PLANNED_SECONDS = 24 * 60 * 60;
 // Short clips would otherwise fill thousands of lines
 export const MAX_PLANNED = 200;
+// The dashboard only says how many more there are
+const PREVIEW_LENGTH = 10;
 
 // What is drawn as one: a single video, or a playlist with all its videos
 const loadGroups = {
@@ -31,6 +35,20 @@ class RandomPlan extends AbstractQueue {
 			drawn: [],
 			// { id, group }
 			items: [],
+		};
+	}
+
+	onQueueChange() {
+		Socket.broadcastPlan();
+	}
+
+	// For the dashboard. Without file_path, and empty until the plan follows the current settings.
+	async getPreview() {
+		const planned = this.mode && this.mode === this.getData().mode ? this.getAll().slice(0, MAX_PLANNED) : [];
+		const videos = await Promise.all(planned.slice(0, PREVIEW_LENGTH).map(({ id }) => VideoDatabase.getVideo(id)));
+		return {
+			count: planned.length,
+			items: videos.filter(Boolean).map(({ id, title, length, thumbnail_url, game }) => ({ id, title, length, thumbnail_url, game })),
 		};
 	}
 
@@ -66,7 +84,10 @@ class RandomPlan extends AbstractQueue {
 			}
 		}
 
-		if (JSON.stringify(this.db.data) !== before) await this.save();
+		if (JSON.stringify(this.db.data) !== before) {
+			await this.save();
+			this.onQueueChange();
+		}
 		return items[0]?.id !== oldFirst;
 	}
 

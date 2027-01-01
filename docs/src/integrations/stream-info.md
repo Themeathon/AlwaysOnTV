@@ -134,7 +134,7 @@ The link needs both switches. While one of them is off, it answers with the erro
 
 ### Random videos
 
-While the schedule is on, Always On TV chooses random videos up to 24 hours ahead, with at most 200 of them in the schedule. They really play in that order. A video doesn't come again until every other video of the Random Playlist had its turn.
+While the schedule is on, Always On TV chooses random videos up to 24 hours ahead, with at most 200 of them in the schedule. They really play in that order. The dashboard shows the next 10 below the queue, marked with **Random**. They aren't part of the queue, so you can't move them, and **Clear** doesn't remove them. A video doesn't come again until every other video of the Random Playlist had its turn.
 
 Videos that you queue always play first, and the random ones move back. If you take a planned video out of the Random Playlist, only that one disappears from the schedule.
 

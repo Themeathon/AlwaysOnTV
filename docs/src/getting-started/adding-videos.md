@@ -33,7 +33,7 @@ When you put more videos into the folder, click the button again. It only adds t
 
 Point at a video or playlist and click the playlist icon with the play symbol to put it in the queue. On a touch screen, tap **Queue** below it.
 
-The **Dashboard** shows what's playing, what's next and what has already played. You can also pause, skip or jump to another point in the video there. The queue is grouped by day, and every video has its start and end time next to it. Click **Video**, **Playlist** or **Random** above the queue to add something. On a phone, they are behind **Add**. In smaller windows and on phones, the queue and the history are two tabs.
+The **Dashboard** shows what's playing, what's next and what has already played. You can also pause, skip or jump to another point in the video there. The queue is grouped by day, and every video has its start and end time next to it. Click **Video**, **Playlist** or **Random** above the queue to add something. On a phone, they are behind **Add**. While the [schedule](../integrations/stream-info.md#schedule) is on, the next random videos are listed below the queue. In smaller windows and on phones, the queue and the history are two tabs.
 
 If you delete a video from your library, it also disappears from the queue. A video that is playing right now keeps playing.
 

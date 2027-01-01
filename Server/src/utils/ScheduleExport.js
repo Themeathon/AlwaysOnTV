@@ -12,6 +12,7 @@ import StreamInfo from '#utils/StreamInfo.js';
 
 import RandomPlan, { MAX_PLANNED } from '../queue/RandomPlan.js';
 import VideoQueue from '../queue/VideoQueue.js';
+import Socket from '../Socket.js';
 
 export const SCHEDULE_PATH = path.join(PATHS.streamInfoDir, 'schedule.json');
 
@@ -66,6 +67,8 @@ export default class ScheduleExport {
 		const queued = VideoQueue.getAll().reduce((sum, video) => sum + (video.length || 0), 0);
 		const isNewFirst = await RandomPlan.update(timeLeft + queued, playing.id);
 		if (isNewFirst && !VideoQueue.hasItems()) VideoQueue.prefetchUpcomingVideos();
+		// A planned video may have a new title
+		Socket.broadcastPlan();
 		if (!this.isEnabled) {
 			this.latest = null;
 			this.content = '';

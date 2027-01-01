@@ -12,6 +12,7 @@ import ScheduleExport from '#utils/ScheduleExport.js';
 
 import VideoDatabase from './db/VideoDatabase.js';
 import HistoryQueue from './queue/HistoryQueue.js';
+import RandomPlan from './queue/RandomPlan.js';
 import VideoQueue from './queue/VideoQueue.js';
 
 // A leading player that is silent for this long (stalled, blocked) hands over to another one that plays
@@ -99,6 +100,7 @@ export default class Socket {
 			}
 			this.broadcastObsState();
 			ScheduleExport.request();
+			this.broadcastPlan();
 		};
 
 		this.io.on('connection', socket => {
@@ -291,6 +293,23 @@ export default class Socket {
 		});
 	}
 
+	static async broadcastPlan() {
+		if (!this.io) return;
+
+		try {
+			const request = this.planRequest = Symbol('plan');
+			const plan = await RandomPlan.getPreview();
+			const content = JSON.stringify(plan);
+			// A later call has newer data
+			if (!this.io || request !== this.planRequest || content === this.sentPlan) return;
+
+			this.sentPlan = content;
+			this.io.to(PASSWORD_ROOM).emit('plan_update', plan);
+		} catch (error) {
+			pino.error({ err: error }, 'Socket: Could not send the planned videos');
+		}
+	}
+
 	static async close() {
 		Config.onChange = undefined;
 		if (this.io) {
@@ -300,6 +319,7 @@ export default class Socket {
 		this.playerSockets.clear();
 		this.obsPlayers.clear();
 		this.sentObsState = undefined;
+		this.sentPlan = undefined;
 		this.leader = {};
 		this.playback = null;
 		this.playersLeftAt = 0;
