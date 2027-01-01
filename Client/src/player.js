@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, reactive, ref } from 'vue';
 import ky, { getErrorMessage } from '@/ky';
 import { asyncEmit, socket } from '@/socket';
 import { sheet } from '@/touch';
+import { countVideos } from '@/utils';
 
 // Queue, history and playback, shared by the parts of the dashboard. Only kept up to date between usePlayer() and its unmount.
 export const queue = ref({ items: [] });
@@ -30,7 +31,6 @@ export const short = seconds => {
 };
 // Local videos have no length until they were scanned or played
 export const lengthOf = video => (video?.length ? short(video.length) : 'Unknown length');
-export const countOf = list => `${list.length} ${list.length === 1 ? 'video' : 'videos'}`;
 export const gameOf = video => video?.game?.title || video?.gameId;
 export const join = (...parts) => parts.filter(Boolean).join(' · ');
 export const queueLength = computed(() => short(queue.value.items.reduce((sum, video) => sum + (video?.length || 0), 0)));
@@ -100,8 +100,8 @@ export const addVideos = async videos => {
 			reason ??= await getErrorMessage(error);
 		}
 	}
-	if (!failed.length) say(`Successfully added ${countOf(videos)} to queue.`);
-	else say(`Added ${videos.length - failed.length} of ${countOf(videos)} to queue. Failed: ${failed.slice(0, 3).join(', ')}${failed.length > 3 ? ` and ${failed.length - 3} more` : ''}. ${reason}`);
+	if (!failed.length) say(`Successfully added ${countVideos(videos.length)} to queue.`);
+	else say(`Added ${videos.length - failed.length} of ${countVideos(videos.length)} to queue. Failed: ${failed.slice(0, 3).join(', ')}${failed.length > 3 ? ` and ${failed.length - 3} more` : ''}. ${reason}`);
 };
 
 // A skip waits up to 15 seconds for the next video

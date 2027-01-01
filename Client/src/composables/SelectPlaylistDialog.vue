@@ -82,7 +82,7 @@
 							</v-list-item-title>
 
 							<v-list-item-subtitle>
-								{{ item.videoCount }} {{ item.videoCount === 1 ? 'video' : 'videos' }} · {{ getPlaylistLengthFormatted(item.playlistLength) }}
+								{{ countVideos(item.videoCount) }} · {{ getPlaylistLengthFormatted(item.playlistLength) }}
 							</v-list-item-subtitle>
 
 							<template #prepend>
@@ -145,6 +145,7 @@ import { computed, ref } from 'vue';
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
 import { formatClock } from '@/duration';
 import ky from '@/ky';
+import { countVideos } from '@/utils';
 
 const emit = defineEmits(['selectPlaylist']);
 const loading = ref(false);

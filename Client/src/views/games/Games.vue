@@ -151,7 +151,7 @@
 								ID: {{ item.id }}
 							</div>
 							<div class="clamp-1">
-								{{ item.videoCount }} {{ item.videoCount === 1 ? 'video' : 'videos' }}
+								{{ countVideos(item.videoCount) }}
 							</div>
 						</div>
 						<div
@@ -210,7 +210,7 @@
 						</v-list-item-title>
 
 						<v-list-item-subtitle class="mt-1">
-							{{ item.videoCount }} {{ item.videoCount === 1 ? 'video' : 'videos' }} · Twitch ID {{ item.id }}
+							{{ countVideos(item.videoCount) }} · Twitch ID {{ item.id }}
 						</v-list-item-subtitle>
 
 						<template #append>
@@ -421,7 +421,7 @@ import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
 import ky, { getErrorMessage, isLoading } from '@/ky';
 import { useRowDrag } from '@/rowDrag';
 import { openSheet, useTouch } from '@/touch';
-import { debounce } from '@/utils';
+import { countVideos, debounce } from '@/utils';
 
 const createGameDialog = ref(false);
 const isTouch = useTouch();
@@ -580,7 +580,7 @@ const addNewGame = async category => {
 	}
 };
 
-const sheetFor = item => ({ title: item.title, info: `${item.videoCount} ${item.videoCount === 1 ? 'video' : 'videos'} · Twitch ID ${item.id}`, actions: actionsFor(item) });
+const sheetFor = item => ({ title: item.title, info: `${countVideos(item.videoCount)} · Twitch ID ${item.id}`, actions: actionsFor(item) });
 
 const actionsFor = item => {
 	const position = games.value.findIndex(({ id }) => id === item.id);

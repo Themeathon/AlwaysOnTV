@@ -1,6 +1,6 @@
 <template>
 	<v-alert
-		v-if="isOpen"
+		v-if="permanent || isOpen"
 		color="primary"
 		variant="tonal"
 		density="compact"
@@ -14,7 +14,9 @@
 		<div class="d-flex flex-wrap align-center ga-2">
 			<span class="flex-grow-1">
 				<strong>Do you like Always On TV?</strong>
-				A star on GitHub helps others find it. We only ask once.
+				A star on GitHub helps others find it.<template v-if="!permanent">
+					We only ask once.
+				</template>
 			</span>
 			<v-btn
 				color="primary"
@@ -29,6 +31,7 @@
 				Star on GitHub
 			</v-btn>
 			<v-btn
+				v-if="!permanent"
 				variant="text"
 				size="small"
 				@click="close"
@@ -45,6 +48,9 @@ import { ref, watch } from 'vue';
 import ky from '@/ky';
 import { history } from '@/player';
 import { REPO_URL } from '@/utils';
+
+// The settings always show it, the dashboard asks once
+const { permanent } = defineProps({ permanent: Boolean });
 
 const isOpen = ref(false);
 
