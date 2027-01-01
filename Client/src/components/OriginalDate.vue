@@ -8,6 +8,7 @@
 		persistent-hint
 		clearable
 		@input="readTyped"
+		@paste="readPasted"
 		@update:model-value="date => save(date && adapter.toISO(date))"
 	/>
 </template>
@@ -43,5 +44,14 @@ const readTyped = ({ target }) => {
 	const [year, month, day] = ['YYYY', 'MM', 'DD'].map(part => parts[order.indexOf(part)]);
 	if (!target.value) save(null);
 	else if (year?.length === 4 && month?.length === 2 && day?.length === 2) save(`${year}-${month}-${day}`);
+};
+
+// 2016-03-14 means the same day in every format, but its digits would be read in the order of the chosen one
+const readPasted = event => {
+	const day = event.clipboardData.getData('text').trim();
+	if (!/^[12]\d{3}-\d{2}-\d{2}$/.test(day) || new Date(day).toJSON()?.slice(0, 10) !== day) return;
+
+	event.preventDefault();
+	save(day);
 };
 </script>

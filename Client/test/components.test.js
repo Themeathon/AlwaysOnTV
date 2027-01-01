@@ -548,6 +548,17 @@ describe('OriginalDate.vue', () => {
 		expect((await open('2016-04-03')).wrapper.text()).not.toContain('Apr');
 	});
 
+	it('reads a pasted YYYY-MM-DD in every format', async () => {
+		for (const date of ['D MMM YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD']) {
+			formats.date = date;
+			const field = await open('2020-01-01');
+			await field.input.trigger('paste', { clipboardData: { getData: () => ' 2016-03-14 ' } });
+			await field.leave();
+			expect(field.saved()).toBe('2016-03-14');
+			expect(field.input.element.value).toBe({ 'D MMM YYYY': '14/03/2016', 'MM/DD/YYYY': '03/14/2016', 'YYYY-MM-DD': '2016-03-14' }[date]);
+		}
+	});
+
 	it('goes back to the last date after a mistake, and can be emptied', async () => {
 		const field = await open('2016-03-14');
 		await field.input.setValue('');
