@@ -40,6 +40,8 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		return (await res.json()).data;
 	};
 
+	const toggleKey = label => page.eval(l => window.e2e.field(l).closest('.v-input').querySelector('.v-input__append .v-icon').click(), label);
+
 	// These two run in the page
 	const pressK = () => { window.dispatchEvent(new KeyboardEvent('keypress', { key: 'k' })); };
 	// Exactly these bars exist, the video fills the room they leave, and nothing scrolls
@@ -563,12 +565,11 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		await page.eval(confirmAll);
 		await page.click('Create player link');
 		assert.equal(await page.value('Player link'), `${url}/video?key=••••••••`);
-		const toggleKey = () => page.eval(() => window.e2e.field('Player link').closest('.v-input').querySelector('.v-input__append .v-icon').click());
-		await toggleKey();
+		await toggleKey('Player link');
 		await page.waitFor('the key', () => !window.e2e.field('Player link').value.includes('•'));
 		const link = await page.value('Player link');
 		assert.ok(link.startsWith(`${url}/video?key=`), link);
-		await toggleKey();
+		await toggleKey('Player link');
 		await page.waitFor('the hidden key', () => window.e2e.field('Player link').value.includes('•'));
 
 		const [href, dragged] = await page.eval(() => {
@@ -596,7 +597,7 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		await page.mouseUp(copyButton);
 		assert.equal(await page.waitFor('the copied link', () => window.copied), link);
 		await page.see('Copied.');
-		await toggleKey();
+		await toggleKey('Player link');
 
 		const obs = await launchBrowser(browserPath, path.join(tmpDir, 'obs-profile'));
 		try {
@@ -665,6 +666,9 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		}
 		await page.see('Save to get the address.');
 		await page.click('Save');
+		assert.equal(await page.value('Address'), `${url}/api/stream-info?key=••••••••`);
+		await toggleKey('Address');
+		await page.waitFor('the key', () => !window.e2e.field('Address').value.includes('•'));
 		const address = await page.value('Address');
 		assert.equal(await page.value('Folder'), path.dirname(info('title.txt')));
 
