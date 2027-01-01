@@ -6,10 +6,10 @@ Always On TV keeps your stream running around the clock. You give it YouTube vid
 
 - **[Play your videos](getting-started/adding-videos.md):** queue YouTube videos, whole playlists and files from your own machine.
 - **[Run in OBS](obs/player.md):** the player is a normal browser source, so it also works in apps like Streamlabs and Meld.
-- **[Look after your stream](obs/automation.md):** restart it on a schedule, bring it back when it breaks and switch to another scene when videos stop playing. *(next release)*
+- **[Look after your stream](obs/automation.md):** restart it on a schedule, bring it back when it breaks and switch to another scene when videos stop playing.
 - **[Update your Twitch channel](integrations/twitch.md):** the title and game follow the current video.
 - **[Update your YouTube stream](integrations/youtube.md):** the title follows the current video here too.
-- **[Message you on Discord](integrations/discord.md):** find out right away when something needs your attention. *(next release)*
+- **[Message you on Discord](integrations/discord.md):** find out right away when something needs your attention.
 
 ## Where to start
 

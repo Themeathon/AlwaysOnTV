@@ -2,9 +2,6 @@
 
 Always On TV can restart your stream on a schedule, bring it back when it breaks and switch to another scene when videos stop playing. All of this runs through the player in OBS, so you don't have to install anything else. Everything is off until you turn it on.
 
-> [!NOTE]
-> Stream automation will be part of the next release and is not in version 2.4.1 yet. If you want to use it now, [install from source](../getting-started/installation.md#install-from-source).
-
 ## Give the player permission
 
 1. In OBS, open the properties of your browser source and set **Page permissions** to **Full access to OBS**.
@@ -18,14 +15,14 @@ Always On TV can restart your stream on a schedule, bring it back when it breaks
 
 YouTube only saves recordings of streams under 12 hours, and Twitch ends every stream after 48 hours. A regular restart keeps you below these limits.
 
-Turn on **Restart the stream on a schedule** and choose how long your stream may run:
+Turn on **Restart the stream on a schedule** and choose how long your stream may run. The recommended times are also shown right below the fields:
 
-| Platform | Good value |
+| Platform | Recommended time |
 | --- | --- |
 | YouTube | 11 hours 55 minutes |
 | Twitch | 47 hours 55 minutes |
 
-You can also set how many seconds the stream stays offline before it starts again. The time counts from the moment your stream went live. If it has already been live for longer, it restarts right after you save.
+Under **Stay offline before starting again**, you set how many seconds the stream stays off before it starts again. The restart time counts from the moment your stream went live. If it has already been live for longer, it restarts right after you save.
 
 If you don't want to cut a video off, turn on **Wait until the current video has ended**. You then also set how long it may wait at most. Pick a shorter restart time in that case, so that the wait still fits below the limit.
 

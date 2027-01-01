@@ -1,6 +1,6 @@
 # Adding videos
 
-Everything you add ends up in your library. From there you can queue it, sort it into playlists or let Always On TV pick from it at random.
+Everything you add ends up in your library. From there you can queue it, sort it into playlists or let Always On TV pick from it at random. On a phone, some of the buttons on this page have shorter names, such as **YouTube** instead of **Add YouTube video**.
 
 ## YouTube videos
 
@@ -31,8 +31,16 @@ When you put more videos into the folder, click the button again. It only adds t
 
 ## Queue your videos
 
-Click the clock icon on a video or playlist to put it in the queue. On a phone, you'll find **Queue Video** and **Queue Playlist** in the ⋮ menu.
+Point at a video or playlist and click the playlist icon with the play symbol to put it in the queue. On a touch screen, tap **Queue** below it.
 
-The **Dashboard** shows what's playing, what's next and what has already played. You can skip videos there, drag them into a different order or fill the queue with random ones.
+The **Dashboard** shows what's playing, what's next and what has already played. You can also pause, skip or jump to another point in the video there. The queue is grouped by day, and every video has its start and end time next to it. Click **Video**, **Playlist** or **Random** above the queue to add something. On a phone, they are behind **Add**. In smaller windows and on phones, the queue and the history are two tabs.
+
+## Change the order
+
+To move a video in the queue, drag its row up or down. The start times change while you drag, so you see right away when everything will play. Press Escape or let go outside the list, and the video goes back to its place.
+
+Touch screens have up and down buttons on every row instead. To move a video further, open the ⋮ menu of the video and choose **Move To Top**, **Move To Bottom** or **Edit Position**.
+
+In your own playlists, you can also drag the videos, use the up and down buttons or choose **Edit Position**. The order of the Random Playlist doesn't matter, so you can't change it.
 
 Next, choose [how your videos play](playback.md) or go straight to [adding the player to OBS](../obs/player.md).
