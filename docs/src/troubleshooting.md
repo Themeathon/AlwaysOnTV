@@ -15,7 +15,7 @@ Do you have [your own video files](getting-started/adding-videos.md#your-own-vid
 ## The player in OBS
 
 - **It's black or shows the login:** [log in again](obs/player.md#log-in) through **Interact**.
-- **The navigation bar is back:** open **Interact**, click on the player and press `k`.
+- **The sidebar is back:** open **Interact**, click on the player and press `k`.
 - **It's frozen or looks outdated:** open the properties of the source and click **Refresh cache of current page**.
 - **There's no sound:** tick **Control audio via OBS** in the properties and check that the source isn't muted in the mixer.
 

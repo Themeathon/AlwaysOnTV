@@ -10,10 +10,10 @@ Always On TV can change the title of your YouTube live stream along with the cur
 6. Paste the Client ID and the Client Secret, then save.
 7. Click **Connect With YouTube**. Google warns you that the app isn't verified. That's fine, because it's your own app.
 
+The red **How to set up YouTube** panel on that page lists the steps too, with links to the right places at Google.
+
 > [!NOTE]
 > Google only accepts redirect URIs with `localhost` or https. The easiest way is to connect from a browser on the machine that runs Always On TV. If you open it through your own https address, use that address in step 4 instead.
->
-> In version 2.4.1, the settings are under Settings > Streaming Services > YouTube.
 
 ## Change the title
 

@@ -6,7 +6,7 @@ Open a terminal in your Always On TV folder and run:
 npm start
 ```
 
-Now open [http://localhost:8085](http://localhost:8085) in your browser and log in.
+Now open [http://localhost:8085](http://localhost:8085) in your browser, enter the password and click **Log in**.
 
 > [!IMPORTANT]
 > The default password is **`AlwaysOnTV`**. Please [change it](#change-the-password) right away.
@@ -21,16 +21,19 @@ Open Settings > Web Password, enter a new password and save. If you're the only 
 
 Players that are already set up, such as the one in OBS, ask for the new password once. If you ever forget it, see [Troubleshooting](../troubleshooting.md#you-forgot-your-password).
 
+## Find your way around
+
+The sidebar on the left takes you to every page. If you need more room, click the button at the top of it. The sidebar then only shows icons, and you see the name of a page when you point at its icon. Click the button again to bring the names back. Your browser remembers your choice.
+
+On a phone or in a narrow window, the pages are at the bottom of the screen instead. **Video Player**, **Help & Discussions** and **Support us on Ko-fi** are in the ⋮ menu at the top right.
+
 ## Use your phone or another computer
 
 You can control Always On TV from any device in your network. Open `http://192.168.1.50:8085` there, but with the IP address of the machine that runs it. If the page doesn't load, check that the firewall on that machine allows port 8085.
 
 ## Find a setting
 
-The settings have a search bar at the top. Type what you're looking for, and matching settings are highlighted. An orange dot marks a page with unsaved changes, and a red one means that something is missing there. **Open Guide** at the bottom takes you to the matching page of this guide.
-
-> [!NOTE]
-> The search, the dots and the guide button come with the next release and are not in version 2.4.1 yet.
+The settings have a search bar at the top. Type what you're looking for, and matching settings are highlighted. A yellow dot marks a page with unsaved changes, and a red one means that something is missing there. **Open Guide** at the bottom (just **Guide** on a phone) takes you to the matching page of this guide.
 
 ## Where your data is stored
 

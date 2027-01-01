@@ -9,10 +9,9 @@ Connect your Twitch channel, and its title and game change along with the curren
 5. Paste the Client ID and the Client Secret, then save.
 6. Click **Connect With Twitch** and confirm.
 
-Treat the Client Secret like a password and don't share it.
+You'll also find the steps in the purple **How to set up Twitch** panel on that page.
 
-> [!NOTE]
-> In version 2.4.1, this is under Settings > Streaming Services > Twitch.
+Treat the Client Secret like a password and don't share it.
 
 ## Change the title
 
