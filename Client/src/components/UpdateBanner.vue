@@ -18,6 +18,25 @@
 	</v-alert>
 
 	<v-alert
+		v-if="backup && backup.path !== closedBackup"
+		color="success"
+		variant="tonal"
+		icon="mdi-check-circle-outline"
+		density="compact"
+		class="ma-2"
+		closable
+		@click:close="closeBackupNotice"
+	>
+		AlwaysOnTV was updated. Your data from before{{ backup.from_version ? ` (v${backup.from_version})` : '' }} is saved in
+		<code class="text-break">{{ backup.path }}</code>.
+		<a
+			:href="GO_BACK_URL"
+			target="_blank"
+			rel="noopener"
+		>How to go back</a>
+	</v-alert>
+
+	<v-alert
 		v-if="update?.update_available"
 		color="primary"
 		variant="tonal"
@@ -87,6 +106,18 @@
 		</div>
 
 		<div
+			v-if="update.can_auto_update && update.latest_version.includes('-')"
+			class="text-caption mt-1"
+		>
+			This is a beta version. Auto Update first saves your data in the folder <code>backups</code>, so you can go back to v{{ update.current_version }}.
+			<a
+				:href="GO_BACK_URL"
+				target="_blank"
+				rel="noopener"
+			>How to go back</a>
+		</div>
+
+		<div
 			v-if="releaseUpdate.error.value"
 			class="text-caption text-error mt-1"
 		>
@@ -102,7 +133,7 @@
 			<v-card-title>Auto Update to {{ update?.latest_version }}</v-card-title>
 			<v-card-text>
 				<p class="mb-2">
-					AlwaysOnTV will automatically back up your <code>data/</code> folder, download and verify
+					AlwaysOnTV will save a copy of your <code>data/</code> folder in <code>backups/</code>, download and verify
 					<strong>{{ update?.latest_version }}</strong>, migrate your database and settings if needed, and restart.
 				</p>
 				<p class="text-caption text-medium-emphasis">
@@ -157,6 +188,9 @@
 							Run <code>npm run setup</code> and start AlwaysOnTV with <code>npm start</code>. Any schema changes migrate automatically on startup.
 						</li>
 					</ol>
+					<p class="mt-2">
+						Keep the old folder. With it you can go back if something doesn't work.
+					</p>
 				</template>
 			</v-card-text>
 			<v-card-actions>
@@ -183,12 +217,13 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 
 import emitter from '@/event-bus';
 import ky from '@/ky';
 import { useReleaseUpdate } from '@/releaseUpdate';
 import { useTouch } from '@/touch';
+import { GO_BACK_URL } from '@/utils';
 
 // Only asks the local server, which itself checks GitHub every hour
 const REFRESH_INTERVAL = 60 * 60 * 1000;
@@ -200,7 +235,14 @@ const confirmAutoDialog = ref(false);
 const manualDialog = ref(false);
 const rollbackDismissed = ref(false);
 const releaseUpdate = useReleaseUpdate();
+const backup = computed(() => releaseUpdate.status.value?.last_backup);
+const closedBackup = ref(localStorage.getItem('closed_backup_notice'));
 let timer = null;
+
+const closeBackupNotice = () => {
+	closedBackup.value = backup.value.path;
+	localStorage.setItem('closed_backup_notice', backup.value.path);
+};
 
 const fetchUpdate = async () => {
 	try {

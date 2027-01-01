@@ -1,5 +1,6 @@
 export const REPO_URL = 'https://github.com/Themeathon/AlwaysOnTV';
 export const GUIDE_URL = 'https://themeathon.github.io/AlwaysOnTV/';
+export const GO_BACK_URL = `${GUIDE_URL}getting-started/updating.html#go-back-to-an-older-version`;
 
 export const countVideos = count => `${count} ${count === 1 ? 'video' : 'videos'}`;
 export const listTitles = titles => `${titles.slice(0, 3).join(', ')}${titles.length > 3 ? ` and ${titles.length - 3} more` : ''}`;

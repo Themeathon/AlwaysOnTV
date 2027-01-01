@@ -1157,8 +1157,13 @@
 									label="Also offer beta versions"
 								/>
 								<div class="text-caption text-medium-emphasis">
-									Beta versions bring new features early, but may still have bugs. You can't easily go back to an older version,
-									since it may not be able to read your data anymore.
+									Beta versions bring new features early, but may still have bugs. Auto Update saves a copy of your data in the folder
+									<code>backups</code> first, so you can go back to your older version.
+									<a
+										:href="GO_BACK_URL"
+										target="_blank"
+										rel="noopener"
+									>How to go back</a>
 								</div>
 							</SettingItem>
 
@@ -1407,7 +1412,7 @@ import { savePassword } from '@/password';
 import { useSelfUpdate } from '@/selfUpdate';
 import { useSettingsSearch } from '@/settingsSearch';
 import { state } from '@/socket';
-import { GUIDE_URL } from '@/utils';
+import { GO_BACK_URL, GUIDE_URL } from '@/utils';
 
 const selfUpdate = useSelfUpdate();
 

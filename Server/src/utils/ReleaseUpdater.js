@@ -57,6 +57,18 @@ function readRollbackNotice() {
 	}
 }
 
+// The copy of the data that index.js made right before it installed the running version
+export function findBackup(version, backupsDir = PATHS.backupsDir) {
+	if (!fs.existsSync(backupsDir)) return null;
+
+	const [backup] = fs.readdirSync(backupsDir)
+		// Versions up to 3.0.0-beta.1 left out where the update came from
+		.map(name => name.match(/^pre-v?(.+?)(?:-from-(.+))?-(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z)$/))
+		.filter(match => match?.[1] === version)
+		.sort((a, b) => b[3].localeCompare(a[3]));
+	return backup ? { path: path.join(backupsDir, backup[0]), from_version: backup[2] ?? null } : null;
+}
+
 export default class ReleaseUpdater {
 	static status = {
 		running: false,
@@ -65,6 +77,7 @@ export default class ReleaseUpdater {
 		target_version: null,
 		restarting: false,
 		last_rollback: readRollbackNotice(),
+		last_backup: findBackup(UpdateChecker.currentVersion),
 	};
 
 	static start() {
@@ -85,6 +98,7 @@ export default class ReleaseUpdater {
 			target_version: release.version,
 			restarting: false,
 			last_rollback: null,
+			last_backup: this.status.last_backup,
 		};
 		fs.rmSync(ROLLBACK_FILE, { force: true });
 
