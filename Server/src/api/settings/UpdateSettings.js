@@ -1,6 +1,7 @@
 import Joi from 'joi';
 
 import Config, { LocalMediaConfig, TwitchConfig, YouTubeConfig } from '#utils/Config.js';
+import { CLOCK_FORMATS, DATE_FORMATS } from '#utils/Formats.js';
 import { DISCORD_ID_PATTERN, WEBHOOK_PATTERN } from '#utils/Notifier.js';
 import UpdateChecker from '#utils/UpdateChecker.js';
 
@@ -29,6 +30,11 @@ class UpdateSettings extends AbstractEndpoint {
 				youtube_playback_mode: Joi.string().valid('stream', 'download'),
 				local_media_fallback: Joi.bool(),
 				star_prompt_seen: Joi.bool(),
+				formats: Joi.object({
+					date: Joi.string().valid(...DATE_FORMATS),
+					clock: Joi.string().valid(...CLOCK_FORMATS),
+					week_start: Joi.number().valid(0, 1, 6),
+				}).unknown(false),
 				local_base_paths: Joi.array().items(Joi.string().allow('')).optional(),
 				obs: Joi.object({
 					restart_enabled: Joi.bool(),
@@ -60,7 +66,6 @@ class UpdateSettings extends AbstractEndpoint {
 					files_enabled: Joi.bool(),
 					web_enabled: Joi.bool(),
 					schedule_enabled: Joi.bool(),
-					clock: Joi.string().valid('24h', '12h'),
 					template: Joi.string().max(300).allow(''),
 				}).unknown(false),
 				password_enabled: Joi.bool(),
@@ -82,6 +87,7 @@ class UpdateSettings extends AbstractEndpoint {
 				'youtube_playback_mode',
 				'local_media_fallback',
 				'star_prompt_seen',
+				'formats',
 				'local_base_paths',
 				'obs',
 				'notifications',
@@ -111,6 +117,7 @@ class UpdateSettings extends AbstractEndpoint {
 				youtube_playback_mode,
 				local_media_fallback,
 				star_prompt_seen,
+				formats,
 				local_base_paths,
 				obs,
 				notifications,
@@ -140,6 +147,7 @@ class UpdateSettings extends AbstractEndpoint {
 			Config.localMediaFallback = local_media_fallback;
 			Config.starPromptSeen = star_prompt_seen;
 			LocalMediaConfig.localBasePaths = local_base_paths;
+			Config.update('formats', formats);
 			Config.update('obs', obs);
 			Config.update('notifications', notifications);
 			Config.update('stream_info', stream_info);
@@ -168,6 +176,7 @@ class UpdateSettings extends AbstractEndpoint {
 					youtube_playback_mode,
 					local_media_fallback,
 					star_prompt_seen,
+					formats,
 					local_base_paths,
 					obs,
 					password_enabled,

@@ -5,6 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import VideoDatabase from '#db/VideoDatabase.js';
 import Config from '#utils/Config.js';
+import { formatDay, formatTime } from '#utils/Formats.js';
 import { PATHS } from '#utils/Paths.js';
 import pino from '#utils/Pino.js';
 
@@ -39,16 +40,6 @@ function formatQueueLength(seconds) {
 	return `${hours ? `${hours} h ` : ''}${Math.floor(seconds / 60) % 60} min`;
 }
 
-function formatTime(date) {
-	const time = Config.data.stream_info.clock === '12h'
-		? new Date(date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
-		: new Date(date).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-	// Many fonts lack the narrow space before AM and PM
-	return time.replace(/\s/g, ' ');
-}
-
-// 2016-03-14 → "14 Mar 2016"
-const formatDate = day => new Date(day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 // The day in the time zone of the server, as YYYY-MM-DD
 const toDay = date => new Date(date).toLocaleDateString('sv-SE');
 
@@ -207,8 +198,8 @@ export default class StreamInfo {
 			'elapsed': format(current?.elapsed, formatLength),
 			'remaining': format(current?.remaining, formatLength),
 			'ends-at': format(current?.ends_at, formatTime),
-			'recorded': format(current?.recorded_at, formatDate),
-			'published': format(current?.published_at, date => formatDate(toDay(date))),
+			'recorded': format(current?.recorded_at, formatDay),
+			'published': format(current?.published_at, date => formatDay(toDay(date))),
 			'on-air-since': format(current?.started_at, formatTime),
 			'channel': current?.channel ?? '',
 			'url': current?.url ?? '',

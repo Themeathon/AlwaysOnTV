@@ -44,7 +44,7 @@ Each one is a file, for example `title.txt`. The same names work in the web addr
 
 A value that isn't known stays empty. Your own video files have no link, channel or publish date, for example.
 
-Times use the time zone of the machine Always On TV runs on. Under **Clock**, choose between 21:45 and 9:45 PM.
+Times use the time zone of the machine Always On TV runs on. Under Settings > Date and Time, [choose the formats](../getting-started/date-and-time.md), such as 9:45 PM instead of 21:45.
 
 ### Your own text
 
@@ -56,7 +56,7 @@ Under **Now playing**, write a line that combines several values. Put their name
 
 ## The original date
 
-If you upload old recordings, YouTube's date says little about when they were made. So you can enter the real one: open **Videos**, click **Edit Video** and set **Original date**.
+If you upload old recordings, YouTube's date says little about when they were made. So you can enter the real one: open **Videos**, click **Edit Video** and set **Original date**. Type it, or pick it from the calendar.
 
 Without your own date, `recorded` shows the one from YouTube. For a recorded livestream, that's the day it was live. Videos from an imported playlist, and those you added before version 3.0, get it the first time they play.
 

@@ -99,11 +99,14 @@ export default class Socket {
 				if (!isAllowed(socket)) socket.conn.close();
 			}
 			this.broadcastObsState();
+			this.io.emit('formats', Config.data.formats);
 			ScheduleExport.request();
 			this.broadcastPlan();
 		};
 
 		this.io.on('connection', socket => {
+			socket.emit('formats', Config.data.formats);
+
 			socket.on('player_register', () => {
 				this.playerSockets.add(socket.id);
 				this.io.emit('player_status', { active: this.playerSockets.size > 0 });

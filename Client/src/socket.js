@@ -1,6 +1,7 @@
 import { io } from 'socket.io-client';
 import { reactive } from 'vue';
 
+import { formats } from '@/formats';
 import { getPassword, playerKey } from '@/password';
 
 export const state = reactive({
@@ -56,6 +57,8 @@ socket.on('disconnect', () => {
 socket.on('obs_state', obs => {
 	state.obs = obs;
 });
+
+socket.on('formats', chosen => Object.assign(formats, chosen));
 
 socket.on('time_update', (newTime, videoLength) => {
 	state.currentTime = newTime;

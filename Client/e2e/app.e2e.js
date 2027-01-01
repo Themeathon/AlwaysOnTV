@@ -649,7 +649,8 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		await page.goto(`${url}/videos`);
 		await page.fill('Search', current_video.title);
 		await page.clickOn('.mdi-pencil-outline');
-		await page.fill('Original date', '2016-03-14');
+		await page.type('Original date', '14032016');
+		await page.see('14 Mar 2016. When this was');
 		await page.click('Save');
 		await page.see('Successfully edited video.');
 		await until('the date', () => read('recorded.txt') === '14 Mar 2016');
@@ -659,13 +660,58 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 
 		// Empty again
 		await page.clickOn('.mdi-pencil-outline');
-		await page.waitFor('the saved date', () => window.e2e.field('Original date')?.value === '2016-03-14');
+		await page.waitFor('the saved date', () => window.e2e.field('Original date')?.value === '14/03/2016');
 		await page.fill('Original date', '');
 		await page.click('Save');
 		await until('the empty date', () => read('recorded.txt') === '');
 
 		await player.goto(`${url}/settings`);
 		assert.deepEqual([...page.errors, ...player.errors], []);
+	});
+
+	it('uses the chosen formats everywhere at once, also in the calendar', async () => {
+		const queued = (await api('GET', 'videos')).find(({ title }) => title === 'Clip 05');
+		// The dashboard starts the first one if nothing is playing
+		for (let i = 0; i < 2; i++) await api('PUT', 'queue/video', { videoId: queued.id });
+		const watcher = await browser.newPage();
+		await watcher.toFront();
+		await watcher.goto(`${url}/`);
+		await watcher.waitFor('the queue', () => document.querySelector('.slot time'));
+		const start = () => watcher.eval(() => window.e2e.text(document.querySelector('.slot time')));
+		assert.match(await start(), /^\d\d:\d\dto \d\d:\d\d$/);
+
+		await page.toFront();
+		await page.goto(`${url}/settings?tab=formats`);
+		for (const [label, option] of [['Date format', 'Mar 14, 2016'], ['Clock', '12 hours (9:45 PM)'], ['First day of the week', 'Sunday']]) {
+			await page.waitFor(label, l => { const el = window.e2e.field(l)?.closest('.v-field'); el?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); return Boolean(el); }, label);
+			await page.click(option);
+		}
+		await page.click('Save');
+		await page.see('Successfully updated settings.');
+		// Without a reload
+		await watcher.toFront();
+		await watcher.waitFor('the other clock', () => /^\d{1,2}:\d\d [AP]Mto \d{1,2}:\d\d [AP]M$/.test(window.e2e.text(document.querySelector('.slot time'))));
+		await watcher.waitFor('the month first', () => /^\w+day, \w+ \d+$/.test(window.e2e.text(document.querySelector('.timeline h2'))));
+
+		await page.toFront();
+		await page.goto(`${url}/videos`);
+		await page.fill('Search', 'Clip 05');
+		await page.gone('Clip 06');
+		await page.clickOn('.mdi-pencil-outline');
+		await page.type('Original date', '03142016');
+		await page.press('Enter');
+		await page.waitFor('the calendar', () => document.querySelector('.v-date-picker-month__day--selected'));
+		const weekday = await page.eval(() => document.querySelector('.v-date-picker-month__weekday').textContent.trim());
+		assert.match(weekday, /^S/);
+		await page.waitFor('the 31st', () => { const el = document.querySelector('button[data-v-date="2016-03-31"]'); el?.click(); return Boolean(el); });
+		await page.waitFor('the picked date', () => window.e2e.field('Original date').value === '03/31/2016');
+		await page.click('Save');
+		await page.see('Successfully edited video.');
+		assert.equal((await api('GET', 'videos')).find(({ id }) => id === queued.id).recorded_at, '2016-03-31');
+		assert.deepEqual([...page.errors, ...watcher.errors], []);
+
+		await api('DELETE', 'queue');
+		await api('POST', 'settings', { formats: { date: 'D MMM YYYY', clock: '24h', week_start: 1 } });
 	});
 
 	it('saves settings only when something changed, and keeps the session after a password change', async () => {

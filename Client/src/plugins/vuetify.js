@@ -62,6 +62,7 @@ export default createVuetify({
 		VSelect: field,
 		VCombobox: field,
 		VNumberInput: { ...field, controlVariant: 'stacked' },
+		VDateInput: { ...field, pickerProps: { color: 'primary', bgColor: 'raised' } },
 		VFileInput: { ...field, prependIcon: '' },
 		VSwitch: { color: 'primary', density: 'comfortable', inset: true },
 		VCheckbox: { color: 'primary', density: 'comfortable' },

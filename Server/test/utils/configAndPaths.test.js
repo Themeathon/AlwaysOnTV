@@ -96,6 +96,34 @@ describe('Config and Paths', () => {
 			assert.equal(Config.dismissedUpdateVersion, 'v9.9.9');
 		});
 
+		it('carries the clock of the stream info over to the whole app, once', () => {
+			const write = change => {
+				const data = JSON.parse(fs.readFileSync(PATHS.config, 'utf8'));
+				change(data);
+				fs.writeFileSync(PATHS.config, JSON.stringify(data));
+				Config.load();
+				return JSON.parse(fs.readFileSync(PATHS.config, 'utf8'));
+			};
+			const before = (clock, template) => write(data => {
+				data.config_version = 1;
+				delete data.formats;
+				Object.assign(data.stream_info, { clock, template });
+			});
+
+			assert.equal(before('24h', 'a').formats.clock, '24h');
+			const saved = before('12h', 'mine');
+			assert.deepEqual(saved.formats, { date: 'D MMM YYYY', clock: '12h', week_start: 1 });
+			assert.deepEqual([saved.config_version, saved.stream_info.template, 'clock' in saved.stream_info], [2, 'mine', false]);
+
+			// From before there was any stream info
+			const old = write(data => {
+				data.config_version = 1;
+				delete data.formats;
+				delete data.stream_info;
+			});
+			assert.deepEqual([old.formats.clock, old.stream_info.files_enabled], ['24h', false]);
+		});
+
 		it('evaluates isAuthorized across enabled, disabled, and empty password states', () => {
 			Config.password = 'secret123';
 			Config.passwordEnabled = true;

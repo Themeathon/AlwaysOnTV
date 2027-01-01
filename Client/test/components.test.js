@@ -127,8 +127,10 @@ vi.mock('@/event-bus', () => ({
 
 import Authorization from '@/components/Authorization.vue';
 import ObsIncidentBanner from '@/components/ObsIncidentBanner.vue';
+import OriginalDate from '@/components/OriginalDate.vue';
 import PlaybackHealthBanner from '@/components/PlaybackHealthBanner.vue';
 import UpdateBanner from '@/components/UpdateBanner.vue';
+import { formats } from '@/formats';
 import { useReleaseUpdate } from '@/releaseUpdate';
 import { useSelfUpdate } from '@/selfUpdate';
 import { state } from '@/socket';
@@ -480,6 +482,97 @@ describe('Settings.vue guide link', () => {
 	});
 });
 
+describe('Settings.vue date and time', () => {
+	it('shows and saves the chosen formats', async () => {
+		const chosen = { date: 'D MMM YYYY', clock: '24h', week_start: 1 };
+		mocks.kyGet.mockResolvedValue({ twitch: {}, youtube: {}, local_media: {}, password_enabled: true, formats: chosen });
+		mocks.kyPost.mockResolvedValue({});
+		const wrapper = await mountWithVuetify(Settings);
+		await flushPromises();
+		const form = wrapper.vm.$.setupState;
+		const tab = wrapper.find('[data-tab="formats"]');
+
+		expect(tab.text()).toContain('14 Mar 2016');
+		expect(form.changedSections.has('formats')).toBe(false);
+		form.chosenFormats.date = 'DD.MM.YYYY';
+		await flushPromises();
+		expect(tab.text()).toContain('14.03.2016');
+		expect(form.changedSections.has('formats')).toBe(true);
+		await form.saveSettings();
+		expect(mocks.kyPost).toHaveBeenLastCalledWith('settings', { json: expect.objectContaining({ formats: { ...chosen, date: 'DD.MM.YYYY' } }) });
+	});
+});
+
+describe('OriginalDate.vue', () => {
+	const standard = { ...formats };
+	afterEach(() => Object.assign(formats, standard));
+
+	const open = async modelValue => {
+		const wrapper = await mountWithVuetify(OriginalDate, { props: { modelValue, 'onUpdate:modelValue': value => wrapper.setProps({ modelValue: value }) } });
+		const input = wrapper.find('input');
+		// As a browser does it, character by character
+		const type = async text => {
+			for (const data of text) {
+				const { element } = input;
+				const at = element.selectionStart;
+				element.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data, bubbles: true, cancelable: true }));
+				element.value = element.value.slice(0, at) + data + element.value.slice(element.selectionEnd);
+				element.setSelectionRange(at + 1, at + 1);
+				element.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data, bubbles: true }));
+				await flushPromises();
+			}
+		};
+		const leave = async () => { await input.trigger('blur'); await flushPromises(); };
+		return { wrapper, input, type, leave, saved: () => wrapper.props('modelValue') };
+	};
+
+	it('shows and reads every format, and always saves the plain day', async () => {
+		for (const [date, text] of [
+			['D MMM YYYY', '14/03/2016'], ['MMM D, YYYY', '03/14/2016'], ['DD/MM/YYYY', '14/03/2016'],
+			['MM/DD/YYYY', '03/14/2016'], ['DD.MM.YYYY', '14.03.2016'], ['YYYY-MM-DD', '2016-03-14'],
+		]) {
+			formats.date = date;
+			expect((await open('2016-03-14')).input.element.value).toBe(text);
+			const empty = await open(null);
+			await empty.type(text.replace(/\D/g, ''));
+			expect(empty.input.element.value).toBe(text);
+			expect(empty.saved()).toBe('2016-03-14');
+			await empty.leave();
+			expect(empty.saved()).toBe('2016-03-14');
+		}
+	});
+
+	it('spells the month out, since 03/04/2016 could be two days', async () => {
+		expect((await open('2016-04-03')).wrapper.text()).toContain('3 Apr 2016. When this was recorded');
+		formats.date = 'MM/DD/YYYY';
+		expect((await open('2016-04-03')).wrapper.text()).not.toContain('Apr');
+	});
+
+	it('goes back to the last date after a mistake, and can be emptied', async () => {
+		const field = await open('2016-03-14');
+		await field.input.setValue('');
+		expect(field.saved()).toBe(null);
+		for (const text of ['abc', '14/0', '14/03/0201']) {
+			await field.type(text);
+			expect(field.saved()).toBe(null);
+			await field.leave();
+			expect([field.saved(), field.input.element.value]).toEqual([null, '']);
+		}
+		// There is no 31 April
+		await field.type('31042016');
+		expect([field.saved(), field.input.element.value]).toEqual(['2016-04-30', '30/04/2016']);
+	});
+
+	it('saves the day that was picked', async () => {
+		const field = await open('2016-03-14');
+		for (const day of [new Date(2016, 2, 1), new Date(2016, 2, 31, 23, 59)]) {
+			field.wrapper.findComponent(components.VDateInput).vm.$emit('update:modelValue', day);
+			await flushPromises();
+			expect(field.saved()).toBe(`2016-03-${String(day.getDate()).padStart(2, '0')}`);
+		}
+	});
+});
+
 describe('Settings.vue notifications', () => {
 	it('needs a Discord webhook, tests it before saving, and never sends what belongs to the server', async () => {
 		const obs = { restart_enabled: false, restart_minutes: 720, fallback_scene: '' };
@@ -524,7 +617,7 @@ describe('Settings.vue notifications', () => {
 
 describe('Settings.vue stream info', () => {
 	it('shows the address once it is saved, replaces it, and never sends the key', async () => {
-		const streamInfo = { files_enabled: false, web_enabled: false, schedule_enabled: false, clock: '24h', template: '{{title}}' };
+		const streamInfo = { files_enabled: false, web_enabled: false, schedule_enabled: false, template: '{{title}}' };
 		const settings = { twitch: {}, youtube: {}, local_media: {}, password_enabled: true, stream_info_folder: '/data/stream-info', schedule_path: '/data/stream-info/schedule.json', stream_info: { ...streamInfo, key: '' } };
 		mocks.kyGet.mockResolvedValue(settings);
 		mocks.kyPost.mockClear().mockResolvedValue({});

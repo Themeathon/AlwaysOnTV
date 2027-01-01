@@ -626,15 +626,9 @@
 										persistent-hint
 									/>
 								</SettingItem>
-								<SettingItem section="stream-info">
-									<v-select
-										v-model="streamInfo.clock"
-										:items="[{ title: '24 hours (21:45)', value: '24h' }, { title: '12 hours (9:45 PM)', value: '12h' }]"
-										label="Clock"
-										hide-details
-										class="mt-4"
-									/>
-								</SettingItem>
+								<p class="text-caption text-medium-emphasis mt-4">
+									Choose how dates and times look under Date and Time. The JSON always uses the standard formats.
+								</p>
 							</template>
 						</v-card-text>
 					</v-tabs-window-item>
@@ -909,6 +903,52 @@
 									hint="Returns to the previous scene without a click, once videos have played for 30 seconds"
 									label="Switch back automatically when videos play again"
 									class="ml-4 mt-2"
+								/>
+							</SettingItem>
+						</v-card-text>
+					</v-tabs-window-item>
+
+					<v-tabs-window-item
+						eager
+						value="formats"
+						data-tab="formats"
+					>
+						<v-card-subtitle>
+							How dates and times look, here and in the text files of the stream info.
+						</v-card-subtitle>
+						<v-card-text>
+							<SettingItem
+								section="formats"
+								keywords="day month year"
+							>
+								<v-select
+									v-model="chosenFormats.date"
+									:items="dateOptions"
+									label="Date format"
+									class="mb-2"
+								/>
+							</SettingItem>
+							<SettingItem
+								section="formats"
+								keywords="am pm"
+							>
+								<v-select
+									v-model="chosenFormats.clock"
+									:items="clockOptions"
+									label="Clock"
+									class="mb-2"
+								/>
+							</SettingItem>
+							<SettingItem
+								section="formats"
+								keywords="calendar"
+							>
+								<v-select
+									v-model="chosenFormats.week_start"
+									:items="weekOptions"
+									label="First day of the week"
+									hint="Where the calendar starts when you pick a date"
+									persistent-hint
 								/>
 							</SettingItem>
 						</v-card-text>
@@ -1220,7 +1260,7 @@
 											••••••••
 										</td>
 										<td :class="cookie.expired ? 'text-error' : ''">
-											{{ cookie.expires ? formatDate(cookie.expires) : 'Session' }}{{ cookie.expired ? ' (expired)' : '' }}
+											{{ cookie.expires ? formatDate(cookie.expires * 1000) : 'Session' }}{{ cookie.expired ? ' (expired)' : '' }}
 										</td>
 									</tr>
 								</tbody>
@@ -1322,6 +1362,7 @@ import { useDisplay } from 'vuetify';
 import SettingItem from '@/components/SettingItem.vue';
 import StarBanner from '@/components/StarBanner.vue';
 import emitter from '@/event-bus';
+import { clockOptions, dateOptions, formatDate, weekOptions } from '@/formats';
 import ky, { API_URL } from '@/ky';
 import { savePassword } from '@/password';
 import { useSelfUpdate } from '@/selfUpdate';
@@ -1342,7 +1383,8 @@ const sections = [
 	{ value: 'twitch', title: 'Twitch', icon: 'mdi-twitch', guide: 'integrations/twitch.html' },
 	{ value: 'youtube', title: 'YouTube Livestream', icon: 'mdi-youtube', guide: 'integrations/youtube.html' },
 	{ value: 'stream-info', title: 'Stream Info', icon: 'mdi-text-box-outline', guide: 'integrations/stream-info.html' },
-	{ value: 'notifications', title: 'Notifications', icon: 'mdi-bell', guide: 'integrations/discord.html', group: 'System' },
+	{ value: 'formats', title: 'Date and Time', icon: 'mdi-calendar-clock', guide: 'getting-started/date-and-time.html', group: 'System' },
+	{ value: 'notifications', title: 'Notifications', icon: 'mdi-bell', guide: 'integrations/discord.html' },
 	{ value: 'security', title: 'Web Password', icon: 'mdi-lock', guide: 'getting-started/first-start.html#change-the-password' },
 	{ value: 'updates', title: 'Updates', icon: 'mdi-update', guide: 'getting-started/updating.html' },
 ];
@@ -1469,8 +1511,6 @@ const isDeletingCookies = ref(false);
 const ytdlp = ref(null);
 const isUpdatingYtDlp = ref(false);
 
-const formatDate = seconds => new Date(seconds * 1000).toLocaleDateString();
-
 const cookieAlert = computed(() => {
 	const status = cookieStatus.value;
 	if (!status) return null;
@@ -1490,7 +1530,7 @@ const cookieAlert = computed(() => {
 	if (status.state === 'expired') {
 		return {
 			color: 'warning', icon: 'mdi-cookie-alert',
-			text: `Your YouTube login cookies expired${status.expires_at ? ` on ${formatDate(status.expires_at)}` : ''}. Export fresh ones.`,
+			text: `Your YouTube login cookies expired${status.expires_at ? ` on ${formatDate(status.expires_at * 1000)}` : ''}. Export fresh ones.`,
 		};
 	}
 	if (status.state === 'logged_out') {
@@ -1501,7 +1541,7 @@ const cookieAlert = computed(() => {
 	}
 	return {
 		color: 'success', icon: 'mdi-cookie-check',
-		text: `${status.count} YouTube cookies${status.expires_at ? `, login valid until ${formatDate(status.expires_at)}` : ''}.`,
+		text: `${status.count} YouTube cookies${status.expires_at ? `, login valid until ${formatDate(status.expires_at * 1000)}` : ''}.`,
 	};
 });
 
@@ -1620,6 +1660,7 @@ const restartTips = [
 const obs = ref({});
 const notifications = ref({});
 const streamInfo = ref({});
+const chosenFormats = ref({});
 
 const streamInfoURL = computed(() => new URL(`api/stream-info?key=${settingsData.value.stream_info?.key}`, `${window.location.origin}/`).href);
 const templateHint = 'The text of now-playing.txt. {{title}}, {{game}}, {{remaining}} and every other file name work in it.';
@@ -1749,6 +1790,7 @@ const changedSections = computed(() => {
 			youtubeClientID.value !== (saved.youtube?.client_id ?? '') ||
 			youtubeClientSecret.value !== (saved.youtube?.client_secret ?? ''),
 		'stream-info': isChanged(streamInfo.value, saved.stream_info),
+		'formats': isChanged(chosenFormats.value, saved.formats),
 		'notifications': isChanged(notifications.value, saved.notifications),
 		'security': passwordEnabled.value !== (saved.password_enabled ?? true) || newPassword.value !== '',
 		'updates': updateCheckEnabled.value !== (saved.update_check_enabled ?? true),
@@ -1807,6 +1849,7 @@ const getSettings = async () => {
 		delete notifications.value.last_version;
 		streamInfo.value = { ...settingsData.value.stream_info };
 		delete streamInfo.value.key;
+		chosenFormats.value = { ...settingsData.value.formats };
 
 		const loadedPaths = settingsData.value.local_media?.base_paths || [];
 		localBasePaths.value = loadedPaths.length > 0 ? [...loadedPaths] : [''];
@@ -1902,6 +1945,7 @@ const saveSettings = async () => {
 					...(!isPingValid.value && { ping_id: '' }),
 				},
 				stream_info: withSaved(streamInfo.value, settingsData.value.stream_info),
+				formats: chosenFormats.value,
 				password_enabled: passwordEnabled.value,
 				update_check_enabled: updateCheckEnabled.value,
 				...(newPassword.value && { password: newPassword.value }),
