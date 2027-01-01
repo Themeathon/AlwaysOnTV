@@ -64,9 +64,11 @@
 					</template>
 				</v-tabs>
 
+				<!-- What someone changes before the settings are there would be lost -->
 				<v-tabs-window
 					v-model="tab"
 					class="flex-grow-1"
+					:inert="isLoading && !isLoaded"
 				>
 					<v-tabs-window-item
 						eager
@@ -1481,7 +1483,7 @@ const copyText = async text => {
 
 const settingsData = ref({});
 const isLoaded = ref(false);
-const isLoading = ref(false);
+const isLoading = ref(true);
 // The sections of { section: condition } whose condition is true. Before the settings are loaded, nothing can be wrong yet.
 const toSet = conditions => new Set(isLoaded.value ? Object.keys(conditions).filter(section => conditions[section]) : []);
 const passwordEnabled = ref(true);

@@ -629,7 +629,7 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		await page.toFront();
 		await page.goto(`${url}/settings?tab=stream-info`);
 		for (const label of ['Write text files', 'Web address']) {
-			await page.waitFor(`the switch "${label}"`, text => { const input = [...document.querySelectorAll('.v-switch')].find(el => el.textContent.includes(text))?.querySelector('input'); input?.click(); return Boolean(input); }, label);
+			await page.toggle(label);
 		}
 		await page.see('Save to get the address.');
 		await page.click('Save');
@@ -658,7 +658,8 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		assert.deepEqual([answer.current.title, answer.current.recorded_at, answer.current.recorded_at_is_manual], [current_video.title, '2016-03-14', true]);
 		assert.equal(await (await fetch(address.replace('?', '/recorded?'))).text(), '14 Mar 2016');
 
-		// Empty again
+		// Empty again, once the dialog has faded out
+		await page.waitFor('the dialog to close', () => !document.querySelector('.v-date-input'));
 		await page.clickOn('.mdi-pencil-outline');
 		await page.waitFor('the saved date', () => window.e2e.field('Original date')?.value === '14/03/2016');
 		await page.fill('Original date', '');
@@ -800,7 +801,7 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		await tab.goto(`${url}/settings`);
 		// Makes the page longer than the window
 		for (const label of ['Restart the stream on a schedule', 'Switch the scene when videos stop playing']) {
-			await tab.waitFor(`the switch "${label}"`, text => { const input = [...document.querySelectorAll('.v-switch')].find(el => el.textContent.includes(text))?.querySelector('input'); input?.click(); return Boolean(input); }, label);
+			await tab.toggle(label);
 		}
 		await tab.waitFor('the missing scene name', () => document.querySelector('.save-bar').textContent.includes('A value is missing under Stream Automation'));
 		// The last and the first setting of the longest tab, and one in another tab

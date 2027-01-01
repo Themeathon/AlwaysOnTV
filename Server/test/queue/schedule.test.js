@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { after, before, beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { io } from 'socket.io-client';
 
@@ -33,7 +33,11 @@ const setEnabled = schedule_enabled => Config.update('stream_info', { schedule_e
 describe('Schedule export', () => {
 	let app;
 
-	before(async () => { app = await startApp(); });
+	before(async () => {
+		// Runs by itself three seconds later, which may be in the middle of another test
+		mock.method(ScheduleExport, 'request', () => {});
+		app = await startApp();
+	});
 	after(() => app.stop());
 
 	beforeEach(async () => {
