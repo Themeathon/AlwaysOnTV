@@ -1,6 +1,6 @@
 {
   "name": "alwaysontv-root",
-  "version": "3.0.0-beta.1",
+  "version": "3.0.0-beta.2",
   "description": "Installer script for Always On TV",
   "engines": {
     "node": ">=26.3"
