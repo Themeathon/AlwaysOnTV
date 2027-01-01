@@ -3,28 +3,24 @@
 		<v-card class="w-100 flex-1-1-0 overflow-hidden">
 			<div class="d-flex flex-column h-100">
 				<v-card-text>
-					<div class="playlist-header d-flex align-center">
+					<div class="playlist-header">
 						<v-img
 							:src="playlistData.thumbnail_url || placeholderImage"
 							cover
 							:aspect-ratio="16 / 9"
-							width="250"
-							max-width="250"
-							class="mx-4"
 						/>
 
-						<v-spacer />
-
-						<div class="playlist-title text-center text-wrap">
-							<div class="d-flex justify-center align-center">
-								<p class="text-h3 mx-2 clamp-2">
+						<div class="playlist-title">
+							<div class="d-flex align-center">
+								<h1 class="clamp-2">
 									{{ playlistData.title }}
-								</p>
+								</h1>
 								<v-btn
 									icon="mdi-pencil"
 									variant="text"
 									size="small"
 									color="grey"
+									aria-label="Rename Playlist"
 									@click="openRenameDialog"
 								>
 									<v-tooltip
@@ -37,19 +33,15 @@
 								</v-btn>
 							</div>
 
-							<p class="mt-2 text-subtitle-1">
+							<p>
 								<strong>Estimated length:</strong> {{ queueLength }}
 							</p>
 						</div>
 
-						<v-spacer />
-
-						<div class="playlist-buttons d-flex flex-column mr-4">
+						<div class="playlist-buttons">
 							<v-btn
-								block
-								class="my-2"
 								color="primary"
-								variant="outlined"
+								variant="flat"
 								prepend-icon="mdi-plus"
 								@click="openAddVideoDialog"
 							>
@@ -57,24 +49,16 @@
 							</v-btn>
 
 							<v-btn
-								block
-								class="my-2"
-								color="orange-darken-4"
-								variant="outlined"
-								prepend-icon="mdi-clock-outline"
+								variant="tonal"
+								prepend-icon="mdi-playlist-play"
 								@click="queuePlaylistDialog = true"
 							>
 								Queue<span class="hide-on-phone">&nbsp;Playlist</span>
 							</v-btn>
 
-							<v-spacer />
-
 							<v-btn
-								block
-								class="my-2"
-								color="red"
-								variant="outlined"
-								prepend-icon="mdi-delete"
+								variant="text"
+								prepend-icon="mdi-delete-outline"
 								@click="deleteDialog = true"
 							>
 								Delete<span class="hide-on-phone">&nbsp;Playlist</span>
@@ -82,7 +66,6 @@
 						</div>
 					</div>
 				</v-card-text>
-				<v-divider thickness="3" />
 
 				<v-card-text
 					id="virtualScrollOuter"
@@ -91,39 +74,26 @@
 				>
 					<v-virtual-scroll
 						style="position: absolute; left: 0; right: 0; top: 0; bottom: 0;"
-						:items="videos"
+						:items="shownVideos"
 						item-height="100"
 					>
-						<template #default="{ item }">
+						<template #default="{ item, index }">
 							<v-list-item
-								class="draggable-item"
 								link
-								:class="{
-									'drag-source': draggedItem && draggedItem.index === item.index,
-									'drag-target': dragOverIndex === item.index && draggedItem && draggedItem.index !== item.index
-								}"
-								draggable="true"
-								@dragstart="onDragStart($event, item)"
-								@dragenter.prevent="onDragEnter(item)"
-								@dragover.prevent
-								@dragend="onDragEnd"
-								@drop="onDrop($event, item)"
+								v-bind="isTouch ? {} : dragRow(item.from, index)"
 							>
 								<v-list-item-title>
 									{{ playlistData.videoInfo[item.id].title }}
 								</v-list-item-title>
 
 								<v-list-item-subtitle>
-									<strong>Game:</strong> {{ getGameByVideoID(item.id)?.title }}
-								</v-list-item-subtitle>
-
-								<v-list-item-subtitle>
-									<strong>Length:</strong> {{ getVideoLength(item.id) }}
+									{{ getGameByVideoID(item.id)?.title }} · {{ getVideoLength(item.id) }}
 								</v-list-item-subtitle>
 
 								<template #prepend>
 									<v-icon
-										class="hide-on-phone mr-4 cursor-grab"
+										v-if="!isTouch"
+										class="mr-4"
 										color="grey-darken-1"
 									>
 										mdi-drag-horizontal-variant
@@ -139,10 +109,11 @@
 									</div>
 
 									<v-btn
-										icon="mdi-file-edit"
-										size="x-small"
-										variant="tonal"
+										icon="mdi-swap-vertical"
+										size="small"
+										variant="text"
 										class="hide-on-phone ml-2 mr-5"
+										aria-label="Edit Position Manually"
 										@click="openEditPositionDialog(item.index)"
 									>
 										<v-tooltip
@@ -167,12 +138,12 @@
 									<v-btn
 										v-if="item.source_type !== 'local'"
 										icon="mdi-youtube"
-										size="x-small"
-										variant="tonal"
+										size="small"
+										variant="text"
 										class="hide-on-phone mr-3"
-										color="red"
 										:href="'https://youtu.be/' + item.id"
 										target="_blank"
+										aria-label="Watch on YouTube"
 									>
 										<v-tooltip
 											activator="parent"
@@ -186,17 +157,27 @@
 								</template>
 
 								<template #append>
+									<MoveButtons
+										v-if="isTouch"
+										:is-first="item.index === 1"
+										:is-last="item.index === videos.length"
+										@up="stepVideo(item.index, -1)"
+										@down="stepVideo(item.index, 1)"
+									/>
 									<ItemMenu
 										class="phone-only"
 										:actions="actionsFor(item)"
+										:title="playlistData.videoInfo[item.id].title"
+										:info="`${getGameByVideoID(item.id)?.title} · ${getVideoLength(item.id)}`"
+										:image="playlistData.videoInfo[item.id].thumbnail_url"
 									/>
 									<div class="hide-on-phone d-flex align-center">
 										<v-btn
-											icon="mdi-clock-outline"
-											size="x-small"
-											variant="tonal"
+											icon="mdi-playlist-play"
+											size="small"
+											variant="text"
 											class="mr-2"
-											color="orange-darken-4"
+											aria-label="Queue Video"
 											@click="queueVideo(item.id)"
 										>
 											<v-tooltip
@@ -206,15 +187,15 @@
 											>
 												Queue Video
 											</v-tooltip>
-											<v-icon>mdi-clock-outline</v-icon>
+											<v-icon>mdi-playlist-play</v-icon>
 										</v-btn>
 
 										<v-btn
-											icon="mdi-file-edit"
-											size="x-small"
-											variant="tonal"
+											icon="mdi-pencil-outline"
+											size="small"
+											variant="text"
 											class="mr-2"
-											color="green-darken-1"
+											aria-label="Edit Video Details"
 											@click="openEditVideoDialog(item)"
 										>
 											<v-tooltip
@@ -224,16 +205,16 @@
 											>
 												Edit Video Details
 											</v-tooltip>
-											<v-icon>mdi-file-edit</v-icon>
+											<v-icon>mdi-pencil-outline</v-icon>
 										</v-btn>
 
 										<v-btn
-											icon="mdi-trash-can"
-											size="x-small"
-											variant="tonal"
+											icon="mdi-delete-outline"
+											size="small"
+											variant="text"
 											class="mr-2"
-											color="red"
 											:loading="isLoading"
+											aria-label="Remove Video From Playlist"
 											@click="removeVideoFromPlaylist(item.index)"
 										>
 											<v-tooltip
@@ -243,7 +224,7 @@
 											>
 												Remove Video From Playlist
 											</v-tooltip>
-											<v-icon>mdi-trash-can</v-icon>
+											<v-icon>mdi-delete-outline</v-icon>
 										</v-btn>
 									</div>
 								</template>
@@ -261,20 +242,19 @@
 		width="auto"
 	>
 		<v-card flat>
-			<v-card-title> Deleted the playlist </v-card-title>
+			<v-card-title> Delete the playlist </v-card-title>
 			<v-card-text> Do you really want to delete the playlist? </v-card-text>
 			<v-card-actions>
 				<v-spacer />
 				<v-btn
-					color="red-darken-1"
 					variant="text"
 					@click="deleteDialog = false"
 				>
 					Cancel
 				</v-btn>
 				<v-btn
-					color="green-darken-1"
-					variant="text"
+					color="error"
+					variant="flat"
 					:loading="isLoading"
 					@click="deletePlaylist"
 				>
@@ -294,7 +274,6 @@
 				<v-text-field
 					v-model="renamePlaylistInput"
 					label="New Name"
-					variant="solo-filled"
 					hide-details
 					autofocus
 					@keyup.enter="renamePlaylist"
@@ -303,15 +282,14 @@
 			<v-card-actions>
 				<v-spacer />
 				<v-btn
-					color="red-darken-1"
 					variant="text"
 					@click="renameDialog = false"
 				>
 					Cancel
 				</v-btn>
 				<v-btn
-					color="green-darken-1"
-					variant="text"
+					color="primary"
+					variant="flat"
 					:loading="isLoading"
 					@click="renamePlaylist"
 				>
@@ -331,15 +309,14 @@
 			<v-card-actions>
 				<v-spacer />
 				<v-btn
-					color="red-darken-1"
 					variant="text"
 					@click="queuePlaylistDialog = false"
 				>
 					Cancel
 				</v-btn>
 				<v-btn
-					color="green-darken-1"
-					variant="text"
+					color="primary"
+					variant="flat"
 					:loading="isLoading"
 					@click="queuePlaylist"
 				>
@@ -354,13 +331,12 @@
 		width="800"
 	>
 		<v-card flat>
-			<v-card-title> <span class="text-h5">Adds a video to the playlist</span> </v-card-title>
+			<v-card-title> Adds a video to the playlist </v-card-title>
 			<v-card-text>
 				<v-container>
 					<v-row>
 						<v-btn
-							color="green-darken-1"
-							variant="text"
+							variant="tonal"
 							prepend-icon="mdi-magnify"
 							@click="openSelectVideoDialog"
 						>
@@ -371,7 +347,7 @@
 						<v-col
 							cols="12"
 							sm="6"
-							class="pl-0"
+							class="half"
 						>
 							<v-img
 								:src="selectedVideo.thumbnail_url || placeholderImage"
@@ -383,15 +359,14 @@
 						<v-col
 							cols="12"
 							sm="6"
-							class="pr-0"
+							class="half"
 						>
-							<div class="d-flex flex-column justify-space-around h-100">
+							<div class="facts">
 								<div>
 									<v-text-field
 										v-model="selectedVideo.title"
 										label="Video"
 										readonly
-										variant="solo-filled"
 										hide-details
 									/>
 								</div>
@@ -400,7 +375,6 @@
 										v-model="selectedVideo.id"
 										label="Video ID"
 										readonly
-										variant="solo-filled"
 										hide-details
 									/>
 								</div>
@@ -413,15 +387,14 @@
 			<v-card-actions>
 				<v-spacer />
 				<v-btn
-					color="red-darken-1"
 					variant="text"
 					@click="addVideoDialog = false"
 				>
 					Close
 				</v-btn>
 				<v-btn
-					color="green-darken-1"
-					variant="text"
+					color="primary"
+					variant="flat"
 					:disabled="!selectedVideo"
 					:loading="isLoading"
 					@click="addNewVideoToPlaylist"
@@ -445,7 +418,6 @@
 					<v-text-field
 						v-model="editingVideo.title"
 						label="New Title"
-						variant="solo-filled"
 						hide-details
 					/>
 				</v-row>
@@ -456,7 +428,6 @@
 						accept="image/*"
 						label="Upload Custom Thumbnail"
 						prepend-icon="mdi-camera"
-						variant="solo-filled"
 						hide-details
 						show-size
 					/>
@@ -464,8 +435,7 @@
 
 				<v-row class="mb-0 mt-6">
 					<v-btn
-						color="green-darken-1"
-						variant="text"
+						variant="tonal"
 						prepend-icon="mdi-magnify"
 						@click="openSelectGameDialog"
 					>
@@ -476,7 +446,7 @@
 					<v-col
 						cols="12"
 						sm="4"
-						class="pl-0"
+						class="game-cover"
 					>
 						<v-img
 							:src="getGameThumbnailURL()"
@@ -488,22 +458,22 @@
 					<v-col
 						cols="12"
 						sm="8"
-						class="pr-0"
+						class="game-text"
 					>
-						<div class="d-flex flex-column justify-space-around h-100 text-center">
+						<div class="facts">
 							<div>
-								<p class="text-h5">
+								<p>
 									<strong>Game Title</strong>
 								</p>
-								<p class="text-h5">
+								<p>
 									{{ getGameTitle() }}
 								</p>
 							</div>
 							<div>
-								<p class="text-h5">
+								<p>
 									<strong>Twitch ID</strong>
 								</p>
-								<p class="text-h5">
+								<p>
 									{{ getGameID() }}
 								</p>
 							</div>
@@ -513,15 +483,14 @@
 			</v-card-text>
 			<v-card-actions>
 				<v-btn
-					color="red-darken-1"
-					text
+					variant="text"
 					@click="editVideoDialog = false"
 				>
 					Cancel
 				</v-btn>
 				<v-btn
-					color="green-darken-1"
-					text
+					color="primary"
+					variant="flat"
 					:disabled="!canSaveEdit"
 					:loading="isLoading"
 					@click="editVideo(editingVideo.id)"
@@ -555,21 +524,19 @@
 				<v-text-field
 					v-model.number="editPositionInput"
 					label="New Position"
-					variant="solo-filled"
 					hide-details
 				/>
 			</v-card-text>
 			<v-card-actions>
 				<v-btn
-					color="red-darken-1"
-					text
+					variant="text"
 					@click="editPositionDialog = false"
 				>
 					Cancel
 				</v-btn>
 				<v-btn
-					color="green-darken-1"
-					text
+					color="primary"
+					variant="flat"
 					:loading="isLoading"
 					@click="editPos"
 				>
@@ -586,7 +553,6 @@
 		{{ snackbarText }}
 		<template #actions>
 			<v-btn
-				color="blue"
 				variant="text"
 				@click="snackbar = false"
 			>
@@ -602,41 +568,15 @@ import { useRoute, useRouter } from 'vue-router';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
 import ItemMenu from '@/components/ItemMenu.vue';
+import MoveButtons from '@/components/MoveButtons.vue';
 import SelectGameDialog from '@/composables/SelectGameDialog.vue';
 import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
 import { formatClock, formatLong } from '@/duration';
 import ky, { getErrorMessage, isLoading } from '@/ky';
+import { useRowDrag } from '@/rowDrag';
+import { useTouch } from '@/touch';
 
-const draggedItem = ref(null);
-const dragOverIndex = ref(null);
-
-const onDragStart = (event, item) => {
-	draggedItem.value = item;
-	event.dataTransfer.effectAllowed = 'move';
-};
-
-const onDragEnter = item => {
-	if (item.index !== draggedItem.value?.index) {
-		dragOverIndex.value = item.index;
-	}
-};
-
-const onDragEnd = () => {
-	draggedItem.value = null;
-	dragOverIndex.value = null;
-};
-
-const onDrop = (event, targetItem) => {
-	const sourceItem = draggedItem.value;
-
-	if (!sourceItem || sourceItem.index === targetItem.index) {
-		onDragEnd();
-		return;
-	}
-
-	moveVideo(sourceItem.index, targetItem.index);
-	onDragEnd();
-};
+const isTouch = useTouch();
 
 const moveVideo = async (oldIndex, newIndex) => {
 	try {
@@ -662,6 +602,15 @@ const moveVideo = async (oldIndex, newIndex) => {
 	} finally {
 		isLoading.value = false;
 	}
+};
+
+// A second tap before the new order has arrived would move the wrong video
+let isStepping = false;
+const stepVideo = async (index, step) => {
+	if (isStepping) return;
+	isStepping = true;
+	await moveVideo(index, index + step);
+	isStepping = false;
 };
 
 const queueLength = computed(() => {
@@ -784,11 +733,11 @@ const renameDialog = ref(false);
 const renamePlaylistInput = ref('');
 
 const actionsFor = item => [
-	{ title: 'Queue Video', prependIcon: 'mdi-clock-outline', onClick: () => queueVideo(item.id) },
+	{ title: 'Queue Video', prependIcon: 'mdi-playlist-play', onClick: () => queueVideo(item.id) },
 	{ title: 'Edit Position', prependIcon: 'mdi-swap-vertical', onClick: () => openEditPositionDialog(item.index) },
-	{ title: 'Edit Video Details', prependIcon: 'mdi-file-edit', onClick: () => openEditVideoDialog(item) },
+	{ title: 'Edit Video Details', prependIcon: 'mdi-pencil-outline', onClick: () => openEditVideoDialog(item) },
 	item.source_type !== 'local' && { title: 'Watch on YouTube', prependIcon: 'mdi-youtube', href: `https://youtu.be/${item.id}`, target: '_blank' },
-	{ title: 'Remove From Playlist', prependIcon: 'mdi-trash-can', color: 'red', onClick: () => removeVideoFromPlaylist(item.index) },
+	{ title: 'Remove From Playlist', prependIcon: 'mdi-delete-outline', color: 'error', onClick: () => removeVideoFromPlaylist(item.index) },
 ];
 
 const openRenameDialog = () => {
@@ -892,6 +841,10 @@ const openEditPositionDialog = index => {
 
 const deleteDialog = ref(false);
 const playlistData = ref({});
+
+const { rows, dragRow } = useRowDrag(videos, (from, to) => moveVideo(from + 1, to + 1));
+// Numbered the way they would be after letting go
+const shownVideos = computed(() => rows.value.map(({ item, from }, i) => ({ ...item, from, index: i + 1, source_type: playlistData.value.videoInfo[item.id].source_type })));
 
 const snackbar = ref(false);
 const snackbarText = ref('');
@@ -1020,29 +973,3 @@ const editPos = async () => {
 	editPositionDialog.value = false;
 };
 </script>
-
-<style scoped>
-.cursor-grab {
-	cursor: grab;
-}
-.cursor-grab:active {
-	cursor: grabbing;
-}
-.draggable-item {
-	transition: all 0.2s ease-in-out;
-	border: 2px solid transparent !important;
-}
-
-.drag-source {
-	opacity: 0.4;
-	background-color: #E0E0E0;
-	box-shadow: none !important;
-}
-
-.drag-target {
-	border-color: rgb(var(--v-theme-primary)) !important;
-	background-color: rgba(var(--v-theme-primary), 0.08);
-	transform: scale(1.005);
-	z-index: 1;
-}
-</style>

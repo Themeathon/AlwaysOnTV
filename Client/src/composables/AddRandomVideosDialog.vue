@@ -5,12 +5,12 @@
 	>
 		<v-card>
 			<v-toolbar
-				dark
-				density="compact"
+				color="transparent"
 			>
 				<v-btn
 					icon
 					dark
+					aria-label="Close"
 					@click="dialog = false"
 				>
 					<v-icon>mdi-close</v-icon>
@@ -26,7 +26,6 @@
 						value => value <= 10 || 'Maximum value: 10'
 					]"
 					label="Amount"
-					variant="solo-filled"
 					hide-details="auto"
 				/>
 			</v-card-text>
@@ -35,14 +34,15 @@
 				<v-spacer />
 
 				<v-btn
-					color="red"
+					variant="text"
 					@click="dialog = false"
 				>
 					Close
 				</v-btn>
 
 				<v-btn
-					color="green"
+					color="primary"
+					variant="flat"
 					:disabled="!isValidAmount"
 					@click="addRandomVideos"
 				>

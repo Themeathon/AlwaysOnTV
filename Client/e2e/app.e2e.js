@@ -29,11 +29,12 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 	let browser;
 	let page;
 	let url;
+	let password = PASSWORD;
 
 	const api = async (method, route, body) => {
 		const res = await fetch(`${url}/api/${route}`, {
 			method,
-			headers: { 'authorization': encodeURIComponent(PASSWORD), 'content-type': 'application/json' },
+			headers: { 'authorization': encodeURIComponent(password), 'content-type': 'application/json' },
 			body: body && JSON.stringify(body),
 		});
 		return (await res.json()).data;
@@ -161,7 +162,7 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		const picture = path.join(tmpDir, 'picture.png');
 		fs.writeFileSync(picture, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
 
-		await page.clickOn('.mdi-file-edit');
+		await page.clickOn('.mdi-pencil-outline');
 		await page.see('Edit Video');
 		await page.fill('New Title', 'Clip 07 — edited ü');
 		await page.upload('Upload Custom Thumbnail', picture);
@@ -175,7 +176,7 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 	});
 
 	it('asks once before it deletes a video', async () => {
-		await page.clickOn('.mdi-trash-can');
+		await page.clickOn('.mdi-delete-outline');
 		await page.see('Do you really want to delete');
 		assert.equal(await page.eval(() => document.querySelectorAll('.v-dialog.v-overlay--active').length), 1);
 		await page.click('Cancel');
@@ -226,6 +227,75 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		await page.click('Queue Playlist');
 		await page.waitFor('the confirm button', () => { const el = [...window.e2e.scope().querySelectorAll('.v-card-actions button')].at(-1); if (window.e2e.scope() === document) return false; el?.click(); return Boolean(el); });
 		await page.waitFor('the queued video', () => fetch('/api/queue', { headers: { authorization: document.cookie.split('password=')[1] } }).then(res => res.json()).then(({ data }) => data.current_video.title === 'Clip 02'));
+	});
+
+	// Where a row that is being dragged would go
+	const previewAt = position => page.waitFor(`the dragged row at position ${position}`, p => document.querySelector('.drag-preview')?.dataset.position === p, String(position));
+	const rowTitles = () => page.eval(() => [...document.querySelectorAll('.v-virtual-scroll .v-list-item-title')].map(window.e2e.text));
+	const ROW = '.v-virtual-scroll .v-list-item';
+	// Left of the middle, where no message covers the list
+	const row = n => page.point(ROW, n, 0.25);
+	const pickUp = async n => {
+		const { x, y } = await row(n);
+		await page.mouseDown({ x, y });
+		await page.mouseMove({ x, y: y + 9 });
+	};
+
+	it('moves videos in a playlist with the mouse, also to places further down', async () => {
+		const { id } = (await api('GET', 'playlists')).find(({ title }) => title === 'Late night');
+		const titles = async () => { const { videos, videoInfo } = await api('GET', `playlists/id/${id}`); return videos.map(video => videoInfo[video.id].title); };
+		const others = (await api('GET', 'videos')).filter(({ title }) => title !== 'Clip 02');
+		await api('PUT', `playlists/id/${id}/video`, { videoId: others.map(video => video.id) });
+		await page.toFront();
+		await page.resize(1600, 700);
+		await page.goto(`${url}/playlists/${id}`);
+		const [a, b, c, ...rest] = await titles();
+		assert.equal(rest.length, 11);
+		assert.equal(await page.eval(() => document.querySelector('.v-virtual-scroll .mdi-youtube')), null);
+
+		await pickUp(0);
+		const third = await row(2);
+		await page.mouseMove(third);
+		await previewAt(2);
+		await page.mouseUp(third);
+		await page.see('Moved video from position 1 to 3.');
+		assert.deepEqual(await titles(), [b, c, a, ...rest]);
+		await page.reload();
+		assert.deepEqual((await rowTitles()).slice(0, 3), [b, c, a]);
+
+		// The last places are not on the page before the list has scrolled there
+		assert.ok((await rowTitles()).length < 14);
+		await pickUp(0);
+		const edge = await page.point('.v-virtual-scroll', 0, 0.25, 0.98);
+		await page.mouseMove(edge);
+		await previewAt(13);
+		await page.mouseUp(edge);
+		await page.see('Moved video from position 1 to 14.');
+		assert.deepEqual(await titles(), [c, a, ...rest, b]);
+
+		// And back up, from the scrolled list
+		await page.waitFor('the end of the list', () => {
+			const list = document.querySelector('.v-virtual-scroll');
+			list.scrollTop = list.scrollHeight;
+			const last = [...list.querySelectorAll('.v-list-item')].at(-1);
+			return last.dataset.position === '13' && last.getBoundingClientRect().bottom <= list.getBoundingClientRect().bottom + 1;
+		});
+		await pickUp(await page.eval(() => document.querySelectorAll('.v-virtual-scroll .v-list-item').length - 1));
+		const top = await page.point('.v-virtual-scroll', 0, 0.25, 0.02);
+		await page.mouseMove(top);
+		await previewAt(0);
+		await page.mouseUp(top);
+		await page.see('Moved video from position 14 to 1.');
+		assert.deepEqual(await titles(), [b, c, a, ...rest]);
+	});
+
+	it('shows the buttons of a card for the keyboard too', async () => {
+		await page.goto(`${url}/playlists`);
+		const buttons = () => page.eval(() => [...document.querySelectorAll('.card-grid .v-overlay .v-btn')].filter(window.e2e.visible).length);
+		assert.equal(await buttons(), 0);
+		await page.eval(() => document.querySelectorAll('.card-grid [tabindex]')[1].focus());
+		await page.waitFor('the buttons', () => window.e2e.visible(document.querySelector('.card-grid .v-overlay .mdi-delete-outline')));
+		assert.equal(await buttons(), 3);
 	});
 
 	it('shows the random playlist', async () => {
@@ -392,6 +462,40 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		});
 	});
 
+	it('moves games with the mouse, but not during a search', async () => {
+		const titles = async () => (await api('GET', 'games')).map(({ title }) => title);
+		assert.deepEqual(await titles(), ['Always On', 'Retro']);
+		await page.goto(`${url}/games`);
+		await page.clickOn('button.v-btn:has(.mdi-view-list)');
+		await page.see('Twitch ID 27284');
+
+		await pickUp(0);
+		const second = await row(1);
+		await page.mouseMove(second);
+		await previewAt(1);
+		await page.mouseUp(second);
+		await page.see('Game moved successfully.');
+		assert.deepEqual(await titles(), ['Retro', 'Always On']);
+		await page.reload();
+		assert.deepEqual(await rowTitles(), ['Retro', 'Always On']);
+
+		// Both titles contain an o, and still nothing moves
+		await page.fill('Search games', 'o');
+		await page.waitFor('dragging to stop', () => !document.querySelector('.drag-row'));
+		assert.equal((await rowTitles()).length, 2);
+		await pickUp(0);
+		const other = await row(1);
+		await page.mouseMove(other);
+		await sleep(400);
+		await page.mouseUp(other);
+		assert.deepEqual(await titles(), ['Retro', 'Always On']);
+
+		await page.fill('Search games', '');
+		await page.waitFor('dragging to work again', () => document.querySelectorAll('.drag-row').length === 2);
+		await page.clickOn('button.v-btn:has(.mdi-view-grid)');
+		await page.resize(1600, 1100);
+	});
+
 	it('plays the queue in the player and obeys the dashboard', async () => {
 		await api('PUT', 'queue/video', { videoId: (await api('GET', 'videos')).find(({ title }) => title === 'Clip 05').id });
 		await page.goto(`${url}/`);
@@ -461,14 +565,15 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		await page.waitFor('Save to be disabled', () => !window.e2e.button('Save'));
 
 		await page.waitFor('the security tab', () => { const el = [...document.querySelectorAll('.v-tab')].find(tab => /security|password/i.test(tab.textContent)); el?.click(); return Boolean(el); });
-		await page.fill('New Password', 'changed; ещё 🔒');
+		password = 'changed; ещё 🔒';
+		await page.fill('New Password', password);
 		await page.click('Save');
 		await page.see('Successfully updated settings.');
 
 		await page.reload();
 		await page.see('Settings');
 		await page.gone('Enter the web password');
-		assert.equal(await page.eval(() => decodeURIComponent(document.cookie.match(/password=([^;]*)/)[1])), 'changed; ещё 🔒');
+		assert.equal(await page.eval(() => decodeURIComponent(document.cookie.match(/password=([^;]*)/)[1])), password);
 	});
 
 	const checkLayout = async () => {
@@ -494,6 +599,34 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		await page.waitFor('the edit entry', () => { const el = [...document.querySelectorAll('.sheet .v-list-item')].find(item => item.textContent.includes('Edit Video')); el?.click(); return Boolean(el); });
 		await page.see('New Title');
 		assert.equal(await page.eval(() => document.querySelector('.v-dialog.v-overlay--active .v-card').getBoundingClientRect().right <= innerWidth), true);
+	});
+
+	it('opens the actions of a video and the page of a playlist with a tap', async () => {
+		await page.goto(`${url}/videos`);
+		await page.clickOn('button.v-btn:has(.mdi-view-grid)');
+		await page.clickOn('.card-grid .v-img');
+		await page.waitFor('the sheet', () => document.querySelector('.sheet .v-list-item-title'));
+		assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.sheet .v-list-item-title')].map(window.e2e.text)), ['Queue Video', 'Add To Playlist', 'Edit Video', 'Delete Video']);
+
+		await page.goto(`${url}/playlists`);
+		await page.waitFor('the playlist card', () => { const card = [...document.querySelectorAll('.card-grid .v-card')].find(el => el.textContent.includes('Late night')); card?.querySelector('.v-img').click(); return Boolean(card); });
+		await page.waitFor('the playlist', () => /^\/playlists\/\d+$/.test(location.pathname));
+		await page.see('Estimated length');
+	});
+
+	it('moves videos in a playlist with buttons on a phone', async () => {
+		const { id } = (await api('GET', 'playlists')).find(({ title }) => title === 'Late night');
+		const order = async () => (await api('GET', `playlists/id/${id}`)).videos.map(video => video.id);
+		const [first, second, ...rest] = await order();
+		await page.goto(`${url}/playlists/${id}`);
+		assert.equal(await page.eval(() => document.querySelector('.drag-row')), null);
+		assert.equal(await page.eval(() => document.querySelector('[aria-label="Move up"]').disabled), true);
+		await page.clickOn('[aria-label="Move down"]');
+		await page.see('Moved video from position 1 to 2.');
+		assert.deepEqual(await order(), [second, first, ...rest]);
+		await page.clickOn('[aria-label="Move up"]:not(:disabled)');
+		await page.see('Moved video from position 2 to 1.');
+		assert.deepEqual(await order(), [first, second, ...rest]);
 	});
 
 	it('reaches every page and link on a phone', async () => {
