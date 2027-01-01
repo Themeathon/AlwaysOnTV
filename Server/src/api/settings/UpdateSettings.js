@@ -28,6 +28,7 @@ class UpdateSettings extends AbstractEndpoint {
 				prefetch_queue_amount: Joi.number().integer().min(1).max(10),
 				youtube_playback_mode: Joi.string().valid('stream', 'download'),
 				local_media_fallback: Joi.bool(),
+				star_prompt_seen: Joi.bool(),
 				local_base_paths: Joi.array().items(Joi.string().allow('')).optional(),
 				obs: Joi.object({
 					restart_enabled: Joi.bool(),
@@ -73,6 +74,7 @@ class UpdateSettings extends AbstractEndpoint {
 				'prefetch_queue_amount',
 				'youtube_playback_mode',
 				'local_media_fallback',
+				'star_prompt_seen',
 				'local_base_paths',
 				'obs',
 				'notifications',
@@ -100,6 +102,7 @@ class UpdateSettings extends AbstractEndpoint {
 				prefetch_queue_amount,
 				youtube_playback_mode,
 				local_media_fallback,
+				star_prompt_seen,
 				local_base_paths,
 				obs,
 				notifications,
@@ -126,6 +129,7 @@ class UpdateSettings extends AbstractEndpoint {
 			Config.prefetchQueueAmount = prefetch_queue_amount;
 			Config.youtubePlaybackMode = youtube_playback_mode;
 			Config.localMediaFallback = local_media_fallback;
+			Config.starPromptSeen = star_prompt_seen;
 			LocalMediaConfig.localBasePaths = local_base_paths;
 			Config.update('obs', obs);
 			Config.update('notifications', notifications);
@@ -152,6 +156,7 @@ class UpdateSettings extends AbstractEndpoint {
 					prefetch_queue_amount,
 					youtube_playback_mode,
 					local_media_fallback,
+					star_prompt_seen,
 					local_base_paths,
 					obs,
 					password_enabled,

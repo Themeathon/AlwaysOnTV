@@ -963,6 +963,42 @@
 									Update failed, nothing was changed: {{ selfUpdate.error.value }}
 								</div>
 							</SettingItem>
+
+							<v-divider class="my-4" />
+							<SettingItem
+								section="updates"
+								keywords="support recommend"
+							>
+								<v-alert
+									color="primary"
+									variant="tonal"
+									density="compact"
+								>
+									<template #prepend>
+										<v-icon
+											icon="mdi-star-outline"
+											color="kofi"
+										/>
+									</template>
+									<div class="d-flex flex-wrap align-center ga-2">
+										<span class="flex-grow-1">
+											<strong>Do you like Always On TV?</strong>
+											A star on GitHub helps others find it.
+										</span>
+										<v-btn
+											color="primary"
+											variant="flat"
+											size="small"
+											prepend-icon="mdi-github"
+											:href="REPO_URL"
+											target="_blank"
+											rel="noopener"
+										>
+											Star on GitHub
+										</v-btn>
+									</div>
+								</v-alert>
+							</SettingItem>
 						</v-card-text>
 					</v-tabs-window-item>
 				</v-tabs-window>
@@ -1130,6 +1166,7 @@ import { savePassword } from '@/password';
 import { useSelfUpdate } from '@/selfUpdate';
 import { useSettingsSearch } from '@/settingsSearch';
 import { state } from '@/socket';
+import { GUIDE_URL, REPO_URL } from '@/utils';
 
 const selfUpdate = useSelfUpdate();
 
@@ -1152,7 +1189,7 @@ const tab = ref(sections.some(section => section.value === route.query.tab) ? ro
 
 const guide = computed(() => {
 	const section = sections.find(({ value }) => value === tab.value);
-	return { title: section.title, href: `https://themeathon.github.io/AlwaysOnTV/${section.guide}` };
+	return { title: section.title, href: `${GUIDE_URL}${section.guide}` };
 });
 
 const search = useSettingsSearch(Object.fromEntries(sections.map(section => [section.value, section.title])));

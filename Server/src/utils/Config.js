@@ -106,6 +106,7 @@ export default class Config {
 			prefetch_queue_amount: 1,
 			youtube_playback_mode: 'stream',
 			local_media_fallback: false,
+			star_prompt_seen: false,
 			update_check: {
 				enabled: true,
 				dismissed_version: '',
@@ -308,6 +309,15 @@ export default class Config {
 		if (local_media_fallback === undefined) return;
 
 		this.data.local_media_fallback = local_media_fallback;
+
+		this.save();
+	}
+
+	// starPromptSeen
+	static set starPromptSeen(star_prompt_seen) {
+		if (star_prompt_seen === undefined) return;
+
+		this.data.star_prompt_seen = star_prompt_seen;
 
 		this.save();
 	}
