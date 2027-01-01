@@ -36,8 +36,10 @@ Each one is a file, for example `title.txt`. The same names work in the web addr
 | `on-air-since` | 20:42 | When it started on your stream |
 | `channel` | Rick Astley | The YouTube channel |
 | `url` | https://youtu.be/dQw4w9WgXcQ | Link to the video on YouTube |
-| `next-title`, `next-game`, `next-at` | | The next video and when it starts |
-| `previous-title` | | The video before this one |
+| `next-title` | My worst run | Title of the next video |
+| `next-game` | Hollow Knight | Its game |
+| `next-at` | 21:45 | When the next video starts |
+| `previous-title` | My first run | Title of the video before this one |
 | `queue-count` | 12 | Videos in the queue |
 | `queue-length` | 4 h 20 min | How long the queue is |
 | `now-playing` | My best run (Celeste) | Your own text, see below |
@@ -48,11 +50,16 @@ Times use the time zone of the machine Always On TV runs on. Under Settings > Da
 
 ### Your own text
 
-Under **Now playing**, write a line that combines several values. Put their names in double curly brackets:
+Under **Now playing**, write a line that combines several values. Put their names in double curly brackets. You can use every name from the table above except `now-playing` itself. The settings list them too, and a click adds one to your text.
 
-```text
-{{title}} · {{game}} · {{remaining}} left
-```
+| You write | You get |
+|---|---|
+| `{{title}} · {{game}} · {{remaining}} left` | My best run · Celeste · 50:29 left |
+| `{{title}} (recorded {{recorded}})` | My best run (recorded 14 Mar 2016) |
+| `Next at {{next-at}}: {{next-title}}` | Next at 21:45: My worst run |
+| `{{queue-count}} videos, {{queue-length}}` | 12 videos, 4 h 20 min |
+
+The result is in `now-playing.txt` and under `now-playing` in the web address. A name that doesn't exist stays as you wrote it, so you can spot a typo. A value that isn't known stays empty.
 
 ## The original date
 

@@ -624,9 +624,25 @@
 										v-model="streamInfo.template"
 										maxlength="300"
 										label="Now playing"
-										:hint="templateHint"
+										hint="The text of now-playing.txt. Click a value below to add it."
 										persistent-hint
 									/>
+									<ul class="template-values mt-3">
+										<li
+											v-for="[name, meaning] in templateValues"
+											:key="name"
+										>
+											<v-btn
+												variant="tonal"
+												size="small"
+												:aria-label="`Add ${name}: ${meaning}`"
+												@click="addTemplateValue(name)"
+											>
+												{{ placeholder(name) }}
+											</v-btn>
+											<span class="text-caption text-medium-emphasis">{{ meaning }}</span>
+										</li>
+									</ul>
 								</SettingItem>
 								<p class="text-caption text-medium-emphasis mt-4">
 									Choose how dates and times look under Date and Time. The JSON always uses the standard formats.
@@ -1682,7 +1698,34 @@ const streamInfo = ref({});
 const chosenFormats = ref({});
 
 const streamInfoURL = computed(() => new URL(`api/stream-info?key=${settingsData.value.stream_info?.key}`, `${window.location.origin}/`).href);
-const templateHint = 'The text of now-playing.txt. {{title}}, {{game}}, {{remaining}} and every other file name work in it.';
+
+// The same as in the guide, where a test of the server checks that none is missing
+const templateValues = [
+	['title', 'Title of the video'],
+	['game', 'Its game'],
+	['length', 'How long the video is'],
+	['elapsed', 'How long it has been playing'],
+	['remaining', 'How long it still plays'],
+	['ends-at', 'When it ends'],
+	['recorded', 'The original date'],
+	['published', 'When it was published on YouTube'],
+	['on-air-since', 'When it started on your stream'],
+	['channel', 'The YouTube channel'],
+	['url', 'Link to the video on YouTube'],
+	['next-title', 'Title of the next video'],
+	['next-game', 'Game of the next video'],
+	['next-at', 'When the next video starts'],
+	['previous-title', 'Title of the video before'],
+	['queue-count', 'Videos in the queue'],
+	['queue-length', 'How long the queue is'],
+];
+const placeholder = name => `{{${name}}}`;
+const addTemplateValue = name => {
+	const text = streamInfo.value.template ?? '';
+	const added = `${text}${!text || text.endsWith(' ') ? '' : ' '}${placeholder(name)}`;
+	// As long as the field allows
+	if (added.length <= 300) streamInfo.value.template = added;
+};
 
 const renewStreamInfoKey = async () => {
 	if (!window.confirm('Make a new address? The old one stops working at once, also in your bots and overlays.')) return;
@@ -2009,6 +2052,20 @@ const toggleCheckbox = changedCheckbox => {
 
 .v-row + .v-row {
   margin-top: 8px;
+}
+
+.template-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 8px 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.template-values li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .cookie-input :deep(textarea) {
