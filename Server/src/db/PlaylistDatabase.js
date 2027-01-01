@@ -44,6 +44,12 @@ class PlaylistDatabase extends AbstractDatabase {
 		return this.knex('playlist_videos').groupBy('playlistId').orderByRaw('RANDOM()').pluck('playlistId');
 	}
 
+	// The videos of every playlist, in playing order
+	async getAllLengths() {
+		return this.knex('playlist_videos').join('videos', 'playlist_videos.videoId', 'videos.id')
+			.orderBy('playlist_videos.index').select('playlist_videos.playlistId', 'videos.id', 'videos.length');
+	}
+
 	async getByTitle(title) {
 		return await this.getKnex()
 			.select('*')

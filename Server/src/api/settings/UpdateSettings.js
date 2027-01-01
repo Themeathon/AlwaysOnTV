@@ -59,6 +59,7 @@ class UpdateSettings extends AbstractEndpoint {
 				stream_info: Joi.object({
 					files_enabled: Joi.bool(),
 					web_enabled: Joi.bool(),
+					schedule_enabled: Joi.bool(),
 					clock: Joi.string().valid('24h', '12h'),
 					template: Joi.string().max(300).allow(''),
 				}).unknown(false),

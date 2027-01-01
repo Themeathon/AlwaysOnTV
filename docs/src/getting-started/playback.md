@@ -9,6 +9,8 @@ The defaults work well for most streams. If you want to change something, open S
 
 If you turn off both, playback stops at the end of the queue.
 
+If you want to know in advance what plays, turn on the [schedule file](../integrations/stream-info.md#schedule).
+
 ## Video quality
 
 **Max. Video Quality** sets the highest quality for YouTube videos. If a video isn't available in that quality, you get the next best one. A change applies from the next video on. Lower it if your internet connection can't keep up.

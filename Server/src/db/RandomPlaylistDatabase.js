@@ -49,6 +49,10 @@ class RandomPlaylistDatabase extends AbstractDatabase {
 		return this.getKnex().orderByRaw('RANDOM()').pluck('videoId');
 	}
 
+	async getLengths() {
+		return this.getKnex().join('videos', 'random_playlist.videoId', 'videos.id').select('videos.id', 'videos.length');
+	}
+
 	async getAll() {
 		const result = await this.knex
 			.select(

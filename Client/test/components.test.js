@@ -524,8 +524,8 @@ describe('Settings.vue notifications', () => {
 
 describe('Settings.vue stream info', () => {
 	it('shows the address once it is saved, replaces it, and never sends the key', async () => {
-		const streamInfo = { files_enabled: false, web_enabled: false, clock: '24h', template: '{{title}}' };
-		const settings = { twitch: {}, youtube: {}, local_media: {}, password_enabled: true, stream_info_folder: '/data/stream-info', stream_info: { ...streamInfo, key: '' } };
+		const streamInfo = { files_enabled: false, web_enabled: false, schedule_enabled: false, clock: '24h', template: '{{title}}' };
+		const settings = { twitch: {}, youtube: {}, local_media: {}, password_enabled: true, stream_info_folder: '/data/stream-info', schedule_path: '/data/stream-info/schedule.json', stream_info: { ...streamInfo, key: '' } };
 		mocks.kyGet.mockResolvedValue(settings);
 		mocks.kyPost.mockClear().mockResolvedValue({});
 		const wrapper = await mountWithVuetify(Settings);
@@ -534,13 +534,18 @@ describe('Settings.vue stream info', () => {
 		const tab = () => wrapper.find('[data-tab="stream-info"]');
 
 		expect(form.changedSections.has('stream-info')).toBe(false);
+		expect(tab().findAll('input[readonly]')).toEqual([]);
+		// The question about unsaved changes depends on this
+		form.streamInfo.schedule_enabled = true;
+		expect(form.changedSections.has('stream-info')).toBe(true);
 		form.streamInfo.files_enabled = form.streamInfo.web_enabled = true;
 		await flushPromises();
 		expect(tab().text()).toContain('Save to get the address');
 		const values = () => tab().findAll('input').map(input => input.element.value);
 		expect(values()).toContain('/data/stream-info');
+		expect(values()).toContain('/data/stream-info/schedule.json');
 
-		const saved = { ...streamInfo, files_enabled: true, web_enabled: true };
+		const saved = { ...streamInfo, files_enabled: true, web_enabled: true, schedule_enabled: true };
 		mocks.kyGet.mockResolvedValue({ ...settings, stream_info: { ...saved, key: 'old' } });
 		await form.saveSettings();
 		await flushPromises();

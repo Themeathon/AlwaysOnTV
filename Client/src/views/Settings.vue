@@ -587,6 +587,31 @@
 									Save to get the address.
 								</div>
 							</SettingItem>
+							<SettingItem
+								section="stream-info"
+								keywords="json file path website"
+							>
+								<v-switch
+									v-model="streamInfo.schedule_enabled"
+									color="primary"
+									hide-details
+									label="Schedule"
+								/>
+								<div class="text-caption text-medium-emphasis mb-2">
+									A JSON file with everything that plays next, for your website or your own tools. Random videos are chosen up to
+									24 hours ahead and then play in exactly that order.
+								</div>
+								<v-text-field
+									v-if="streamInfo.schedule_enabled"
+									:model-value="settingsData.schedule_path"
+									readonly
+									label="Schedule file"
+									hint="With the web address turned on, it is also available there under /schedule."
+									persistent-hint
+									append-inner-icon="mdi-content-copy"
+									@click:append-inner="copyText(settingsData.schedule_path)"
+								/>
+							</SettingItem>
 							<template v-if="streamInfo.files_enabled || streamInfo.web_enabled">
 								<v-divider class="my-4" />
 								<SettingItem

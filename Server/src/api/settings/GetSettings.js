@@ -1,6 +1,7 @@
 import VideoDatabase from '#db/VideoDatabase.js';
 import Config, { YouTubeConfig } from '#utils/Config.js';
 import { PATHS } from '#utils/Paths.js';
+import { SCHEDULE_PATH } from '#utils/ScheduleExport.js';
 import UpdateChecker from '#utils/UpdateChecker.js';
 import YouTube from '#utils/YouTube.js';
 
@@ -29,6 +30,7 @@ class GetSettings extends AbstractEndpoint {
 			update_check_enabled: Config.updateCheckEnabled,
 			version: UpdateChecker.currentVersion,
 			stream_info_folder: PATHS.streamInfoDir,
+			schedule_path: SCHEDULE_PATH,
 			local_video_count: await VideoDatabase.countLocalVideos(),
 		});
 	}

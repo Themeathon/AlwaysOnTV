@@ -152,6 +152,7 @@ export default class Config {
 			stream_info: {
 				files_enabled: false,
 				web_enabled: false,
+				schedule_enabled: false,
 				// Only reads the stream info. Empty until the web address is turned on.
 				key: '',
 				// '24h' or '12h'

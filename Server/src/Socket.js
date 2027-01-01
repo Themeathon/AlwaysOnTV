@@ -8,6 +8,7 @@ import Config from '#utils/Config.js';
 import { isCrossOrigin } from '#utils/CrossOrigin.js';
 import Notifier from '#utils/Notifier.js';
 import pino from '#utils/Pino.js';
+import ScheduleExport from '#utils/ScheduleExport.js';
 
 import VideoDatabase from './db/VideoDatabase.js';
 import HistoryQueue from './queue/HistoryQueue.js';
@@ -97,6 +98,7 @@ export default class Socket {
 				if (!isAllowed(socket)) socket.conn.close();
 			}
 			this.broadcastObsState();
+			ScheduleExport.request();
 		};
 
 		this.io.on('connection', socket => {
@@ -280,6 +282,7 @@ export default class Socket {
 	}
 
 	static broadcastQueueHistoryUpdate() {
+		ScheduleExport.request();
 		if (!this.io) return;
 
 		this.io.to(PASSWORD_ROOM).emit('queue_history_update', {
