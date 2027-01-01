@@ -3,8 +3,8 @@ const path = require('node:path');
 
 const version = process.argv[2]?.replace(/^v/, '');
 
-if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) {
-	console.error('Usage: npm run set-version -- <major.minor.patch>');
+if (!/^\d+\.\d+\.\d+(-[a-z]+\.\d+)?$/.test(version ?? '')) {
+	console.error('Usage: npm run set-version -- <major.minor.patch>[-beta.1]');
 	process.exit(1);
 }
 
@@ -18,3 +18,4 @@ for (const dir of ['.', 'Client', 'Server']) {
 }
 
 console.log(`\nVersion set to ${version}. Tag the release as v${version}.`);
+if (version.includes('-')) console.log('Mark it as a pre-release on GitHub. Otherwise everyone gets it.');

@@ -132,6 +132,8 @@ export default class Config {
 			},
 			update_check: {
 				enabled: true,
+				// Also offers pre-releases, such as v3.0.0-beta.1
+				beta: false,
 				dismissed_version: '',
 			},
 			obs: {
@@ -381,6 +383,19 @@ export default class Config {
 		if (enabled === undefined) return;
 
 		this.updateCheck.enabled = enabled;
+
+		this.save();
+	}
+
+	// updateCheckBeta
+	static get updateCheckBeta() {
+		return this.data.update_check?.beta ?? false;
+	}
+
+	static set updateCheckBeta(beta) {
+		if (beta === undefined) return;
+
+		this.updateCheck.beta = beta;
 
 		this.save();
 	}

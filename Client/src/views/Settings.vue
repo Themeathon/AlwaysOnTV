@@ -1124,6 +1124,22 @@
 									label="Notify me when a new AlwaysOnTV version is released"
 								/>
 							</SettingItem>
+							<SettingItem
+								section="updates"
+								keywords="pre-release prerelease nightly preview"
+							>
+								<v-switch
+									v-model="updateCheckBeta"
+									:disabled="!updateCheckEnabled"
+									color="primary"
+									hide-details
+									label="Also offer beta versions"
+								/>
+								<div class="text-caption text-medium-emphasis">
+									Beta versions bring new features early, but may still have bugs. You can't easily go back to an older version,
+									since it may not be able to read your data anymore.
+								</div>
+							</SettingItem>
 
 							<v-divider class="my-4" />
 							<SettingItem section="updates">
@@ -1489,6 +1505,7 @@ const toSet = conditions => new Set(isLoaded.value ? Object.keys(conditions).fil
 const passwordEnabled = ref(true);
 const newPassword = ref('');
 const updateCheckEnabled = ref(true);
+const updateCheckBeta = ref(false);
 const showNewPassword = ref(false);
 
 const passwordRequired = computed(() =>
@@ -1795,7 +1812,8 @@ const changedSections = computed(() => {
 		'formats': isChanged(chosenFormats.value, saved.formats),
 		'notifications': isChanged(notifications.value, saved.notifications),
 		'security': passwordEnabled.value !== (saved.password_enabled ?? true) || newPassword.value !== '',
-		'updates': updateCheckEnabled.value !== (saved.update_check_enabled ?? true),
+		'updates': updateCheckEnabled.value !== (saved.update_check_enabled ?? true) ||
+			updateCheckBeta.value !== (saved.update_check_beta ?? false),
 	});
 });
 
@@ -1843,6 +1861,7 @@ const getSettings = async () => {
 		localMediaFallback.value = settingsData.value.local_media_fallback ?? false;
 		passwordEnabled.value = settingsData.value.password_enabled ?? true;
 		updateCheckEnabled.value = settingsData.value.update_check_enabled ?? true;
+		updateCheckBeta.value = settingsData.value.update_check_beta ?? false;
 		newPassword.value = '';
 
 		obs.value = { ...settingsData.value.obs };
@@ -1950,6 +1969,7 @@ const saveSettings = async () => {
 				formats: chosenFormats.value,
 				password_enabled: passwordEnabled.value,
 				update_check_enabled: updateCheckEnabled.value,
+				update_check_beta: updateCheckBeta.value,
 				...(newPassword.value && { password: newPassword.value }),
 			},
 		}).json();
