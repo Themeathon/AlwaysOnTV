@@ -48,6 +48,8 @@ class AddVideo extends AbstractEndpoint {
 				length: data.videoDetails.lengthSeconds,
 				source_type: data.videoDetails.sourceType || 'youtube',
 				file_path: '',
+				published_at: data.videoDetails.publishedAt,
+				channel: data.videoDetails.channel,
 			};
 
 			if ((await VideoDatabase.getByID(dbData.id))) {

@@ -1,0 +1,116 @@
+# Stream info
+
+Always On TV can tell other programs what is playing: the title, the game, how long it still runs, what comes next and more. You decide how it looks. Use it for texts in OBS, for your own overlay or for commands in your chat.
+
+There are two ways to get it, and both are off at first. Turn on what you need under Settings > Stream Info, then save.
+
+- **Text files** are the easiest way for OBS and for bots on the same machine.
+- **The web address** is for bots and overlays that read from a link, also on other machines.
+
+Everything is empty while no player is open, since nothing is on your stream then.
+
+## Show the title in OBS
+
+1. Turn on **Write text files** and save.
+2. In OBS, add a **Text** source and tick **Read from file**.
+3. Choose `title.txt` from the folder that the settings show.
+
+Do the same for every other value you want to see. OBS checks the files once per second, so a running time is one or two seconds behind.
+
+If OBS runs on another machine, it can't reach these files. Use the web address there.
+
+## All values
+
+Each one is a file, for example `title.txt`. The same names work in the web address.
+
+| Name | Example | What it is |
+|---|---|---|
+| `title` | My best run | Title of the video |
+| `game` | Celeste | Its game |
+| `length` | 1:02:33 | How long the video is |
+| `elapsed` | 12:04 | How long it has been playing |
+| `remaining` | 50:29 | How long it still plays |
+| `ends-at` | 21:45 | When it ends |
+| `recorded` | 14 Mar 2016 | The [original date](#the-original-date) |
+| `published` | 24 Oct 2009 | When it was published on YouTube |
+| `on-air-since` | 20:42 | When it started on your stream |
+| `channel` | Rick Astley | The YouTube channel |
+| `url` | https://youtu.be/dQw4w9WgXcQ | Link to the video on YouTube |
+| `next-title`, `next-game`, `next-at` | | The next video and when it starts |
+| `previous-title` | | The video before this one |
+| `queue-count` | 12 | Videos in the queue |
+| `queue-length` | 4 h 20 min | How long the queue is |
+| `now-playing` | My best run (Celeste) | Your own text, see below |
+
+A value that isn't known stays empty. Your own video files have no link, channel or publish date, for example.
+
+Times use the time zone of the machine Always On TV runs on. Under **Clock**, choose between 21:45 and 9:45 PM.
+
+### Your own text
+
+Under **Now playing**, write a line that combines several values. Put their names in double curly brackets:
+
+```text
+{{title}} · {{game}} · {{remaining}} left
+```
+
+## The original date
+
+If you upload old recordings, YouTube's date says little about when they were made. So you can enter the real one: open **Videos**, click **Edit Video** and set **Original date**.
+
+Without your own date, `recorded` shows the one from YouTube. For a recorded livestream, that's the day it was live. Videos from an imported playlist, and those you added before version 3.0, get it the first time they play.
+
+## Web address
+
+1. Turn on **Web address** and save.
+2. Copy the address that appears. It looks like `http://localhost:8085/api/stream-info?key=…`.
+
+It returns everything at once as JSON, the same as the file `info.json`. To get a single value as plain text, put its name in front of the question mark:
+
+```text
+http://localhost:8085/api/stream-info/title?key=…
+```
+
+> [!NOTE]
+> The key in the address can only read the stream info. If it got into the wrong hands, click **New address**. The old one stops working at once.
+
+### In a chat bot
+
+Bots on your own machine can use the address as it is. In Streamer.bot, add **Fetch URL** to an action and enter the address of a single value.
+
+Bots that run on the internet, such as Nightbot and StreamElements, can't reach `localhost`. They only work if Always On TV is [available on the internet](../advanced/reverse-proxy.md), so a local bot is easier. In Nightbot, the command is `$(urlfetch https://your-address/api/stream-info/title?key=…)`. Plain texts are never longer than 399 characters, because Nightbot doesn't accept more.
+
+### The JSON
+
+```json
+{
+  "state": "playing",
+  "current": {
+    "title": "My best run",
+    "game": "Celeste",
+    "length": 3753,
+    "channel": "Rick Astley",
+    "recorded_at": "2016-03-14",
+    "recorded_at_is_manual": true,
+    "published_at": "2024-10-24T18:00:00.000Z",
+    "url": "https://youtu.be/dQw4w9WgXcQ",
+    "thumbnail": "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
+    "elapsed": 724,
+    "remaining": 3029,
+    "started_at": "2027-01-01T19:42:00.000Z",
+    "ends_at": "2027-01-01T20:45:00.000Z"
+  },
+  "next": { "title": "…", "starts_at": "2027-01-01T20:45:00.000Z" },
+  "previous": { "title": "…" },
+  "queue": { "count": 12, "length": 15600 }
+}
+```
+
+- `state` is `playing`, `paused` or `offline`. While it's `offline`, everything else is `null`.
+- Lengths are in seconds, and times are in UTC.
+- `next` and `previous` have the same fields as `current`, except for the last four.
+- Unknown values are `null`.
+- `recorded_at` is your own date if `recorded_at_is_manual` is `true`, otherwise the one from YouTube.
+- The `thumbnail` of your own video files starts with `/thumbnails/`. Put the address of Always On TV in front of it.
+
+Every website may read the address, so your overlay can be a page of its own.

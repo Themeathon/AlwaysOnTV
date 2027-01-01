@@ -607,6 +607,59 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		}
 	});
 
+	it('writes what the player shows into the files and the web address, with the original date', async () => {
+		const info = name => path.join(tmpDir, 'Server', 'data', 'stream-info', name);
+		const read = name => { try { return fs.readFileSync(info(name), 'utf8'); } catch { return null; } };
+		const until = async (what, check) => {
+			for (let i = 0; i < 200; i++) {
+				if (await check()) return;
+				await sleep(50);
+			}
+			throw new Error(`Timed out waiting for ${what}`);
+		};
+
+		await page.toFront();
+		await page.goto(`${url}/settings?tab=stream-info`);
+		for (const label of ['Write text files', 'Web address']) {
+			await page.waitFor(`the switch "${label}"`, text => { const input = [...document.querySelectorAll('.v-switch')].find(el => el.textContent.includes(text))?.querySelector('input'); input?.click(); return Boolean(input); }, label);
+		}
+		await page.see('Save to get the address.');
+		await page.click('Save');
+		const address = await page.value('Address');
+		assert.equal(await page.value('Folder'), path.dirname(info('title.txt')));
+
+		const player = await browser.newPage();
+		await player.goto(`${url}/video`);
+		await player.waitFor('the video to play', () => { const video = document.querySelector('video'); return video && !video.paused && video.currentTime > 0.3; });
+		const { current_video } = await api('GET', 'queue');
+		await until('the title', () => read('title.txt') === current_video.title);
+		const firstTime = read('elapsed.txt');
+		await until('the time to go on', () => read('elapsed.txt') !== firstTime);
+		assert.match(read('elapsed.txt'), /^0:\d\d$/);
+
+		await page.toFront();
+		await page.goto(`${url}/videos`);
+		await page.fill('Search', current_video.title);
+		await page.clickOn('.mdi-pencil-outline');
+		await page.fill('Original date', '2016-03-14');
+		await page.click('Save');
+		await page.see('Successfully edited video.');
+		await until('the date', () => read('recorded.txt') === '14 Mar 2016');
+		const answer = await (await fetch(address)).json();
+		assert.deepEqual([answer.current.title, answer.current.recorded_at, answer.current.recorded_at_is_manual], [current_video.title, '2016-03-14', true]);
+		assert.equal(await (await fetch(address.replace('?', '/recorded?'))).text(), '14 Mar 2016');
+
+		// Empty again
+		await page.clickOn('.mdi-pencil-outline');
+		await page.waitFor('the saved date', () => window.e2e.field('Original date')?.value === '2016-03-14');
+		await page.fill('Original date', '');
+		await page.click('Save');
+		await until('the empty date', () => read('recorded.txt') === '');
+
+		await player.goto(`${url}/settings`);
+		assert.deepEqual([...page.errors, ...player.errors], []);
+	});
+
 	it('saves settings only when something changed, and keeps the session after a password change', async () => {
 		await page.goto(`${url}/settings`);
 		await page.see('Settings');

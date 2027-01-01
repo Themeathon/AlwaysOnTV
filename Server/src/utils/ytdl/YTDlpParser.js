@@ -87,6 +87,8 @@ export default class YTDlpParser extends AbstractParser {
 					title: data.title,
 					thumbnails: (data.thumbnails || []).filter(t => t.url),
 					age_limit: data.age_limit || 0,
+					published_at: new Date((data.release_timestamp ?? data.timestamp ?? NaN) * 1000).toJSON(),
+					channel: data.channel ?? null,
 				},
 			};
 		} catch (error) {

@@ -519,6 +519,103 @@
 
 					<v-tabs-window-item
 						eager
+						value="stream-info"
+						data-tab="stream-info"
+					>
+						<v-card-subtitle>
+							Title, game, times and more for OBS texts, overlays and chat bots.
+						</v-card-subtitle>
+						<v-card-text>
+							<SettingItem section="stream-info">
+								<v-switch
+									v-model="streamInfo.files_enabled"
+									color="primary"
+									hide-details
+									label="Write text files"
+								/>
+								<div class="text-caption text-medium-emphasis mb-2">
+									One file per value, such as title.txt. In OBS, add a text source and let it read from the file.
+								</div>
+								<v-text-field
+									v-if="streamInfo.files_enabled"
+									:model-value="settingsData.stream_info_folder"
+									readonly
+									label="Folder"
+									hint="On the machine AlwaysOnTV runs on. If OBS runs on another one, use the web address."
+									persistent-hint
+									append-inner-icon="mdi-content-copy"
+									@click:append-inner="copyText(settingsData.stream_info_folder)"
+								/>
+							</SettingItem>
+							<SettingItem
+								section="stream-info"
+								keywords="url json bot key"
+							>
+								<v-switch
+									v-model="streamInfo.web_enabled"
+									color="primary"
+									hide-details
+									label="Web address"
+								/>
+								<div class="text-caption text-medium-emphasis mb-2">
+									For chat bots and your own overlays. Everyone who has the address can read the stream info, but change nothing.
+								</div>
+								<template v-if="streamInfo.web_enabled && settingsData.stream_info?.web_enabled">
+									<v-text-field
+										:model-value="streamInfoURL"
+										readonly
+										label="Address"
+										hint="If the bot runs on another machine, replace localhost with this machine's IP address"
+										persistent-hint
+										append-inner-icon="mdi-content-copy"
+										@click:append-inner="copyText(streamInfoURL)"
+									/>
+									<v-btn
+										variant="tonal"
+										size="small"
+										prepend-icon="mdi-refresh"
+										class="my-3"
+										@click="renewStreamInfoKey"
+									>
+										New address
+									</v-btn>
+								</template>
+								<div
+									v-else-if="streamInfo.web_enabled"
+									class="text-caption"
+								>
+									Save to get the address.
+								</div>
+							</SettingItem>
+							<template v-if="streamInfo.files_enabled || streamInfo.web_enabled">
+								<v-divider class="my-4" />
+								<SettingItem
+									section="stream-info"
+									keywords="now-playing.txt template"
+								>
+									<v-text-field
+										v-model="streamInfo.template"
+										maxlength="300"
+										label="Now playing"
+										:hint="templateHint"
+										persistent-hint
+									/>
+								</SettingItem>
+								<SettingItem section="stream-info">
+									<v-select
+										v-model="streamInfo.clock"
+										:items="[{ title: '24 hours (21:45)', value: '24h' }, { title: '12 hours (9:45 PM)', value: '12h' }]"
+										label="Clock"
+										hide-details
+										class="mt-4"
+									/>
+								</SettingItem>
+							</template>
+						</v-card-text>
+					</v-tabs-window-item>
+
+					<v-tabs-window-item
+						eager
 						value="obs"
 						data-tab="obs"
 					>
@@ -547,7 +644,7 @@
 											color="primary"
 											variant="flat"
 											prepend-icon="mdi-content-copy"
-											@click="copyURL(playerLink)"
+											@click="copyText(playerLink)"
 										>
 											Copy
 										</v-btn>
@@ -616,7 +713,7 @@
 									persistent-hint
 									append-inner-icon="mdi-content-copy"
 									class="mt-6"
-									@click:append-inner="copyURL(obsURL)"
+									@click:append-inner="copyText(obsURL)"
 								/>
 							</SettingItem>
 						</v-card-text>
@@ -1192,6 +1289,7 @@ const sections = [
 	{ value: 'automation', title: 'Stream Automation', icon: 'mdi-robot', guide: 'obs/automation.html' },
 	{ value: 'twitch', title: 'Twitch', icon: 'mdi-twitch', guide: 'integrations/twitch.html' },
 	{ value: 'youtube', title: 'YouTube Livestream', icon: 'mdi-youtube', guide: 'integrations/youtube.html' },
+	{ value: 'stream-info', title: 'Stream Info', icon: 'mdi-text-box-outline', guide: 'integrations/stream-info.html' },
 	{ value: 'notifications', title: 'Notifications', icon: 'mdi-bell', guide: 'integrations/discord.html', group: 'System' },
 	{ value: 'security', title: 'Web Password', icon: 'mdi-lock', guide: 'getting-started/first-start.html#change-the-password' },
 	{ value: 'updates', title: 'Updates', icon: 'mdi-update', guide: 'getting-started/updating.html' },
@@ -1277,13 +1375,13 @@ const deletePlayerLink = () => {
 	if (window.confirm(`Delete the player link? ${LINK_WARNING}`)) changePlayerLink('delete', 'Player link deleted.');
 };
 
-const copyURL = async url => {
+const copyText = async text => {
 	try {
 		// navigator.clipboard is undefined on plain http from a non-localhost host
-		await navigator.clipboard.writeText(url);
+		await navigator.clipboard.writeText(text);
 		showSnackbar('Copied.');
 	} catch {
-		showSnackbar('Could not copy. Select the URL and copy it manually.');
+		showSnackbar('Could not copy. Select the text and copy it manually.');
 	}
 };
 
@@ -1465,9 +1563,25 @@ const restartTips = [
 	},
 ];
 
-// Form copies of the saved sections. The open incident and the last announced version belong to the server.
+// Form copies of the saved sections. The open incident, the last announced version and the key belong to the server.
 const obs = ref({});
 const notifications = ref({});
+const streamInfo = ref({});
+
+const streamInfoURL = computed(() => new URL(`api/stream-info?key=${settingsData.value.stream_info?.key}`, `${window.location.origin}/`).href);
+const templateHint = 'The text of now-playing.txt. {{title}}, {{game}}, {{remaining}} and every other file name work in it.';
+
+const renewStreamInfoKey = async () => {
+	if (!window.confirm('Make a new address? The old one stops working at once, also in your bots and overlays.')) return;
+
+	try {
+		const { key } = await ky.post('stream-info/key').json();
+		settingsData.value.stream_info.key = key;
+		showSnackbar('The address is new. Copy it to your bots and overlays.');
+	} catch (error) {
+		showSnackbar(error.message);
+	}
+};
 
 const obsRestartHours = computed({
 	get: () => Math.floor((obs.value.restart_minutes ?? 0) / 60),
@@ -1581,6 +1695,7 @@ const changedSections = computed(() => {
 			youtubeTitle.value !== (saved.youtube?.title_replacement ?? '') ||
 			youtubeClientID.value !== (saved.youtube?.client_id ?? '') ||
 			youtubeClientSecret.value !== (saved.youtube?.client_secret ?? ''),
+		'stream-info': isChanged(streamInfo.value, saved.stream_info),
 		'notifications': isChanged(notifications.value, saved.notifications),
 		'security': passwordEnabled.value !== (saved.password_enabled ?? true) || newPassword.value !== '',
 		'updates': updateCheckEnabled.value !== (saved.update_check_enabled ?? true),
@@ -1623,6 +1738,8 @@ const getSettings = async () => {
 		delete obs.value.incident;
 		notifications.value = { ...settingsData.value.notifications };
 		delete notifications.value.last_version;
+		streamInfo.value = { ...settingsData.value.stream_info };
+		delete streamInfo.value.key;
 
 		const loadedPaths = settingsData.value.local_media?.base_paths || [];
 		localBasePaths.value = loadedPaths.length > 0 ? [...loadedPaths] : [''];
@@ -1717,6 +1834,7 @@ const saveSettings = async () => {
 					...(!isWebhookValid.value && { discord_webhook_url: '' }),
 					...(!isPingValid.value && { ping_id: '' }),
 				},
+				stream_info: withSaved(streamInfo.value, settingsData.value.stream_info),
 				password_enabled: passwordEnabled.value,
 				update_check_enabled: updateCheckEnabled.value,
 				...(newPassword.value && { password: newPassword.value }),

@@ -254,6 +254,7 @@ class PlaylistDatabase extends AbstractDatabase {
 				'videos.gameId as videos:gameId',
 				'videos.length as videos:length',
 				'videos.source_type as videos:source_type',
+				'videos.recorded_at as videos:recorded_at',
 				'playlist_videos.index as videos:index',
 				'games.id as games:id',
 				'games.title as games:title',
@@ -300,6 +301,7 @@ class PlaylistDatabase extends AbstractDatabase {
 				length: row['videos:length'],
 				gameId: row['videos:gameId'],
 				source_type: row['videos:source_type'],
+				recorded_at: row['videos:recorded_at'],
 			};
 
 			if (!playlistData.thumbnail_url) {

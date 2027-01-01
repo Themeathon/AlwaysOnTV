@@ -33,6 +33,10 @@ class VideoDatabase extends AbstractDatabase {
 			table.integer('length').notNullable().defaultTo(0).comment('Video Length In Seconds');
 			table.string('source_type').notNullable().defaultTo(null).comment('YouTube Video Source Type');
 			table.string('file_path').notNullable().defaultTo(null).comment('Video file path');
+
+			table.string('published_at').nullable().comment('YouTube publish date or stream start, ISO 8601 in UTC');
+			table.string('recorded_at').nullable().comment('Original date entered by the user, YYYY-MM-DD');
+			table.string('channel').nullable().comment('YouTube channel name');
 		});
 	}
 
@@ -46,6 +50,9 @@ class VideoDatabase extends AbstractDatabase {
 				'videos.length',
 				'videos.source_type',
 				'videos.file_path',
+				'videos.published_at',
+				'videos.recorded_at',
+				'videos.channel',
 				'games.id as gameId',
 				'games.title as gameTitle',
 			)
@@ -63,6 +70,9 @@ class VideoDatabase extends AbstractDatabase {
 				'videos.length',
 				'videos.source_type',
 				'videos.file_path',
+				'videos.published_at',
+				'videos.recorded_at',
+				'videos.channel',
 				'games.id as gameId',
 				'games.title as gameTitle',
 			)
@@ -81,6 +91,9 @@ class VideoDatabase extends AbstractDatabase {
 				'videos.length',
 				'videos.source_type',
 				'videos.file_path',
+				'videos.published_at',
+				'videos.recorded_at',
+				'videos.channel',
 				'games.id as gameId',
 				'games.title as gameTitle',
 			)
@@ -116,6 +129,11 @@ class VideoDatabase extends AbstractDatabase {
 			pino.error({ err: error }, `Error in updateVideoLengthIfZero for ID ${id}`);
 			throw error;
 		}
+	}
+
+	// Videos from playlist imports and older versions have no date until they are looked up to play
+	async fillYouTubeDetails(id, { publishedAt = null, channel = null }) {
+		await this.getKnex().where({ id }).whereNull('published_at').update({ published_at: publishedAt, channel });
 	}
 
 	async createVideo(data) {

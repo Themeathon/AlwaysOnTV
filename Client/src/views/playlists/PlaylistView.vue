@@ -423,6 +423,18 @@
 				</v-row>
 
 				<v-row class="mt-4">
+					<v-text-field
+						v-model="editingVideo.recorded_at"
+						type="date"
+						max="9999-12-31"
+						label="Original date"
+						:hint="`When this was recorded or broadcast.${editingVideo.source_type === 'local' ? '' : ' Empty uses the date from YouTube.'}`"
+						persistent-hint
+						clearable
+					/>
+				</v-row>
+
+				<v-row class="mt-4">
 					<v-file-input
 						v-model="thumbnailFile"
 						accept="image/*"
@@ -651,11 +663,16 @@ const getGameThumbnailURL = () => selectedGame.value?.thumbnail_url || placehold
 const getGameTitle = () => selectedGame.value?.title || 'N/A';
 const getGameID = () => selectedGame.value?.id || 'N/A';
 
+// A cleared date field is null or empty
+const recordedAt = computed(() => editingVideo.value.recorded_at || null);
+const hasNewDetails = computed(() => editingVideo.value.title !== originalEditingVideo.value.title ||
+	selectedGame.value?.id !== originalEditingVideo.value.gameId ||
+	recordedAt.value !== (originalEditingVideo.value.recorded_at ?? null));
+
 const canSaveEdit = computed(() => {
 	if (!editingVideo.value || !originalEditingVideo.value) return false;
 	if (thumbnailFile.value) return true;
-	return editingVideo.value.title !== originalEditingVideo.value.title ||
-		selectedGame.value?.id !== originalEditingVideo.value.gameId;
+	return hasNewDetails.value;
 });
 
 watch(editVideoDialog, newValue => {
@@ -694,11 +711,12 @@ const editVideo = async videoId => {
 	try {
 		isLoading.value = true;
 
-		if (editingVideo.value.title !== originalEditingVideo.value.title || selectedGame.value?.id !== originalEditingVideo.value.gameId) {
+		if (hasNewDetails.value) {
 			await ky.post(`videos/id/${videoId}`, {
 				json: {
 					title: editingVideo.value.title,
 					gameId: selectedGame.value?.id,
+					recorded_at: recordedAt.value,
 				},
 			}).json();
 		}

@@ -5,6 +5,11 @@ import VideoDatabase from '#db/VideoDatabase.js';
 
 import AbstractEndpoint from '../AbstractEndpoint.js';
 
+// Days like 2016-02-31 would become another day
+function checkDate(value, helpers) {
+	return new Date(value).toJSON()?.slice(0, 10) === value ? value : helpers.message('"recorded_at" must be a date like 2016-03-14');
+}
+
 class UpdateVideoByID extends AbstractEndpoint {
 	setup() {
 		this.add(this.checkVideo);
@@ -21,7 +26,8 @@ class UpdateVideoByID extends AbstractEndpoint {
 				title: Joi.string(),
 				gameId: Joi.string(),
 				thumbnail_url: Joi.string(),
-			}).or('title', 'gameId', 'thumbnail_url'),
+				recorded_at: Joi.string().custom(checkDate).allow(null),
+			}).or('title', 'gameId', 'thumbnail_url', 'recorded_at'),
 		});
 	}
 
@@ -51,12 +57,13 @@ class UpdateVideoByID extends AbstractEndpoint {
 
 	async updateVideoByID(ctx, next) {
 		try {
-			const { title, gameId, thumbnail_url } = ctx.request.body;
+			const { title, gameId, thumbnail_url, recorded_at } = ctx.request.body;
 
 			return super.success(ctx, next, await VideoDatabase.updateVideo(ctx.videoId, {
 				title,
 				gameId,
 				thumbnail_url,
+				recorded_at,
 			}));
 		} catch (error) {
 			return super.error(ctx, error);

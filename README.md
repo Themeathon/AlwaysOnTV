@@ -15,6 +15,7 @@ Read the **[User Guide](https://themeathon.github.io/AlwaysOnTV/)** for installa
 - **[OBS browser source](https://themeathon.github.io/AlwaysOnTV/obs/player.html):** works in OBS, Streamlabs and Meld.
 - **[Stream automation](https://themeathon.github.io/AlwaysOnTV/obs/automation.html):** restart on a schedule, bring back a broken stream and switch scenes when videos stop.
 - **[Twitch](https://themeathon.github.io/AlwaysOnTV/integrations/twitch.html) and [YouTube](https://themeathon.github.io/AlwaysOnTV/integrations/youtube.html) titles:** follow the video that is playing, including the game on Twitch.
+- **[Stream info](https://themeathon.github.io/AlwaysOnTV/integrations/stream-info.html):** the title, time left and more as text files and JSON, for OBS, overlays and chat bots.
 - **[Discord notifications](https://themeathon.github.io/AlwaysOnTV/integrations/discord.html):** get a message when something breaks or an update is out.
 
 ## Quick start

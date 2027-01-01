@@ -162,16 +162,16 @@ const onTimeUpdate = () => {
 		lengthUpdateSent = true;
 	}
 
-	// The server keeps this time as the resume point of the YouTube video waiting in the queue
-	if (!isFallback) {
-		socket.emit('playback_update', {
-			time: video.currentTime,
-			length: duration || currentVideo.value?.length || 0,
-			isPlaying: !video.paused,
-			playId,
-			isObs: Boolean(window.obsstudio),
-		});
-	}
+	const update = {
+		time: video.currentTime,
+		length: duration || currentVideo.value?.length || 0,
+		isPlaying: !video.paused,
+		playId,
+		isObs: Boolean(window.obsstudio),
+	};
+	// The server keeps the time of a playback_update as the resume point of the YouTube video waiting in the queue
+	if (isFallback) socket.emit('fallback_update', { ...update, id: currentVideo.value.id });
+	else socket.emit('playback_update', update);
 
 	// Seeks also send this event, even when the video is frozen
 	const step = video.currentTime - lastTime;

@@ -10,6 +10,7 @@ import Config from './utils/Config.js';
 import Notifier from './utils/Notifier.js';
 import { migratedLegacyItems } from './utils/Paths.js';
 import pino from './utils/Pino.js';
+import StreamInfo from './utils/StreamInfo.js';
 import UpdateChecker from './utils/UpdateChecker.js';
 
 const PREFETCH_INTERVAL = 10 * 60 * 1000;
@@ -40,6 +41,7 @@ async function start() {
 
 	UpdateChecker.start();
 	Notifier.start();
+	StreamInfo.start();
 
 	// Caches are empty after a restart; without this the first video waits for yt-dlp
 	VideoQueue.prefetchUpcomingVideos();

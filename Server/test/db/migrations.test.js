@@ -106,7 +106,7 @@ describe('Database initialization and migrations', () => {
 		assert.equal(getKnex(), undefined);
 	});
 
-	it('upgrades legacy v0 database through v1 and v2 preserving all data and constraints', async () => {
+	it('upgrades legacy v0 database through all versions preserving all data and constraints', async () => {
 		const dbFile = path.join(tmpDir, 'legacy.db');
 		seedLegacyV0Database(dbFile);
 
@@ -119,7 +119,7 @@ describe('Database initialization and migrations', () => {
 		try {
 			await knex.raw('PRAGMA foreign_keys = ON');
 			const result = await runDatabaseMigrations(knex);
-			assert.deepEqual(result, { from: 0, to: CURRENT_SCHEMA_VERSION, ran: 2 });
+			assert.deepEqual(result, { from: 0, to: CURRENT_SCHEMA_VERSION, ran: 3 });
 
 			const [versionRow] = await knex.raw('PRAGMA user_version');
 			assert.equal(Number(versionRow.user_version), CURRENT_SCHEMA_VERSION);
@@ -145,6 +145,12 @@ describe('Database initialization and migrations', () => {
 				{ id: 'vid00000001', title: 'First Video', length: 0, source_type: 'youtube', file_path: '' },
 				{ id: 'vid00000002', title: 'Second Video', length: 0, source_type: 'youtube', file_path: '' },
 			]);
+
+			// v3 adds empty dates and the channel
+			assert.deepEqual(
+				await knex('videos').select('published_at', 'recorded_at', 'channel').first(),
+				{ published_at: null, recorded_at: null, channel: null },
+			);
 
 			// Linked rows preserved
 			const pvRows = await knex('playlist_videos').orderBy('index');
