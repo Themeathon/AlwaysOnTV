@@ -34,7 +34,7 @@
 			<v-btn
 				v-if="problem.cookies"
 				to="/settings?tab=youtube-access"
-				variant="outlined"
+				variant="tonal"
 				size="small"
 				prepend-icon="mdi-cookie"
 			>
@@ -43,7 +43,7 @@
 			<v-btn
 				v-if="problem.update"
 				:loading="isUpdating"
-				variant="outlined"
+				variant="tonal"
 				size="small"
 				prepend-icon="mdi-update"
 				@click="startSelfUpdate"
