@@ -79,10 +79,11 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 			twitch: { client_id: 'id', client_secret: 'secret' },
 		}));
 
-		// Stand-ins for ffmpeg and ffprobe, so the test also runs where they are not installed
+		// Stand-ins for ffmpeg and ffprobe, so the test also runs where they are not installed.
+		// Clip 03 is longer than a day, so the queue always has a second day behind it.
 		const binDir = path.join(tmpDir, 'bin');
 		fs.mkdirSync(binDir);
-		fs.writeFileSync(path.join(binDir, 'ffprobe'), '#!/bin/sh\nsleep 0.05\necho 20\n', { mode: 0o755 });
+		fs.writeFileSync(path.join(binDir, 'ffprobe'), '#!/bin/sh\nsleep 0.05\ncase "$*" in *"Clip 03"*) echo 90000;; *) echo 20;; esac\n', { mode: 0o755 });
 		fs.writeFileSync(path.join(binDir, 'ffmpeg'), '#!/bin/sh\nfor last; do :; done\n[ "$last" = -version ] || printf png > "$last"\n', { mode: 0o755 });
 
 		const env = { ...process.env, PATH: `${binDir}${path.delimiter}${process.env.PATH}`, AOTV_LOG_SILENT: '1' };
@@ -249,6 +250,148 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		await page.click('Close');
 	});
 
+	// Before any player is open, which would take videos off the queue meanwhile
+	describe('queue on the dashboard', () => {
+		const numbers = ['03', '04', '06', '08', '11', '12', '13', '14'];
+		let desktop;
+		// What the schedule shows from top to bottom: "day" for a heading, otherwise the number of the clip
+		const plan = tab => tab.eval(() => [...document.querySelector('.timeline').children].map(el => (el.matches('h2') ? 'day' : el.querySelector('.row-title').textContent.trim().slice(-2))));
+		const times = () => desktop.eval(() => [...document.querySelectorAll('.slot time')].map(el => el.textContent.match(/\d\d:\d\d/g)));
+		const target = () => desktop.eval(() => [...document.querySelectorAll('.slot')].findIndex(el => el.classList.contains('drag-preview')));
+		const queued = async () => (await api('GET', 'queue')).items.map(({ title }) => title.slice(-2));
+		const over = async point => {
+			await desktop.mouseMove(point);
+			// The rows slide to their place first
+			await sleep(220);
+		};
+		const grab = async n => {
+			const { x, y } = await desktop.point('.slot', n, 0.4);
+			await desktop.mouseDown({ x, y });
+			await desktop.mouseMove({ x: x + 4, y: y + 4 });
+			await over({ x: x + 12, y: y + 8 });
+		};
+		const start = ['day', '03', 'day', ...numbers.slice(1)];
+
+		before(async () => {
+			desktop = await browser.newPage();
+			await desktop.resize(1440, 1000);
+			await desktop.startAtNoon();
+			await desktop.goto(`${url}/`);
+			await desktop.toFront();
+		});
+		after(async () => {
+			assert.deepEqual(desktop.errors, []);
+			await api('DELETE', 'queue');
+			await page.toFront();
+		});
+
+		it('queues several videos at once, in the order they were picked', async () => {
+			await desktop.click('Video');
+			await desktop.see('Clip 03');
+			await desktop.clickOn('button:has(.mdi-checkbox-multiple-marked)');
+			for (const number of numbers) {
+				await desktop.fill('Video Name', `Clip ${number}`);
+				await desktop.waitFor(`only Clip ${number}`, text => { const items = [...window.e2e.scope().querySelectorAll('.v-virtual-scroll .v-list-item')]; if (items.length !== 1 || !items[0].textContent.includes(text)) return false; items[0].click(); return true; }, `Clip ${number}`);
+			}
+			await desktop.click('Add Selected Videos');
+			await desktop.see('Successfully added 8 videos to queue.');
+			assert.deepEqual(await queued(), numbers);
+			assert.deepEqual(await plan(desktop), start);
+			// It catches the mouse until it has faded out
+			await desktop.waitFor('the dialog to be gone', () => !document.querySelector('.v-overlay__scrim'));
+		});
+
+		it('moves a video along with the mouse, with times and day headings', async () => {
+			const planned = await times();
+			await desktop.eval(() => {
+				window.slid = 0;
+				document.addEventListener('transitionrun', ({ target: el, propertyName }) => { if (propertyName === 'transform' && el.matches('.slot')) window.slid++; });
+			});
+			await grab(0);
+			assert.equal(await desktop.eval(() => getComputedStyle(document.elementFromPoint(700, 40)).cursor), 'grabbing');
+			assert.equal(await target(), -1);
+
+			await over(await desktop.point('.slot', 2, 0.4, 0.7));
+			assert.equal(await target(), 2);
+			const preview = ['day', '04', '06', '03', 'day', ...numbers.slice(3)];
+			assert.deepEqual(await plan(desktop), preview);
+			const moved = await times();
+			assert.equal(moved[0][0], planned[0][0]);
+			assert.ok(moved.slice(1).every(([from], i) => from === moved[i][1]), JSON.stringify(moved));
+			assert.ok(await desktop.eval(() => window.slid) >= 2, 'the other rows slide');
+
+			await over({ x: 700, y: 40 });
+			assert.equal(await target(), -1);
+			assert.deepEqual([await plan(desktop), await times()], [start, planned]);
+
+			const third = await desktop.point('.slot', 2, 0.4, 0.8);
+			await over(third);
+			await desktop.mouseUp(third);
+			await desktop.see('Moved video from position 1 to 3.');
+			assert.deepEqual(await plan(desktop), preview);
+			assert.deepEqual(await queued(), ['04', '06', '03', ...numbers.slice(3)]);
+
+			await grab(2);
+			const first = await desktop.point('.slot', 0, 0.4);
+			await over(first);
+			await desktop.mouseUp(first);
+			await desktop.see('Moved video from position 3 to 1.');
+			assert.deepEqual([await plan(desktop), await queued()], [start, numbers]);
+		});
+
+		it('goes one way while the mouse does, and Escape puts everything back', async () => {
+			await grab(0);
+			const [from, to] = [await desktop.point('.slot', 0, 0.4), await desktop.point('.slot', 5, 0.4)];
+			const seen = [];
+			for (let i = 1; i <= 40; i++) {
+				await desktop.mouseMove({ x: from.x, y: from.y + (to.y - from.y) * i / 40 });
+				await sleep(25);
+				seen.push(Math.max(0, await target()));
+			}
+			assert.ok(seen.every((n, i) => !i || n >= seen[i - 1]) && seen.at(-1) >= 4, seen.join());
+
+			await desktop.press('Escape');
+			await desktop.waitFor('the drag to end', () => !document.documentElement.classList.contains('is-dragging'));
+			assert.deepEqual([await plan(desktop), await target()], [start, -1]);
+			await desktop.mouseUp(to);
+			await sleep(200);
+			assert.deepEqual(await queued(), numbers);
+		});
+
+		it('scrolls along at the edge of the window', async () => {
+			await desktop.resize(1440, 560);
+			await sleep(300);
+			await grab(0);
+			for (let i = 0; i < 12; i++) {
+				await desktop.mouseMove({ x: 600, y: 530 + i % 2 * 6 });
+				await sleep(100);
+			}
+			await desktop.waitFor('the last place', n => document.querySelectorAll('.slot')[n].classList.contains('drag-preview'), numbers.length - 1);
+			assert.ok(await desktop.eval(() => document.querySelector('.v-main__scroller').scrollTop) > 100);
+			await desktop.press('Escape');
+			await desktop.mouseUp({ x: 600, y: 530 });
+		});
+
+		it('has buttons instead of dragging on a phone', async () => {
+			const phone = await browser.newPage();
+			await phone.usePhone();
+			await phone.startAtNoon();
+			await phone.goto(`${url}/`);
+			assert.equal(await phone.eval(() => document.querySelectorAll('.drag-row').length), 0);
+			const disabled = label => phone.eval(name => [...document.querySelectorAll(`[aria-label="${name}"]`)].flatMap((el, i) => (el.disabled ? [i] : [])), label);
+			assert.deepEqual([await disabled('Move up'), await disabled('Move down')], [[0], [numbers.length - 1]]);
+
+			const press = (n, label) => phone.eval((i, name) => document.querySelectorAll(`[aria-label="${name}"]`)[i].click(), n, label);
+			await press(0, 'Move down');
+			await phone.see('Moved video from position 1 to 2.');
+			assert.deepEqual((await queued()).slice(0, 3), ['04', '03', '06']);
+			await press(1, 'Move up');
+			await phone.see('Moved video from position 2 to 1.');
+			assert.deepEqual(await plan(phone), start);
+			assert.deepEqual(phone.errors, []);
+		});
+	});
+
 	it('plays the queue in the player and obeys the dashboard', async () => {
 		await api('PUT', 'queue/video', { videoId: (await api('GET', 'videos')).find(({ title }) => title === 'Clip 05').id });
 		await page.goto(`${url}/`);
@@ -265,6 +408,11 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 
 		await playerButton('mdi-pause');
 		await player.waitFor('the player to pause', () => document.querySelector('video').paused);
+		await page.toFront();
+		await page.waitFor('the focused slider', () => { const el = document.querySelector('.seek-times').parentElement.querySelector('[role="slider"]'); el.focus(); return !el.closest('.v-input--disabled') && el.ariaLabel === 'Position' && document.activeElement === el; });
+		await page.press('ArrowRight');
+		await player.waitFor('the player to jump to a full second', () => { const { currentTime } = document.querySelector('video'); return currentTime > 0 && Number.isInteger(currentTime); });
+		await player.toFront();
 		await playerButton('mdi-play');
 		await playing();
 

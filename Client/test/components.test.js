@@ -164,13 +164,6 @@ const findBtnByText = (wrapper, text) => wrapper
 	.findAllComponents(components.VBtn)
 	.find(btn => btn.text().trim() === text);
 
-const findBtnByIcon = (wrapper, iconOrIcons) => {
-	const icons = Array.isArray(iconOrIcons) ? iconOrIcons : [iconOrIcons];
-	return wrapper
-		.findAllComponents(components.VBtn)
-		.find(btn => icons.includes(btn.props('icon')));
-};
-
 beforeEach(() => {
 	mocks.socketListeners.clear();
 	mocks.emitterListeners.clear();
@@ -651,14 +644,14 @@ describe('Dashboard.vue with damaged entries', () => {
 		mocks.asyncEmit.mockResolvedValue({});
 
 		// Wide enough to show both lists
-		vi.stubGlobal('innerWidth', 1920);
+		window.happyDOM.setViewport({ width: 1920 });
 		const wrapper = await mountWithVuetify(Dashboard);
-		vi.unstubAllGlobals();
 		await flushPromises();
 
-		expect(wrapper.text()).toContain('0 hours, 2 minutes, 5 seconds');
+		expect(wrapper.text()).toContain('3 videos · 2 min');
 		// Queue positions count every entry, the history only shows real ones
-		expect(wrapper.findAllComponents(components.VVirtualScroll).map(list => list.props('items').length)).toEqual([3, 1]);
+		expect([wrapper.findAll('.slot').length, wrapper.findAll('.row').length]).toEqual([3, 1]);
+		window.happyDOM.setViewport({ width: 1024 });
 	});
 
 	it('shows one list at a time on narrow windows', async () => {
@@ -666,9 +659,9 @@ describe('Dashboard.vue with damaged entries', () => {
 		mocks.asyncEmit.mockResolvedValue({});
 		const wrapper = await mountWithVuetify(Dashboard);
 		await flushPromises();
-		expect(wrapper.text()).toContain('The queue is empty.');
+		expect(wrapper.text()).toContain('Nothing is planned after this.');
 		expect(wrapper.text()).not.toContain('The history is empty.');
-		await wrapper.findAll('.v-tab')[1].trigger('click');
+		await findBtnByText(wrapper, 'History').trigger('click');
 		await flushPromises();
 		expect(wrapper.text()).toContain('The history is empty.');
 	});
@@ -700,9 +693,9 @@ describe('Dashboard.vue playback controls regression', () => {
 	};
 
 	const getControls = wrapper => ({
-		playBtn: findBtnByIcon(wrapper, ['mdi-play', 'mdi-pause']),
-		skipBtn: findBtnByIcon(wrapper, 'mdi-skip-next'),
-		refreshBtn: findBtnByIcon(wrapper, 'mdi-refresh'),
+		playBtn: findBtnByText(wrapper, 'Play') ?? findBtnByText(wrapper, 'Pause'),
+		skipBtn: findBtnByText(wrapper, 'Skip'),
+		refreshBtn: findBtnByText(wrapper, 'Refresh'),
 		slider: wrapper.findComponent(components.VSlider),
 	});
 

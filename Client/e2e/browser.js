@@ -146,6 +146,13 @@ export async function launchBrowser(binary, profileDir) {
 					await command('Input.dispatchKeyEvent', { type: 'keyUp', key });
 				},
 
+				// The clock starts at noon with every page, so no test runs over midnight
+				startAtNoon: () => command('Page.addScriptToEvaluateOnNewDocument', { source: `{
+					const now = Date.now.bind(Date);
+					const offset = new Date().setHours(12, 0, 5, 0) - now();
+					Date.now = () => now() + offset;
+				}` }),
+
 				async usePhone() {
 					await page.toFront();
 					await command('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
