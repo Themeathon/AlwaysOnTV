@@ -445,18 +445,19 @@ describe('ObsIncidentBanner.vue', () => {
 });
 
 describe('Settings.vue restart tips', () => {
-	it('open on click, one at a time', async () => {
-		mocks.kyGet.mockResolvedValue({ twitch: {}, youtube: {}, local_media: {}, obs: { restart_enabled: true, restart_minutes: 720 } });
+	it('show the recommended times as soon as the restart is turned on', async () => {
+		mocks.kyGet.mockResolvedValue({ twitch: {}, youtube: {}, local_media: {}, obs: { restart_enabled: false, restart_minutes: 720 } });
 		const wrapper = await mountWithVuetify(Settings);
 		await flushPromises();
-		wrapper.vm.$.setupState.tab = 'automation';
-		await flushPromises();
+		const tips = () => wrapper.findAll('.brand-tip').map(tip => tip.text());
+		expect(tips()).toEqual([]);
 
-		const shown = () => wrapper.findAllComponents({ name: 'VTooltip' }).filter(tip => tip.props('modelValue')).map(tip => tip.props('text'));
-		await wrapper.find('[aria-label="Recommended time for YouTube"]').trigger('click');
-		expect(shown()).toEqual([expect.stringContaining('11 hours 55 minutes')]);
-		await wrapper.find('[aria-label="Recommended time for Twitch"]').trigger('click');
-		expect(shown()).toEqual([expect.stringContaining('47 hours 55 minutes')]);
+		wrapper.vm.$.setupState.obs.restart_enabled = true;
+		await flushPromises();
+		expect(tips()).toEqual([
+			expect.stringContaining('Recommended for YouTube: 11 hours 55 minutes.'),
+			expect.stringContaining('Recommended for Twitch: 47 hours 55 minutes.'),
+		]);
 	});
 });
 

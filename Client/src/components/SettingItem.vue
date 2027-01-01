@@ -36,8 +36,6 @@ onBeforeUnmount(() => search.report(id, null));
 <style scoped>
 .setting-item {
 	border-radius: 4px;
-	/* Room for the search bar, the save bar and the navigation, which stay in view */
-	scroll-margin: calc(var(--v-layout-top, 64px) + 130px) 0 calc(var(--v-layout-bottom, 0px) + 76px);
 	transition: opacity 0.15s;
 }
 

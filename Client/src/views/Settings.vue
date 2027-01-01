@@ -1,11 +1,6 @@
 <template>
-	<v-row
-		justify="center"
-		class="mt-2 flex-0-0"
-	>
-		<v-card
-			class="settings-card mx-auto my-2"
-		>
+	<div class="settings">
+		<v-card class="settings-card">
 			<div class="search-bar">
 				<v-card-title>
 					Settings
@@ -19,9 +14,7 @@
 					role="searchbox"
 					label="Search settings"
 					prepend-inner-icon="mdi-magnify"
-					variant="solo-filled"
 					density="compact"
-					class="px-4 pb-2"
 					@keydown.esc="search.query.value = ''"
 				/>
 				<div
@@ -46,7 +39,7 @@
 						<div
 							v-if="section.group && mdAndUp"
 							aria-hidden="true"
-							class="text-overline text-medium-emphasis px-4 pt-2"
+							class="settings-group text-medium-emphasis"
 						>
 							{{ section.group }}
 						</div>
@@ -174,7 +167,7 @@
 									{{ cookieAlert.text }}
 									<div class="d-flex flex-wrap ga-2 mt-2">
 										<v-btn
-											variant="outlined"
+											variant="tonal"
 											size="small"
 											prepend-icon="mdi-cookie-edit"
 											@click="openCookiesDialog"
@@ -193,6 +186,16 @@
 											Delete cookies.txt
 										</v-btn>
 									</div>
+								</v-alert>
+								<v-alert
+									color="info"
+									icon="mdi-lightbulb-on-outline"
+									variant="tonal"
+									density="compact"
+									class="mt-3"
+								>
+									<strong>Use a separate YouTube account.</strong>
+									YouTube revokes cookies very quickly when you also use their account yourself, so take them from one you don't actively use.
 								</v-alert>
 							</SettingItem>
 
@@ -226,7 +229,7 @@
 								<v-btn
 									v-if="ytdlp?.source === 'missing' && ytdlp.supported"
 									:loading="isUpdatingYtDlp"
-									variant="outlined"
+									variant="tonal"
 									size="small"
 									prepend-icon="mdi-download"
 									@click="updateYtDlp"
@@ -242,7 +245,7 @@
 						value="local-media"
 						data-tab="local-media"
 					>
-						<v-card-subtitle class="pt-4">
+						<v-card-subtitle>
 							Paths the server will scan for local video files.
 						</v-card-subtitle>
 						<v-card-text>
@@ -260,7 +263,6 @@
 										<v-text-field
 											v-model="localBasePaths[index]"
 											:label="`Path ${index + 1}`"
-											variant="solo-filled"
 											density="compact"
 											hide-details="auto"
 											placeholder="/path/to/your/videos"
@@ -268,9 +270,8 @@
 									</v-col>
 									<v-col cols="2">
 										<v-btn
-											icon="mdi-delete"
+											icon="mdi-delete-outline"
 											variant="text"
-											color="red"
 											size="small"
 											title="Remove Path"
 											@click="removePath(index)"
@@ -278,15 +279,14 @@
 									</v-col>
 								</v-row>
 								<v-row density="compact">
-									<v-col class="d-flex justify-center">
+									<v-col class="d-flex">
 										<v-btn
-											icon="mdi-plus"
-											variant="outlined"
-											color="green"
-											size="small"
-											title="Add New Path"
+											variant="tonal"
+											prepend-icon="mdi-plus"
 											@click="addPath"
-										/>
+										>
+											Add path
+										</v-btn>
 									</v-col>
 								</v-row>
 							</SettingItem>
@@ -298,10 +298,10 @@
 						value="twitch"
 						data-tab="twitch"
 					>
-						<v-card-subtitle class="pt-4">
+						<v-card-subtitle>
 							Channel: {{ channelNameAndLogin }}
 						</v-card-subtitle>
-						<v-card-text class="pt-0">
+						<v-card-text>
 							<SettingItem
 								section="twitch"
 								keywords="twitch"
@@ -316,9 +316,7 @@
 								<v-text-field
 									v-model="streamingTitle"
 									:disabled="!twitchEnabled"
-									color="dark"
 									label="Streaming Title"
-									variant="solo-filled"
 									hide-details
 									hint="If you want to use the video title in your streaming title use this: {{videoTitle}}"
 								/>
@@ -331,7 +329,6 @@
 									:append-icon="showClientID ? 'mdi-eye' : 'mdi-eye-off'"
 									:type="showClientID ? 'text' : 'password'"
 									label="Client ID"
-									variant="solo-filled"
 									hide-details
 									@click:append="showClientID = !showClientID"
 								/>
@@ -344,15 +341,14 @@
 									:append-icon="showClientSecret ? 'mdi-eye' : 'mdi-eye-off'"
 									:type="showClientSecret ? 'text' : 'password'"
 									label="Client Secret"
-									variant="solo-filled"
 									hide-details
 									@click:append="showClientSecret = !showClientSecret"
 								/>
 							</SettingItem>
 							<SettingItem section="twitch">
 								<v-btn
-									color="purple"
-									variant="outlined"
+									color="twitch"
+									variant="flat"
 									prepend-icon="mdi-twitch"
 									:loading="isAuthenticating === 'twitch'"
 									:disabled="!canAuthenticate || !twitchEnabled"
@@ -362,7 +358,11 @@
 									Connect With Twitch
 								</v-btn>
 								<v-expansion-panels class="my-2">
-									<v-expansion-panel title="How to set up Twitch">
+									<v-expansion-panel class="setup-guide setup-guide--twitch">
+										<v-expansion-panel-title>
+											<v-icon icon="mdi-twitch" />
+											How to set up Twitch
+										</v-expansion-panel-title>
 										<v-expansion-panel-text>
 											<ol class="ml-4 text-body-2">
 												<li class="mb-2">
@@ -391,10 +391,10 @@
 						value="youtube"
 						data-tab="youtube"
 					>
-						<v-card-subtitle class="pt-4">
+						<v-card-subtitle>
 							Channel: {{ settingsData.youtube?.connected ? (settingsData.youtube.channel?.title ?? 'Connected') : 'Not connected' }}
 						</v-card-subtitle>
-						<v-card-text class="pt-0">
+						<v-card-text>
 							<SettingItem
 								section="youtube"
 								keywords="youtube"
@@ -410,9 +410,7 @@
 									v-model="youtubeTitle"
 									:disabled="!youtubeEnabled"
 									maxlength="100"
-									color="dark"
 									label="Streaming Title"
-									variant="solo-filled"
 									hide-details
 									hint="If you want to use the video title in your streaming title use this: {{videoTitle}}"
 								/>
@@ -437,7 +435,6 @@
 									:append-icon="showYouTubeClientID ? 'mdi-eye' : 'mdi-eye-off'"
 									:type="showYouTubeClientID ? 'text' : 'password'"
 									label="Client ID"
-									variant="solo-filled"
 									hide-details
 									@click:append="showYouTubeClientID = !showYouTubeClientID"
 								/>
@@ -450,15 +447,14 @@
 									:append-icon="showYouTubeClientSecret ? 'mdi-eye' : 'mdi-eye-off'"
 									:type="showYouTubeClientSecret ? 'text' : 'password'"
 									label="Client Secret"
-									variant="solo-filled"
 									hide-details
 									@click:append="showYouTubeClientSecret = !showYouTubeClientSecret"
 								/>
 							</SettingItem>
 							<SettingItem section="youtube">
 								<v-btn
-									color="red"
-									variant="outlined"
+									color="youtube"
+									variant="flat"
 									prepend-icon="mdi-youtube"
 									:loading="isAuthenticating === 'youtube'"
 									:disabled="!youtubeCredentialsSaved || !youtubeEnabled"
@@ -468,7 +464,11 @@
 									Connect With YouTube
 								</v-btn>
 								<v-expansion-panels class="my-2">
-									<v-expansion-panel title="How to set up YouTube">
+									<v-expansion-panel class="setup-guide setup-guide--youtube">
+										<v-expansion-panel-title>
+											<v-icon icon="mdi-youtube" />
+											How to set up YouTube
+										</v-expansion-panel-title>
 										<v-expansion-panel-text>
 											<ol class="ml-4 text-body-2">
 												<li class="mb-2">
@@ -521,7 +521,7 @@
 						value="obs"
 						data-tab="obs"
 					>
-						<v-card-subtitle class="pt-4">
+						<v-card-subtitle>
 							Add this URL as a Browser source in OBS or other streaming software.
 						</v-card-subtitle>
 						<v-card-text>
@@ -530,7 +530,6 @@
 									:model-value="obsURL"
 									readonly
 									label="Player URL"
-									variant="solo-filled"
 									hint="If OBS runs on another machine, replace localhost with this machine's IP address"
 									persistent-hint
 									append-inner-icon="mdi-content-copy"
@@ -630,29 +629,8 @@
 									section="automation"
 									keywords="youtube twitch recommended limit"
 								>
-									<div class="d-flex align-center text-subtitle-2 mb-1">
+									<div class="text-subtitle-2 mb-1">
 										Restart after
-										<v-tooltip
-											v-for="tip in restartTips"
-											:key="tip.service"
-											:model-value="openTip === tip.service"
-											:text="tip.text"
-											location="top"
-											max-width="320"
-											@update:model-value="isOpen => toggleTip(tip.service, isOpen)"
-										>
-											<template #activator="{ props }">
-												<v-btn
-													v-bind="props"
-													:icon="tip.icon"
-													:color="tip.color"
-													:aria-label="`Recommended time for ${tip.service}`"
-													variant="text"
-													size="small"
-													@click="toggleTip(tip.service, true)"
-												/>
-											</template>
-										</v-tooltip>
 									</div>
 									<div class="d-flex flex-wrap ga-2">
 										<v-number-input
@@ -672,6 +650,18 @@
 											min-width="140"
 										/>
 									</div>
+									<v-alert
+										v-for="tip in restartTips"
+										:key="tip.service"
+										:color="tip.color"
+										:icon="tip.icon"
+										variant="tonal"
+										density="compact"
+										class="brand-tip mt-3"
+									>
+										<strong>Recommended for {{ tip.service }}: {{ tip.time }}.</strong>
+										{{ tip.text }}
+									</v-alert>
 								</SettingItem>
 								<SettingItem section="automation">
 									<div class="text-subtitle-2 mb-1">
@@ -798,7 +788,6 @@
 										autocomplete="off"
 										placeholder="https://discord.com/api/webhooks/..."
 										label="Webhook URL"
-										variant="solo-filled"
 										@click:append="showWebhook = !showWebhook"
 									/>
 								</SettingItem>
@@ -847,7 +836,7 @@
 									<v-btn
 										:disabled="!isWebhookValid || (notifications.ping_enabled && !isPingValid)"
 										:loading="isTestingWebhook"
-										variant="outlined"
+										variant="tonal"
 										size="small"
 										prepend-icon="mdi-send"
 										class="my-3"
@@ -911,7 +900,6 @@
 									persistent-hint
 									autocomplete="new-password"
 									label="New Password"
-									variant="solo-filled"
 									class="my-2"
 									@click:append="showNewPassword = !showNewPassword"
 								/>
@@ -924,7 +912,7 @@
 						value="updates"
 						data-tab="updates"
 					>
-						<v-card-subtitle class="pt-4">
+						<v-card-subtitle>
 							Installed version: v{{ settingsData.version }}
 						</v-card-subtitle>
 						<v-card-text>
@@ -948,7 +936,7 @@
 								</div>
 								<v-btn
 									:loading="selfUpdate.isUpdating.value"
-									variant="outlined"
+									variant="tonal"
 									size="small"
 									prepend-icon="mdi-update"
 									@click="selfUpdate.startSelfUpdate"
@@ -991,7 +979,6 @@
 				>
 					<span class="hide-on-phone">Open&nbsp;</span>Guide
 				</v-btn>
-				<v-spacer />
 				<span
 					v-if="incompleteSections.size"
 					class="text-caption text-error mr-2"
@@ -1006,19 +993,18 @@
 				</span>
 				<v-btn
 					class="px-4"
-					color="green"
-					variant="outlined"
-					prepend-icon="mdi-content-save"
+					color="primary"
+					variant="flat"
+					prepend-icon="mdi-content-save-outline"
 					:disabled="!canSave"
 					:loading="isLoading"
 					@click="saveSettings"
 				>
 					Save
 				</v-btn>
-				<v-spacer />
 			</v-card-actions>
 		</v-card>
-	</v-row>
+	</div>
 
 	<v-dialog
 		v-model="cookiesDialog"
@@ -1031,7 +1017,7 @@
 						Install a browser extension that exports cookies in Netscape format, for example "Get cookies.txt LOCALLY".
 					</li>
 					<li class="mb-2">
-						Log into YouTube in that browser. A secondary account is safest.
+						Log into YouTube in that browser, with an account you don't use for anything else. Cookies from an account in active use stop working very quickly.
 					</li>
 					<li class="mb-2">
 						Open youtube.com and export the cookies with the extension.
@@ -1078,7 +1064,6 @@
 					accept=".txt"
 					label="Exported cookies.txt"
 					prepend-icon="mdi-file-upload"
-					variant="solo-filled"
 					density="compact"
 					hide-details
 					class="mt-4"
@@ -1089,7 +1074,6 @@
 					:error-messages="cookieError"
 					label="Or paste the contents here"
 					placeholder="# Netscape HTTP Cookie File"
-					variant="solo-filled"
 					rows="5"
 					class="mt-2 cookie-input"
 					autocomplete="off"
@@ -1107,9 +1091,9 @@
 				<v-btn
 					:disabled="!cookieText.trim()"
 					:loading="isSavingCookies"
-					color="green"
-					variant="outlined"
-					prepend-icon="mdi-content-save"
+					color="primary"
+					variant="flat"
+					prepend-icon="mdi-content-save-outline"
 					@click="saveCookies"
 				>
 					Save cookies
@@ -1125,7 +1109,6 @@
 		{{ snackbarText }}
 		<template #actions>
 			<v-btn
-				color="blue"
 				variant="text"
 				@click="snackbar = false"
 			>
@@ -1204,7 +1187,12 @@ watch(search.words, async words => {
 		await new Promise(resolve => { setTimeout(resolve, TAB_ANIMATION); });
 		if (words !== search.words.value) return;
 	}
-	document.querySelector(`[data-tab="${tab.value}"] .setting-item--match`)?.scrollIntoView({ block: 'nearest' });
+	const item = document.querySelector(`[data-tab="${tab.value}"] .setting-item--match`);
+	if (!item) return;
+	// Room for the two bars that stay in view. Their texts wrap, so their heights differ.
+	const room = bar => document.querySelector(bar).offsetHeight + 8;
+	item.style.scrollMargin = `${room('.search-bar')}px 0 ${room('.save-bar')}px`;
+	item.scrollIntoView({ block: 'nearest' });
 });
 
 const obsURL = new URL('video', `${window.location.origin  }/`).href;
@@ -1390,20 +1378,14 @@ const obsSize = computed(() => {
 
 const restartTips = [
 	{
-		service: 'YouTube', icon: 'mdi-youtube', color: '#ff0000',
-		text: 'Recommended for YouTube: 11 hours 55 minutes. YouTube only saves a recording of streams that are shorter than 12 hours.',
+		service: 'YouTube', icon: 'mdi-youtube', color: 'youtube',
+		time: '11 hours 55 minutes', text: 'YouTube only saves a recording of streams that are shorter than 12 hours.',
 	},
 	{
-		service: 'Twitch', icon: 'mdi-twitch', color: '#9146ff',
-		text: 'Recommended for Twitch: 47 hours 55 minutes. Twitch limits every stream to 48 hours.',
+		service: 'Twitch', icon: 'mdi-twitch', color: 'twitch',
+		time: '47 hours 55 minutes', text: 'Twitch limits every stream to 48 hours.',
 	},
 ];
-// Set by hand, because the tooltip's own click handling would close a tip that hovering just opened
-const openTip = ref(null);
-const toggleTip = (service, isOpen) => {
-	if (isOpen) openTip.value = service;
-	else if (openTip.value === service) openTip.value = null;
-};
 
 // Form copies of the saved sections. The open incident and the last announced version belong to the server.
 const obs = ref({});
@@ -1687,37 +1669,6 @@ const toggleCheckbox = changedCheckbox => {
 </script>
 
 <style scoped>
-/* A card cuts off its content by default, which would keep the search bar from sticking */
-/* The tabs next to the settings need some room */
-.settings-card {
-  width: 60%;
-  max-width: 1000px;
-  overflow: visible;
-}
-
-@media (max-width: 1279.98px) {
-  .settings-card {
-    width: calc(100% - 16px);
-  }
-}
-
-.search-bar {
-  position: sticky;
-  top: var(--v-layout-top, 64px);
-  z-index: 2;
-  border-radius: inherit;
-  background: rgb(var(--v-theme-surface));
-}
-
-.save-bar {
-  position: sticky;
-  bottom: var(--v-layout-bottom, 0);
-  z-index: 2;
-  border-top: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
-  border-radius: inherit;
-  background: rgb(var(--v-theme-surface));
-}
-
 .tab--match {
   color: rgb(var(--v-theme-primary));
   font-weight: bold;

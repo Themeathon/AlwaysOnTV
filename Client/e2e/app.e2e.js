@@ -576,6 +576,33 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		assert.equal(await page.eval(() => decodeURIComponent(document.cookie.match(/password=([^;]*)/)[1])), password);
 	});
 
+	const checkSearch = async tab => {
+		await tab.goto(`${url}/settings`);
+		// Makes the page longer than the window
+		for (const label of ['Restart the stream on a schedule', 'Switch the scene when videos stop playing']) {
+			await tab.waitFor(`the switch "${label}"`, text => { const input = [...document.querySelectorAll('.v-switch')].find(el => el.textContent.includes(text))?.querySelector('input'); input?.click(); return Boolean(input); }, label);
+		}
+		await tab.waitFor('the missing scene name', () => document.querySelector('.save-bar').textContent.includes('A value is missing under Stream Automation'));
+		// The last and the first setting of the longest tab, and one in another tab
+		for (const text of ['switch back automatically', 'let alwaysontv control', 'password to open', 'e']) {
+			await tab.fill('Search settings', text);
+			await tab.waitFor(`the match for "${text}" between the bars`, words => {
+				const box = selector => document.querySelector(selector).getBoundingClientRect();
+				const match = [...document.querySelectorAll('.setting-item--match')].find(window.e2e.visible);
+				if (!match?.textContent.toLowerCase().includes(words)) return false;
+				const { top, bottom, left, width } = match.getBoundingClientRect();
+				return top >= box('.search-bar').bottom && bottom <= box('.save-bar').top && match.contains(document.elementFromPoint(left + width / 2, top + 8));
+			}, text);
+		}
+	};
+
+	it('scrolls to the setting that a search finds', async () => {
+		// Chrome draws no frames in a tab behind another one, and the hint changes with a transition
+		const tab = await browser.newPage();
+		await checkSearch(tab);
+		assert.deepEqual(tab.errors, []);
+	});
+
 	const checkLayout = async () => {
 		for (const route of ['', 'playlists', 'playlists/random', 'videos', 'games', 'settings', 'video']) {
 			await page.goto(`${url}/${route}`);
@@ -628,6 +655,8 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		await page.see('Moved video from position 2 to 1.');
 		assert.deepEqual(await order(), [first, second, ...rest]);
 	});
+
+	it('scrolls to the setting that a search finds on a phone', () => checkSearch(page));
 
 	it('reaches every page and link on a phone', async () => {
 		await page.goto(`${url}/`);

@@ -49,7 +49,7 @@ export default createVuetify({
 					'help': '#6cb6ff',
 					'kofi': '#ffc94d',
 				},
-				variables: { 'border-opacity': 0.12, 'high-emphasis-opacity': 0.94, 'medium-emphasis-opacity': 0.68 },
+				variables: { 'border-opacity': 0.12, 'high-emphasis-opacity': 0.94, 'medium-emphasis-opacity': 0.68, 'disabled-opacity': 0.5 },
 			},
 		},
 	},
