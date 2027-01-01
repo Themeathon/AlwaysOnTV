@@ -1,0 +1,167 @@
+:root {
+	--radius: 8px;
+	--app-font: 'Hanken Grotesk Variable', system-ui, sans-serif;
+}
+
+/* Vuetify always shows a scrollbar here, but pages scroll inside v-main */
+html { overflow: auto; }
+.v-application, .v-overlay__content, .v-btn, input, textarea { font-family: var(--app-font) !important; }
+.v-application { font-size: 15px; line-height: 1.45; }
+/* :where, so that every other colour for a link wins */
+:where(.v-application a:not(.v-btn)) { color: inherit; }
+/* In a layer, so that Vuetify's spacing classes still work */
+@layer vuetify-overrides {
+	.v-application p { margin: 0; }
+}
+h1, h2 { margin: 0; font-weight: 600; letter-spacing: -0.005em; }
+h1 { font-size: 1.5rem; line-height: 1.25; }
+h2 { font-size: 1.125rem; line-height: 1.35; }
+code, kbd { font-size: 0.875em; }
+code { padding: 1px 5px; border-radius: 3px; background: rgb(var(--v-theme-raised)); }
+
+/* Vuetify components */
+.v-btn { font-weight: 500; letter-spacing: 0; text-transform: none; }
+.v-btn--icon.v-btn--size-small { width: 36px; height: 36px; }
+.v-list-item-title, .v-list-item-subtitle, .v-card-text, .v-card-title, .v-card-subtitle, .v-label, .v-field, .v-tab, .text-caption, .text-body-2 { letter-spacing: 0 !important; }
+.v-messages { font-size: 0.8125rem; line-height: 1.35; }
+.v-list { border-radius: var(--radius) !important; }
+.v-menu .v-list { background: rgb(var(--v-theme-raised)); }
+.v-slider .v-slider-track__background { background: rgba(255, 255, 255, 0.2) !important; opacity: 1 !important; }
+.v-selection-control--dirty .v-switch__thumb { background: rgb(var(--v-theme-on-primary)) !important; }
+.v-switch .v-selection-control--dirty .v-switch__track { opacity: 1; }
+.v-chip-group .v-chip { border-radius: var(--radius); background: none; color: rgba(255, 255, 255, 0.7); font-size: 0.875rem; }
+.v-chip-group .v-chip--selected { background: rgb(var(--v-theme-raised)); color: #fff !important; }
+.v-chip-group .v-chip__filter { display: none; }
+.v-pagination .v-btn { font-size: 0.875rem; }
+
+/* YouTube and Twitch icons in their own colour, white on buttons that already have it */
+.mdi-youtube { color: rgb(var(--v-theme-youtube)) !important; opacity: 1 !important; }
+.mdi-twitch { color: rgb(var(--v-theme-twitch)) !important; opacity: 1 !important; }
+.bg-youtube .mdi-youtube, .bg-twitch .mdi-twitch { color: inherit !important; }
+
+/* Navigation */
+.v-app-bar.topbar, .sidebar, .bottombar { background: rgb(var(--v-theme-bar)) !important; box-shadow: none !important; }
+/* Not on the bar itself, where it would cover the first pixel of the page */
+.topbar .v-toolbar__content { border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.topbar .brand { padding-left: 16px; }
+.brand { font-weight: 600; white-space: nowrap; }
+.sidebar { border: 0 !important; }
+.sidebar .brand { font-size: 1.0625rem; }
+.sidebar .v-list { padding: 8px; background: none; }
+.sidebar .v-list-item { min-height: 42px; border-radius: var(--radius); color: rgba(255, 255, 255, 0.7); }
+.sidebar .v-list-item--active { color: #fff; background: rgb(var(--v-theme-raised)); }
+.sidebar .v-list-item__overlay { background: #fff; }
+.sidebar .v-list-item--active .v-list-item__overlay { opacity: 0; }
+.sidebar .v-list-item-title { font-size: 0.9375rem; font-weight: 450; }
+.sidebar .v-list-item__prepend { width: 38px; }
+.sidebar .v-list-item__prepend .v-icon { font-size: 21px; opacity: 1; }
+.sidebar .v-list-item__spacer { width: 0 !important; }
+.sidebar .sidebar-link .v-list-item-title { font-size: 0.875rem; }
+.sidebar-head { display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 8px 12px 0 20px; }
+.sidebar-head .v-btn { color: rgba(255, 255, 255, 0.7); font-size: 1rem; }
+.sidebar--collapsed .sidebar-head { justify-content: center; padding: 8px 0 0; }
+.sidebar--collapsed .v-list-item { padding-inline: 15px !important; }
+.bottombar { border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.bottombar .v-btn { min-width: 0 !important; padding: 0 !important; color: rgba(255, 255, 255, 0.66); font-size: 0.8125rem !important; }
+.bottombar .v-btn.active { color: rgb(var(--v-theme-primary)); }
+.bottombar .v-btn__overlay { opacity: 0 !important; }
+.v-list-item.link-help { color: rgb(var(--v-theme-help)); }
+.v-list-item.link-kofi { color: rgb(var(--v-theme-kofi)); }
+:is(.link-help, .link-kofi) .v-icon { opacity: 1; }
+
+/* Login */
+.login { display: grid; place-items: center; min-height: 100vh; padding: 20px !important; }
+.login .v-card { padding: 16px 8px; }
+.login .v-card-title { font-size: 1.375rem; font-weight: 600; }
+
+/* Pages */
+.page-frame { display: flex; flex-direction: column; width: 100%; max-width: 1360px; height: 100%; margin: 0 auto; }
+/* Alerts grow by default */
+.page-frame > .v-alert { flex: none; margin: 16px 32px 0 !important; font-size: 0.9375rem; }
+/* Keeps the icon centred, since Vuetify puts it in the first of two rows */
+.v-alert__prepend { grid-row: 1 / span 2; align-self: center; }
+/* Fills the room the banners leave. On very low windows the page scrolls instead of squeezing its content. */
+.page { display: flex; flex: 1 0 0; flex-direction: column; width: 100%; max-width: none; min-height: 480px; padding: 0; }
+.page > .v-card { background: none; }
+/* The only part of a page that scrolls */
+.page-area { flex: 1 1 0; min-height: 0; margin: 0 !important; padding: 10px 32px 20px; overflow-y: auto; }
+.page-area.v-card { background: none; }
+
+/* First row: heading and buttons, with the main button last. Second row: search, filters and pages. */
+.page-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 28px 32px 18px; }
+.page-toolbar > h1 { order: 0; margin-right: auto; }
+.page-toolbar > .v-btn:not(.v-btn--icon) { order: 1; }
+.page-toolbar > .v-btn:not(.v-btn--icon):first-of-type { order: 2; }
+.page-toolbar::after { content: ''; order: 3; flex: 0 0 100%; height: 0; }
+.page-toolbar > :is(.v-input, .v-btn-group, .v-chip-group, .v-pagination, .v-btn--icon) { order: 4; }
+.page-toolbar > .v-text-field { flex: 1 1 200px; }
+.page-toolbar > .v-select { flex: 0 0 160px; }
+.page-toolbar > .v-spacer { display: none; }
+.page-toolbar > .v-chip-group { padding: 0; }
+.page-toolbar > .v-pagination { margin-left: auto; }
+.page-toolbar .v-btn-group { height: 38px; border-color: rgba(255, 255, 255, 0.16); border-radius: var(--radius); }
+.page-toolbar .v-field { border-radius: var(--radius); }
+
+.card-grid { display: grid; justify-content: center; }
+.card-grid .v-card { background: none; overflow: visible; }
+.card-grid .v-img, .card-grid .v-overlay, .card-grid .v-overlay__scrim { border-radius: var(--radius); }
+.card-info { display: flex; flex-direction: column; gap: 2px; padding: 10px 0 0; overflow: hidden; color: rgba(255, 255, 255, 0.68); font-size: 0.875rem; line-height: 1.3; }
+.card-info > * { flex: none; }
+.card-title { color: rgba(255, 255, 255, 0.94); font-size: 0.9375rem; font-weight: 500; line-height: 1.3; }
+.card-menu { position: absolute; top: 4px; right: 4px; border-radius: 50%; background: rgba(0, 0, 0, 0.65); }
+.clamp-1, .clamp-2 { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
+.clamp-2 { -webkit-line-clamp: 2; }
+
+.v-virtual-scroll .v-list-item { padding: 8px 12px; border-radius: var(--radius); }
+.v-virtual-scroll .v-list-item__prepend .v-img { flex: none; border-radius: calc(var(--radius) * 0.75) !important; }
+.v-virtual-scroll .v-list-item-title { font-size: 0.9375rem; font-weight: 500; }
+.v-virtual-scroll .v-list-item-subtitle { font-size: 0.875rem; }
+.v-virtual-scroll .v-divider { opacity: 0.08; }
+.v-virtual-scroll .v-list-item__append .v-btn, .v-virtual-scroll .v-list-item__prepend .v-btn { color: rgba(255, 255, 255, 0.7); }
+
+/* Dialogs */
+.v-dialog .v-card { padding: 8px; background: rgb(var(--v-theme-surface)); }
+.v-dialog .v-card-title { font-size: 1.1875rem; font-weight: 600; overflow-wrap: anywhere; white-space: normal; }
+.v-dialog .v-card-text { padding: 12px 16px; }
+.v-dialog .v-card-actions { gap: 8px; padding: 8px 16px 12px; }
+.v-dialog .v-card-actions .v-btn { padding-inline: 16px; }
+.v-dialog .v-toolbar { padding-inline: 4px; }
+.v-dialog .v-toolbar-title { margin-left: 12px; font-size: 1.1875rem; font-weight: 600; }
+
+.phone-only { display: none !important; }
+
+/* A phone held sideways: once the banner is scrolled away, the page fits the screen */
+@media (max-height: 500px) {
+	.page { min-height: 320px; }
+}
+
+@media (max-width: 959.98px) {
+	.page-frame > .v-alert { margin: 12px 16px 0 !important; }
+	.page-area { padding: 10px 16px 16px; }
+	.page-toolbar { gap: 8px; padding: 16px; }
+	.v-virtual-scroll .v-list-item { padding-inline: 4px; }
+	.v-virtual-scroll .v-list-item__prepend > .v-list-item__spacer { display: none; }
+}
+
+@media (max-width: 599.98px) {
+	.page { min-height: 400px; }
+	.phone-only { display: inline-flex !important; }
+	.hide-on-phone { display: none !important; }
+	.page-toolbar > h1 { flex: 1 1 100%; }
+	.page-toolbar > .v-btn:not(.v-btn--icon) { flex: 1 1 auto; padding-inline: 10px; }
+	/* Too wide to share a row with the buttons, but not with the switches */
+	.page-toolbar > .v-text-field { flex: 1 1 55%; max-width: none !important; }
+	.page-toolbar > .v-pagination { flex: 1 1 100%; }
+	.v-virtual-scroll .v-list-item__prepend > .v-img { width: 96px !important; height: auto !important; margin-inline: 0 12px !important; }
+	.v-virtual-scroll .v-list-item__prepend > .poster { width: 60px !important; }
+	.v-virtual-scroll .v-list-item-title { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+	.playlist-header { flex-wrap: wrap; gap: 12px; }
+	.playlist-header > .v-spacer { display: none; }
+	.playlist-header > .v-img { flex: 0 0 112px; margin: 0 !important; }
+	.playlist-header > .playlist-title { flex: 1 1 0; min-width: 0; }
+	.playlist-header > .playlist-buttons { flex: 1 1 100%; flex-flow: row wrap !important; gap: 8px; margin: 0 !important; }
+	.playlist-header > .v-btn { flex: 1 1 100%; margin: 0 !important; }
+	.playlist-header .v-btn--block { flex: 1 1 auto; min-width: 0; margin: 0 !important; padding-inline: 10px; }
+	.v-dialog:not(.v-dialog--fullscreen) > .v-overlay__content { width: calc(100% - 24px) !important; max-width: none !important; max-height: calc(100% - 24px); margin: 12px; }
+	.v-dialog:not(.v-dialog--fullscreen) .v-card-text .v-img { max-width: 220px; margin-inline: auto; }
+}

@@ -47,7 +47,8 @@ export function useCardGrid(items, options) {
 		if (!element) return;
 
 		// The observer answers after the first frame, which would show cards of the wrong size
-		setSize(element.clientWidth, element.clientHeight);
+		const { paddingLeft, paddingTop, paddingBottom } = getComputedStyle(element);
+		setSize(element.clientWidth - 2 * parseFloat(paddingLeft), element.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom));
 		observer.observe(element);
 	});
 	onBeforeUnmount(() => observer.disconnect());
