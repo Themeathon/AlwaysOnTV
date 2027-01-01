@@ -218,6 +218,12 @@ describe('API endpoints', () => {
 				['PUT', '/api/queue/randomPlaylist', { playlist_id: 999 }],
 			]) await fails(/playlist/i, method, route, body);
 			await fails(/No playlist/, 'POST', '/api/playlists/id/999', { title: 'x' });
+
+			const { id } = await ok('PUT', '/api/playlists', { title: 'Kept' });
+			await fails(/title is required/, 'POST', `/api/playlists/id/${id}`, { title: '   ' });
+			await ok('POST', `/api/playlists/id/${id}`, { title: ' Renamed ' });
+			assert.equal((await ok('GET', `/api/playlists/id/${id}`)).title, 'Renamed');
+			await ok('POST', `/api/playlists/id/${id}/delete`, {});
 		});
 	});
 

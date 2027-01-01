@@ -294,7 +294,7 @@
 				<v-row>
 					<v-text-field
 						v-model="searchInput"
-						:disabled="isLoading || !twitchConfigured"
+						:disabled="!twitchConfigured"
 						:loading="isLoading"
 						:error-messages="searchErrorMessages"
 						label="Search by Name or ID"
@@ -418,7 +418,7 @@ import placeholderImage from '@/assets/placeholder-500x700.jpg';
 import { useCardGrid } from '@/cardGrid';
 import ItemMenu from '@/components/ItemMenu.vue';
 import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
-import ky, { getErrorMessage, isLoading } from '@/ky';
+import ky, { getErrorMessage } from '@/ky';
 import { useRowDrag } from '@/rowDrag';
 import { openSheet, useTouch } from '@/touch';
 import { countVideos, debounce } from '@/utils';
@@ -428,6 +428,7 @@ const isTouch = useTouch();
 const snackbar = ref(false);
 const snackbarText = ref('');
 const games = ref([]);
+const isLoading = ref(false);
 const searchedGames = ref([]);
 const searchErrorMessages = ref('');
 const checkboxShowAdded = ref(false);
@@ -568,6 +569,7 @@ const addNewGame = async category => {
 	}
 
 	try {
+		isLoading.value = true;
 		await ky.put('games', { json: { twitchGameId: category.id } }).json();
 		await fetchGames();
 		if (!addMultipleGames.value) createGameDialog.value = false;
@@ -577,6 +579,8 @@ const addNewGame = async category => {
 		const message = await getErrorMessage(error);
 		snackbarText.value = message;
 		snackbar.value = true;
+	} finally {
+		isLoading.value = false;
 	}
 };
 
@@ -602,6 +606,7 @@ const openDeleteDialog = item => {
 
 const deleteGame = async game => {
 	try {
+		isLoading.value = true;
 		await ky.post(`games/id/${game.id}/delete`, { json: { force: game.videoCount > 0 } }).json();
 		await fetchGames();
 		snackbarText.value = 'Successfully deleted game.';
@@ -611,6 +616,8 @@ const deleteGame = async game => {
 		const message = await getErrorMessage(error);
 		snackbarText.value = message;
 		snackbar.value = true;
+	} finally {
+		isLoading.value = false;
 	}
 };
 
@@ -621,6 +628,7 @@ const searchForGameOnTwitch = debounce(async () => {
 	searchErrorMessages.value = '';
 	const searchTerm = searchInput.value.toLocaleLowerCase();
 	try {
+		isLoading.value = true;
 		const result = await ky.post('twitch/search-games', { json: { name: searchTerm } }).json();
 		if (!result.length) {
 			searchErrorMessages.value = 'No games were found with that name';
@@ -630,6 +638,8 @@ const searchForGameOnTwitch = debounce(async () => {
 	} catch (error) {
 		snackbarText.value = await getErrorMessage(error);
 		snackbar.value = true;
+	} finally {
+		isLoading.value = false;
 	}
 }, 500);
 </script>

@@ -1,9 +1,6 @@
 import ky from 'ky';
-import { ref } from 'vue';
 
 import { getPassword } from '@/password';
-
-export const isLoading = ref(false);
 
 export const API_URL = '/';
 
@@ -34,7 +31,6 @@ const api = ky.create({
 	prefix: `${API_URL}api`,
 	hooks: {
 		beforeRequest: [
-			() => isLoading.value = false,
 			addAuthorization,
 		],
 		afterResponse: [

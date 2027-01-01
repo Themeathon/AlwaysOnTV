@@ -2,6 +2,7 @@ import Joi from 'joi';
 
 import VideoDatabase from '#db/VideoDatabase.js';
 
+import VideoQueue from '../../queue/VideoQueue.js';
 import AbstractEndpoint from '../AbstractEndpoint.js';
 import { deleteThumbnailFile } from './thumbnailFile.js';
 
@@ -43,6 +44,7 @@ class DeleteVideoByID extends AbstractEndpoint {
 
 			const status = await VideoDatabase.deleteVideo(videoId, force);
 			if (status === true) {
+				await VideoQueue.removeVideo(videoId);
 				await deleteThumbnailFile(ctx.video.thumbnail_url);
 				return super.success(ctx, next);
 			}

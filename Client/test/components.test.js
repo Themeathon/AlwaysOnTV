@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { h, reactive, ref } from 'vue';
+import { h, reactive } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { createVuetify } from 'vuetify';
 import * as components from 'vuetify/components';
@@ -107,7 +107,6 @@ vi.mock('@/ky', () => ({
 	auth: {
 		post: (...args) => mocks.makeKyPromise(mocks.authPost, args),
 	},
-	isLoading: ref(false),
 	getErrorMessage: mocks.getErrorMessage,
 }));
 
@@ -670,6 +669,21 @@ describe('Videos.vue scan listeners', () => {
 		(await mountWithVuetify(Videos)).unmount();
 		await flushPromises();
 		expect(listeners()).toEqual([0, 0, 0]);
+	});
+});
+
+describe('Videos.vue deleting several videos', () => {
+	it('names the videos that stay and the reason', async () => {
+		const videos = ['One', 'Two', 'Three'].map(title => ({ id: title, title }));
+		mocks.kyGet.mockImplementation(async route => (route === 'videos' ? videos : {}));
+		mocks.kyPost.mockImplementation(async route => { if (!route.includes('Two')) throw new Error('Still in a playlist.'); });
+		const wrapper = await mountWithVuetify(Videos);
+		await flushPromises();
+		const view = wrapper.vm.$.setupState;
+		view.selectedVideoIds = videos.map(({ id }) => id);
+		view.openBulkDeleteDialog();
+		await view.confirmDelete();
+		expect(view.snackbarText).toBe('Deleted 1 of 3 videos. Failed: One, Three. Still in a playlist.');
 	});
 });
 

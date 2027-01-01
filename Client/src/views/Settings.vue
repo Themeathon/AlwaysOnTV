@@ -1246,6 +1246,33 @@
 		</v-card>
 	</v-dialog>
 
+	<v-dialog
+		:model-value="Boolean(answerLeave)"
+		max-width="440"
+		@update:model-value="leave(false)"
+	>
+		<v-card
+			title="Leave without saving?"
+			text="Your changes to the settings are not saved yet and will be lost."
+		>
+			<v-card-actions>
+				<v-btn
+					variant="text"
+					@click="leave(false)"
+				>
+					Stay
+				</v-btn>
+				<v-btn
+					color="error"
+					variant="flat"
+					@click="leave(true)"
+				>
+					Leave
+				</v-btn>
+			</v-card-actions>
+		</v-card>
+	</v-dialog>
+
 	<v-snackbar
 		v-model="snackbar"
 		timeout="3000"
@@ -1263,14 +1290,14 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { onBeforeRouteLeave, useRoute } from 'vue-router';
 import { useDisplay } from 'vuetify';
 
 import SettingItem from '@/components/SettingItem.vue';
 import StarBanner from '@/components/StarBanner.vue';
 import emitter from '@/event-bus';
-import ky, { API_URL, isLoading } from '@/ky';
+import ky, { API_URL } from '@/ky';
 import { savePassword } from '@/password';
 import { useSelfUpdate } from '@/selfUpdate';
 import { useSettingsSearch } from '@/settingsSearch';
@@ -1387,6 +1414,7 @@ const copyText = async text => {
 
 const settingsData = ref({});
 const isLoaded = ref(false);
+const isLoading = ref(false);
 // The sections of { section: condition } whose condition is true. Before the settings are loaded, nothing can be wrong yet.
 const toSet = conditions => new Set(isLoaded.value ? Object.keys(conditions).filter(section => conditions[section]) : []);
 const passwordEnabled = ref(true);
@@ -1701,6 +1729,20 @@ const changedSections = computed(() => {
 		'updates': updateCheckEnabled.value !== (saved.update_check_enabled ?? true),
 	});
 });
+
+// Answers the navigation that waits while the dialog asks about unsaved changes
+const answerLeave = ref(null);
+const leave = isLeaving => {
+	const answer = answerLeave.value;
+	answerLeave.value = null;
+	answer(isLeaving);
+};
+onBeforeRouteLeave(() => !changedSections.value.size || new Promise(resolve => { answerLeave.value = resolve; }));
+
+// The browser shows its own question when the tab is closed or reloaded
+const warnBeforeUnload = event => { if (changedSections.value.size) event.preventDefault(); };
+onMounted(() => window.addEventListener('beforeunload', warnBeforeUnload));
+onUnmounted(() => window.removeEventListener('beforeunload', warnBeforeUnload));
 
 const canSave = computed(() => changedSections.value.size > 0 && incompleteSections.value.size === 0);
 

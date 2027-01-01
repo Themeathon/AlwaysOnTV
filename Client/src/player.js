@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, reactive, ref } from 'vue';
 import ky, { getErrorMessage } from '@/ky';
 import { asyncEmit, socket } from '@/socket';
 import { sheet } from '@/touch';
-import { countVideos } from '@/utils';
+import { countVideos, listTitles } from '@/utils';
 
 // Queue, history and playback, shared by the parts of the dashboard. Only kept up to date between usePlayer() and its unmount.
 export const queue = ref({ items: [] });
@@ -18,8 +18,8 @@ export const isWaiting = ref(false);
 // The server is getting the next video ready before it skips
 export const isPreparing = ref(false);
 export const message = reactive({ show: false, text: '' });
-// Name of the open queue dialog and the position it is about
-export const dialog = reactive({ name: '', index: 0 });
+// Name of the open queue dialog
+export const dialog = reactive({ name: '' });
 
 export const current = computed(() => queue.value.current_video || {});
 export const disabled = computed(() => !isActive.value || !current.value.id);
@@ -101,7 +101,7 @@ export const addVideos = async videos => {
 		}
 	}
 	if (!failed.length) say(`Successfully added ${countVideos(videos.length)} to queue.`);
-	else say(`Added ${videos.length - failed.length} of ${countVideos(videos.length)} to queue. Failed: ${failed.slice(0, 3).join(', ')}${failed.length > 3 ? ` and ${failed.length - 3} more` : ''}. ${reason}`);
+	else say(`Added ${videos.length - failed.length} of ${countVideos(videos.length)} to queue. Failed: ${listTitles(failed)}. ${reason}`);
 };
 
 // A skip waits up to 15 seconds for the next video
@@ -149,7 +149,6 @@ export const seek = time => {
 const watchOnYouTube = video => video.id && video.source_type !== 'local'
 	&& { title: 'Watch On YouTube', prependIcon: 'mdi-youtube', href: `https://youtu.be/${video.id}`, target: '_blank' };
 export const queueActions = (video, index) => [
-	{ title: 'Edit Position', prependIcon: 'mdi-swap-vertical', onClick: () => Object.assign(dialog, { name: 'position', index }) },
 	{ title: 'Move To Top', prependIcon: 'mdi-arrow-collapse-up', onClick: () => toStart(index) },
 	{ title: 'Move To Bottom', prependIcon: 'mdi-arrow-collapse-down', onClick: () => toEnd(index) },
 	watchOnYouTube(video),
@@ -168,8 +167,7 @@ const setLists = (newQueue, newHistory) => {
 	queue.value = newQueue;
 	history.value = newHistory.items.filter(video => video?.id);
 	isLoaded.value = true;
-	// What they are about may have moved to another position
-	if (dialog.name === 'position') dialog.name = '';
+	// What it is about may have moved to another position
 	sheet.open = false;
 	if (isNewPlay) {
 		progress.value = 0;

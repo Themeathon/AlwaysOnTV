@@ -139,6 +139,18 @@ export default class AbstractQueue {
 		return this.db.data;
 	}
 
+	async removeVideo(id) {
+		const items = this.getAll();
+		const rest = items.filter(item => item.id !== id);
+		if (rest.length === items.length) return;
+
+		this.db.data.items = rest;
+
+		await this.save();
+
+		this.onQueueChange();
+	}
+
 	async move(index, newIndex) {
 		const items = this.getAll();
 

@@ -53,6 +53,17 @@ describe('videos API', () => {
 			assert.equal(fs.existsSync(thumbnail('used.png')), false);
 		});
 
+		it('takes the video out of the queue, but lets it play to the end', async () => {
+			for (const id of ['gone', 'stays']) await createVideo(id);
+			for (const videoId of ['gone', 'stays', 'gone', 'stays', 'gone']) await api('PUT', '/api/queue/video', { videoId });
+
+			assert.equal((await api('POST', '/api/videos/id/gone/delete', {})).status, 'success');
+			const { data } = await api('GET', '/api/queue');
+			assert.equal(data.current_video.id, 'gone');
+			assert.deepEqual(data.items.map(({ id }) => id), ['stays', 'stays']);
+			await api('DELETE', '/api/queue');
+		});
+
 		it('succeeds when the thumbnail cannot be deleted', async () => {
 			await createVideo('odd', { thumbnail_url: '/thumbnails/odd.png' });
 			fs.mkdirSync(thumbnail('odd.png'));

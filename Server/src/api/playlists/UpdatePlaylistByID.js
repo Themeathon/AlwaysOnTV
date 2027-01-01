@@ -32,7 +32,8 @@ class UpdatePlaylistByID extends AbstractEndpoint {
 
 	async updatePlaylistByID(ctx, next) {
 		try {
-			const { title } = ctx.request.body;
+			const title = ctx.request.body.title.trim();
+			if (!title) return super.error(ctx, 'Playlist title is required');
 
 			return super.success(ctx, next, await PlaylistDatabase.updatePlaylist(ctx.playlistId, title));
 		} catch (error) {
