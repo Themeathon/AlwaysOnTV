@@ -2,6 +2,9 @@
 
 Always On TV keeps your stream running around the clock. You give it YouTube videos, playlists or your own video files, and it plays them one after another in OBS. When the queue runs out, it picks random videos, so your viewers always have something to watch.
 
+> [!NOTE]
+> This guide is for version 3.0, which you can try as a [beta](getting-started/updating.md#beta-versions). If you use 2.4.1, some pages and buttons look different or don't exist yet.
+
 ## What it can do
 
 - **[Play your videos](getting-started/adding-videos.md):** queue YouTube videos, whole playlists and files from your own machine.
