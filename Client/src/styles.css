@@ -23,7 +23,7 @@ code { padding: 1px 5px; border-radius: 3px; background: rgb(var(--v-theme-raise
 .v-btn { font-weight: 500; letter-spacing: 0; text-transform: none; }
 .v-btn--icon.v-btn--size-small { width: 36px; height: 36px; }
 .v-list-item-title, .v-list-item-subtitle, .v-card-text, .v-card-title, .v-card-subtitle, .v-label, .v-field, .v-tab, .text-caption, .text-body-2 { letter-spacing: 0 !important; }
-.v-messages { font-size: 0.8125rem; line-height: 1.35; }
+.v-messages, .v-messages__message { font-size: 0.8125rem; line-height: 1.35; }
 .v-list { border-radius: var(--radius) !important; }
 .v-menu .v-list { background: rgb(var(--v-theme-raised)); }
 .v-slider .v-slider-track__background { background: rgba(255, 255, 255, 0.2) !important; opacity: 1 !important; }
@@ -179,6 +179,43 @@ code { padding: 1px 5px; border-radius: 3px; background: rgb(var(--v-theme-raise
 .playlist-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .page > .v-card .v-virtual-scroll { padding-inline: 20px; }
 
+/* Settings */
+.settings { padding: 20px 32px 0; }
+/* A card cuts off its content by default, which would keep the bars from sticking */
+.settings-card { background: none; overflow: visible; }
+.search-bar { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: 1fr minmax(0, 340px); align-items: start; padding: 8px 0 4px; background: rgb(var(--v-theme-background)); }
+.search-bar .v-card-title { padding: 0; font-size: 1.5rem; font-weight: 600; }
+.settings-card .v-tabs { flex: 0 0 224px; margin-right: 40px; }
+.settings-card .v-tab { justify-content: flex-start; padding-inline: 12px; border-radius: var(--radius); color: rgba(255, 255, 255, 0.72); font-weight: 450; }
+.settings-card .v-tab--selected { background: rgb(var(--v-theme-raised)); color: #fff; }
+.settings-card .v-tab__slider { display: none; }
+.settings-card .v-tab .v-icon { font-size: 20px; }
+.settings-group { padding: 18px 12px 6px; font-size: 0.8125rem; }
+.settings-group:first-child { padding-top: 0; }
+.settings-card .v-window { max-width: 720px; }
+/* 4px are for the outline of a search match, which would be cut off */
+.settings-card .v-card-text { padding: 4px 4px 16px; font-size: 0.9375rem; }
+.settings-card .v-card-subtitle { padding: 0 4px 14px; color: rgba(255, 255, 255, 0.68); opacity: 1; white-space: normal; }
+.settings-card .setting-item { padding-block: 4px; }
+.settings-card .text-subtitle-1, .settings-card .text-subtitle-2 { font-size: 0.9375rem !important; font-weight: 600; }
+.settings-card .v-label { opacity: 1; }
+/* Vuetify lightens disabled buttons, which hides their white text. Darker, and only behind the text. */
+.settings-card .v-btn--disabled:is(.bg-youtube, .bg-twitch) .v-btn__overlay { background: #000; }
+.settings-card .v-btn--disabled:is(.bg-youtube, .bg-twitch) :is(.v-btn__content, .v-btn__prepend) { z-index: 1; }
+.save-bar { position: sticky; bottom: 0; z-index: 2; max-width: 720px; margin-left: 264px; padding: 12px 4px; border-top: 1px solid rgba(255, 255, 255, 0.1); background: rgb(var(--v-theme-background)); }
+.save-bar > .v-btn:first-child { margin-right: auto; color: rgba(255, 255, 255, 0.7); }
+
+/* Tips and guides: a tinted box with an icon in the same colour */
+.brand-tip .v-alert__content { color: rgba(255, 255, 255, 0.87); }
+.brand-tip:last-child { margin-bottom: 16px; }
+:is(.settings-card, .v-dialog) .v-expansion-panel { border-radius: var(--radius) !important; background: rgb(var(--v-theme-raised)); }
+.settings-card .v-expansion-panel__shadow { display: none; }
+.settings-card .setup-guide--youtube { background: rgba(var(--v-theme-youtube), 0.14); }
+.settings-card .setup-guide--twitch { background: rgba(var(--v-theme-twitch), 0.14); }
+.setup-guide .v-expansion-panel-title { gap: 16px; padding-inline: 16px; font-weight: 600; }
+.setup-guide .v-expansion-panel-title__overlay { opacity: 0 !important; }
+.setup-guide .v-expansion-panel-text__wrapper { padding-top: 0; }
+
 /* Rows of videos, and dragging them */
 .row-picture { border-radius: var(--radius); }
 .row-text { min-width: 0; }
@@ -251,6 +288,13 @@ code { padding: 1px 5px; border-radius: 3px; background: rgb(var(--v-theme-raise
 	.slot-box .row-text { padding-inline: 10px 4px; }
 	.row-title { white-space: normal; }
 	.slot-box .row-title { display: -webkit-box; line-height: 1.3; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+	.settings { padding: 12px 16px 0; }
+	.search-bar { grid-template-columns: 1fr; gap: 10px; }
+	.settings-card .v-tabs { margin: 8px 0 16px; }
+	.save-bar { margin-left: 0; }
+	/* The list of sections with a missing value does not fit between the buttons */
+	.save-bar { flex-wrap: wrap; }
+	.save-bar > .text-error { flex: 1 0 100%; order: -1; }
 	.page-frame > .v-alert { margin: 12px 16px 0 !important; }
 	.page-area { padding: 10px 16px 16px; }
 	.page-toolbar { gap: 8px; padding: 16px; }
