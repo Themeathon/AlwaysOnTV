@@ -70,7 +70,7 @@ Without your own date, `recorded` shows the one from YouTube. For a recorded liv
 ## Web address
 
 1. Turn on **Web address** and save.
-2. Copy the address that appears. It looks like `http://localhost:8085/api/stream-info?key=…`.
+2. Copy the address that appears. It looks like `http://localhost:8085/api/stream-info?key=…`. The key is hidden until you click the eye; the copy button always copies the whole address.
 
 It returns everything at once as JSON, the same as the file `info.json`. To get a single value as plain text, put its name in front of the question mark:
 

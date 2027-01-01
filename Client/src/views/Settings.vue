@@ -551,7 +551,7 @@
 							</SettingItem>
 							<SettingItem
 								section="stream-info"
-								keywords="url json bot key"
+								keywords="url json bot key show hide"
 							>
 								<v-switch
 									v-model="streamInfo.web_enabled"
@@ -564,12 +564,14 @@
 								</div>
 								<template v-if="streamInfo.web_enabled && settingsData.stream_info?.web_enabled">
 									<v-text-field
-										:model-value="streamInfoURL"
+										:model-value="showStreamInfoKey ? streamInfoURL : hideKey(streamInfoURL)"
 										readonly
+										:append-icon="showStreamInfoKey ? 'mdi-eye' : 'mdi-eye-off'"
 										label="Address"
 										hint="If the bot runs on another machine, replace localhost with this machine's IP address"
 										persistent-hint
 										append-inner-icon="mdi-content-copy"
+										@click:append="showStreamInfoKey = !showStreamInfoKey"
 										@click:append-inner="copyText(streamInfoURL)"
 									/>
 									<v-btn
@@ -666,7 +668,7 @@
 							>
 								<v-text-field
 									v-if="playerLink"
-									:model-value="showPlayerKey ? playerLink : `${obsURL}?key=••••••••`"
+									:model-value="showPlayerKey ? playerLink : hideKey(playerLink)"
 									readonly
 									:append-icon="showPlayerKey ? 'mdi-eye' : 'mdi-eye-off'"
 									label="Player link"
@@ -1493,7 +1495,9 @@ const dragPlayerLink = ({ dataTransfer }) => {
 	dataTransfer.setData('text/x-moz-url', `${playerDragLink.value}\nAlways On TV`);
 };
 
+const hideKey = link => link.replace(/key=.*/, 'key=••••••••');
 const showPlayerKey = ref(false);
+const showStreamInfoKey = ref(false);
 const isChangingLink = ref(false);
 const changePlayerLink = async (method, message) => {
 	try {

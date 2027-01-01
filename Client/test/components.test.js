@@ -654,6 +654,8 @@ describe('Settings.vue stream info', () => {
 		await form.saveSettings();
 		await flushPromises();
 		expect(mocks.kyPost).toHaveBeenLastCalledWith('settings', { json: expect.objectContaining({ stream_info: saved }) });
+		expect(values()).toContain(`${window.location.origin}/api/stream-info?key=••••••••`);
+		await tab().find('.v-input__append .v-icon').trigger('click');
 		expect(values()).toContain(`${window.location.origin}/api/stream-info?key=old`);
 
 		vi.stubGlobal('confirm', () => true);
