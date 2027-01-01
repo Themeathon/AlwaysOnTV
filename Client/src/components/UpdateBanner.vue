@@ -60,7 +60,7 @@
 			</v-tooltip>
 
 			<v-btn
-				variant="outlined"
+				variant="tonal"
 				size="small"
 				prepend-icon="mdi-github"
 				@click="manualDialog = true"

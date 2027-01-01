@@ -19,7 +19,7 @@
 				>The player in OBS is not connected or has no permission to change scenes, so you also have to switch the scene in OBS yourself.</span>
 			</span>
 			<v-btn
-				variant="outlined"
+				variant="tonal"
 				size="small"
 				prepend-icon="mdi-check"
 				@click="socket.emit('obs_resolve')"
