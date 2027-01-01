@@ -27,6 +27,9 @@ function decodePassword(password) {
 	}
 }
 
+// Takes the same time for every wrong value
+const isSame = (a, b) => timingSafeEqual(hash('sha256', a, 'buffer'), hash('sha256', b, 'buffer'));
+
 export function mergeDefaults(target, defaults) {
 	let changed = false;
 	for (const [key, defaultValue] of Object.entries(defaults)) {
@@ -81,6 +84,10 @@ export default class Config {
 			config_version: CURRENT_CONFIG_VERSION,
 			password: 'AlwaysOnTV',
 			password_enabled: true,
+			// Opens only what the player needs. Empty until someone creates a player link.
+			player: {
+				key: '',
+			},
 			server: {
 				port: 8085,
 				api_url: 'http://localhost:8085/api',
@@ -232,8 +239,12 @@ export default class Config {
 		if (!this.passwordEnabled || !expected) return true;
 		if (typeof password !== 'string') return false;
 
-		const isMatch = value => timingSafeEqual(hash('sha256', value, 'buffer'), hash('sha256', expected, 'buffer'));
-		return isMatch(password) || isMatch(decodePassword(password));
+		return isSame(password, expected) || isSame(decodePassword(password), expected);
+	}
+
+	static isPlayerKey(key) {
+		const expected = String(this.data.player.key ?? '');
+		return Boolean(expected) && typeof key === 'string' && isSame(key, expected);
 	}
 
 	// maxVideoQuality

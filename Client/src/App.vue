@@ -1,7 +1,7 @@
 <template>
 	<v-app id="application">
 		<Authorization
-			v-if="!isAuthenticated"
+			v-if="!isAuthenticated || state.isLinkInvalid"
 			@authenticate="isAuthenticated = true"
 		/>
 		<template v-else>
@@ -37,11 +37,13 @@ import ObsIncidentBanner from '@/components/ObsIncidentBanner.vue';
 import PlaybackHealthBanner from '@/components/PlaybackHealthBanner.vue';
 import UpdateBanner from '@/components/UpdateBanner.vue';
 import emitter from '@/event-bus';
+import { playerKey } from '@/password';
+import { state } from '@/socket';
 
 const route = useRoute();
 
 const isAuthenticated = ref(false);
-const backgroundColor = ref('rgb(var(--v-theme-background))');
+const backgroundColor = ref(playerKey ? 'transparent' : 'rgb(var(--v-theme-background))');
 
 emitter.$on('navbar_update', isHidden => {
 	backgroundColor.value = isHidden ? 'transparent' : 'rgb(var(--v-theme-background))';

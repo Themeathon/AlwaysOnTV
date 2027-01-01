@@ -53,6 +53,13 @@ function onMessage(socket, event, handler) {
 	});
 }
 
+const PASSWORD_ROOM = 'password';
+const isPlayerLink = socket => socket.handshake.auth?.playerKey !== undefined;
+// A player link counts only by its key, so deleting it also works while the password is turned off
+const isAllowed = socket => (isPlayerLink(socket)
+	? Config.isPlayerKey(socket.handshake.auth.playerKey)
+	: Config.isAuthorized(socket.handshake.auth?.password));
+
 export default class Socket {
 	static {
 		this.io = false;
@@ -72,7 +79,7 @@ export default class Socket {
 		});
 
 		this.io.use((socket, next) => {
-			if (Config.isAuthorized(socket.handshake.auth?.password)) return next();
+			if (isAllowed(socket)) return next();
 
 			next(new Error('Unauthorized'));
 		});
@@ -80,7 +87,7 @@ export default class Socket {
 		// Closing only the connection makes clients reconnect on their own, with the password they have by then
 		Config.onChange = () => {
 			for (const socket of this.io.sockets.sockets.values()) {
-				if (!Config.isAuthorized(socket.handshake.auth?.password)) socket.conn.close();
+				if (!isAllowed(socket)) socket.conn.close();
 			}
 			this.broadcastObsState();
 		};
@@ -130,6 +137,34 @@ export default class Socket {
 				socket.broadcast.emit('update_dashboard', msg);
 			});
 
+			onMessage(socket, 'update_playing_state', isPlaying => {
+				socket.broadcast.emit('update_playing_state', isPlaying);
+			});
+
+			socket.on('request_video_time', () => {
+				socket.emit('request_video_time', {
+					progress: this.currentVideoTime,
+					length: this.currentVideoLength,
+					playerActive: this.playerSockets.size > 0,
+				});
+			});
+
+			onMessage(socket, 'update_video_length', async data => {
+				try {
+					const updated = await VideoDatabase.updateVideoLengthIfZero(data.id, data.length);
+
+					if (updated) {
+						pino.info(`Socket: Successfully updated length for video ${data.id} to ${data.length}.`);
+					}
+				} catch (error) {
+					pino.error({ err: error }, `Socket: Error updating video length for ID ${data.id}`);
+				}
+			});
+
+			// A player link only plays. It must not control the other players or see the whole queue.
+			if (isPlayerLink(socket)) return;
+			socket.join(PASSWORD_ROOM);
+
 			onMessage(socket, 'set_video_time', time => {
 				this.currentVideoTime = time;
 
@@ -155,30 +190,6 @@ export default class Socket {
 
 			socket.on('refresh_video', () => {
 				socket.broadcast.emit('refresh_video');
-			});
-
-			onMessage(socket, 'update_playing_state', isPlaying => {
-				socket.broadcast.emit('update_playing_state', isPlaying);
-			});
-
-			socket.on('request_video_time', () => {
-				socket.emit('request_video_time', {
-					progress: this.currentVideoTime,
-					length: this.currentVideoLength,
-					playerActive: this.playerSockets.size > 0,
-				});
-			});
-
-			onMessage(socket, 'update_video_length', async data => {
-				try {
-					const updated = await VideoDatabase.updateVideoLengthIfZero(data.id, data.length);
-
-					if (updated) {
-						pino.info(`Socket: Successfully updated length for video ${data.id} to ${data.length}.`);
-					}
-				} catch (error) {
-					pino.error({ err: error }, `Socket: Error updating video length for ID ${data.id}`);
-				}
 			});
 		});
 	}
@@ -243,7 +254,7 @@ export default class Socket {
 	static broadcastQueueHistoryUpdate() {
 		if (!this.io) return;
 
-		this.io.emit('queue_history_update', {
+		this.io.to(PASSWORD_ROOM).emit('queue_history_update', {
 			queue: VideoQueue.getData(),
 			history: HistoryQueue.getData(),
 		});

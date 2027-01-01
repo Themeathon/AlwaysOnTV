@@ -1,5 +1,5 @@
 import AbstractRouter from '../AbstractRouter.js';
-import checkPassword from '../PasswordMiddleware.js';
+import checkPassword, { checkPlayer } from '../PasswordMiddleware.js';
 import DeleteCookies from './DeleteCookies.js';
 import GetCookies from './GetCookies.js';
 import GetMPDFromYouTube from './GetMPDFromYouTube.js';
@@ -23,16 +23,16 @@ class YouTubeRouter extends AbstractRouter {
 		router.post('/get-video', checkPassword, ...GetVideoFromYouTube);
 		router.post('/get-playlist', checkPassword, ...GetPlaylistFromYouTube);
 
-		router.get('/health', checkPassword, ...GetPlaybackHealth);
+		router.get('/health', checkPlayer, ...GetPlaybackHealth);
 		router.get('/cookies', checkPassword, ...GetCookies);
 		router.put('/cookies', checkPassword, ...UpdateCookies);
 		router.delete('/cookies', checkPassword, ...DeleteCookies);
 		router.get('/yt-dlp', checkPassword, ...GetYtDlp);
 		router.post('/yt-dlp/update', checkPassword, ...UpdateYtDlp);
 
-		router.get('/get-source', checkPassword, ...GetSourceFromYouTube);
-		router.get('/get-mpd', checkPassword, ...GetMPDFromYouTube);
-		router.get('/:videoId/:formatId', checkPassword, ...GetProxiedStreamType);
+		router.get('/get-source', checkPlayer, ...GetSourceFromYouTube);
+		router.get('/get-mpd', checkPlayer, ...GetMPDFromYouTube);
+		router.get('/:videoId/:formatId', checkPlayer, ...GetProxiedStreamType);
 	}
 }
 

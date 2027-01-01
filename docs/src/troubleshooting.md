@@ -14,8 +14,8 @@ Do you have [your own video files](getting-started/adding-videos.md#your-own-vid
 
 ## The player in OBS
 
-- **It's black or shows the login:** [log in again](obs/player.md#log-in) through **Interact**.
-- **The sidebar is back:** open **Interact**, click on the player and press `k`.
+- **It shows the login or the sidebar:** use a [player link](obs/player.md) as the URL of the source. It needs neither a password nor any clicks in OBS.
+- **It says that the player link is no longer valid:** copy the current link from Settings > OBS Setup and paste it into the properties of the source.
 - **It's frozen or looks outdated:** open the properties of the source and click **Refresh cache of current page**.
 - **There's no sound:** tick **Control audio via OBS** in the properties and check that the source isn't muted in the mixer.
 

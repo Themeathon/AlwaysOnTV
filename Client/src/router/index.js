@@ -1,5 +1,7 @@
 // Composables
-import { createRouter, createWebHistory } from 'vue-router';
+import { createRouter, createWebHistory, START_LOCATION } from 'vue-router';
+
+import { playerKey } from '@/password';
 
 const routes = [
 	{
@@ -81,6 +83,14 @@ const routes = [
 const router = createRouter({
 	history: createWebHistory(process.env.BASE_URL),
 	routes,
+});
+
+// A player link opens only the player, so every other page starts over with the password
+router.beforeEach((to, from) => {
+	if (!playerKey || from === START_LOCATION) return true;
+
+	window.location.assign(to.fullPath);
+	return false;
 });
 
 export default router;

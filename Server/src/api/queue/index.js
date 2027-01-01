@@ -1,5 +1,5 @@
 import AbstractRouter from '../AbstractRouter.js';
-import checkPassword from '../PasswordMiddleware.js';
+import checkPassword, { checkPlayer } from '../PasswordMiddleware.js';
 import AddPlaylistToQueue from './AddPlaylistToQueue.js';
 import AddRandomPlaylistToQueue from './AddRandomPlaylistToQueue.js';
 import AddRandomVideosToQueue from './AddRandomVideosToQueue.js';
@@ -20,21 +20,20 @@ class QueueRouter extends AbstractRouter {
 	setupRouter(router) {
 		super.setupRouter(router);
 
-		router.use(checkPassword);
+		// Not router.use: endpoints call next(), so it would also run after the player routes and refuse them
+		router.get('/', checkPassword, ...GetQueue);
+		router.post('/', checkPassword, ...UpdateQueue);
+		router.delete('/', checkPassword, ...ClearQueue);
+		router.delete('/:index', checkPassword, ...DeleteVideoFromQueue);
 
-		router.get('/', ...GetQueue);
-		router.post('/', ...UpdateQueue);
-		router.delete('/', ...ClearQueue);
-		router.delete('/:index', ...DeleteVideoFromQueue);
+		router.put('/video', checkPassword, ...AddVideoToQueue);
+		router.put('/playlist', checkPassword, ...AddPlaylistToQueue);
+		router.put('/random', checkPassword, ...AddRandomVideosToQueue);
+		router.put('/randomPlaylist', checkPassword, ...AddRandomPlaylistToQueue);
 
-		router.put('/video', ...AddVideoToQueue);
-		router.put('/playlist', ...AddPlaylistToQueue);
-		router.put('/random', ...AddRandomVideosToQueue);
-		router.put('/randomPlaylist', ...AddRandomPlaylistToQueue);
-
-		router.get('/current', ...GetCurrentVideo);
-		router.get('/fallback', ...GetFallbackVideo);
-		router.post('/next', ...GetNextVideo);
+		router.get('/current', checkPlayer, ...GetCurrentVideo);
+		router.get('/fallback', checkPlayer, ...GetFallbackVideo);
+		router.post('/next', checkPlayer, ...GetNextVideo);
 	}
 }
 

@@ -549,6 +549,64 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		assert.equal((await current()).title, 'Clip 10');
 	});
 
+	it('plays with a player link alone, and shows nothing but the video', async () => {
+		const confirmAll = () => { window.confirm = () => true; };
+		await page.goto(`${url}/settings?tab=obs`);
+		await page.eval(confirmAll);
+		await page.click('Create player link');
+		const link = await page.value('Player link');
+		assert.ok(link.startsWith(`${url}/video?key=`), link);
+		assert.equal(await page.eval(() => window.e2e.button('Drag me into OBS').href), `${link}&layer-name=Always%20On%20TV&layer-width=1920&layer-height=1080`);
+
+		const obs = await launchBrowser(browserPath, path.join(tmpDir, 'obs-profile'));
+		try {
+			const player = await obs.newPage();
+			await player.beforeLoad(() => {
+				window.seen = [];
+				new MutationObserver(() => {
+					for (const selector of ['.sidebar', '.topbar', '.bottombar', '.login', '.v-snackbar', 'video[controls]']) {
+						if (document.querySelector(selector)) window.seen.push(selector);
+					}
+				}).observe(document, { subtree: true, childList: true, attributes: true });
+			});
+			const plays = async () => {
+				await player.waitFor('the video to play', () => { const video = document.querySelector('video'); return video && !video.paused && video.currentTime > 0.3; });
+				assert.deepEqual(await player.eval(() => [window.seen, localStorage.length]), [[], 0]);
+				assert.ok(await player.eval(videoFits));
+			};
+			await player.goto(link);
+			await plays();
+			await player.reload();
+			await plays();
+
+			await player.eval(pressK);
+			await player.waitFor('the sidebar', videoFits, '.sidebar');
+			assert.equal(await player.eval(() => localStorage.length), 0);
+			await player.click('Settings');
+			await player.see('Enter the web password to continue.');
+			await player.goto(`${url}/video`);
+			await player.see('Enter the web password to continue.');
+
+			await player.goto(link);
+			await plays();
+			await page.click('New link');
+			await player.see('This player link is no longer valid.');
+			assert.equal(await player.eval(() => document.querySelector('video')), null);
+			await player.reload();
+			await player.see('This player link is no longer valid.');
+			await page.waitFor('the new link', old => window.e2e.field('Player link').value !== old, link);
+			await player.goto(await page.value('Player link'));
+			await plays();
+
+			await page.click('Delete link');
+			await player.see('This player link is no longer valid.');
+			await page.see('Create player link');
+			assert.deepEqual(player.errors, []);
+		} finally {
+			await obs.close();
+		}
+	});
+
 	it('saves settings only when something changed, and keeps the session after a password change', async () => {
 		await page.goto(`${url}/settings`);
 		await page.see('Settings');

@@ -19,7 +19,7 @@ Next, [add some videos](adding-videos.md) and [put the player into OBS](../obs/p
 
 Open Settings > Web Password, enter a new password and save. If you're the only one who can reach the machine, you can also turn the password off there.
 
-Players that are already set up, such as the one in OBS, ask for the new password once. If you ever forget it, see [Troubleshooting](../troubleshooting.md#you-forgot-your-password).
+Browsers that are already logged in ask for the new password once. A player in OBS that uses a [player link](../obs/player.md) keeps playing. If you ever forget it, see [Troubleshooting](../troubleshooting.md#you-forgot-your-password).
 
 ## Find your way around
 

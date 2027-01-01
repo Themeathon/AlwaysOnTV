@@ -71,6 +71,7 @@ const mocks = vi.hoisted(() => {
 	const password = {
 		getPassword: vi.fn(() => ''),
 		savePassword: vi.fn(),
+		playerKey: '',
 	};
 
 	return {

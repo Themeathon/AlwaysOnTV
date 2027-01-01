@@ -146,6 +146,9 @@ export async function launchBrowser(binary, profileDir) {
 					await command('Input.dispatchKeyEvent', { type: 'keyUp', key });
 				},
 
+				// Runs in every new page before its own code
+				beforeLoad: fn => command('Page.addScriptToEvaluateOnNewDocument', { source: `(${fn})()` }),
+
 				// The clock starts at noon with every page, so no test runs over midnight
 				startAtNoon: () => command('Page.addScriptToEvaluateOnNewDocument', { source: `{
 					const now = Date.now.bind(Date);

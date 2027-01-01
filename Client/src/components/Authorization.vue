@@ -1,6 +1,19 @@
 <template>
 	<v-main
-		v-if="!checking"
+		v-if="state.isLinkInvalid"
+		class="login"
+	>
+		<v-card
+			width="100%"
+			max-width="380"
+		>
+			<v-card-text>
+				This player link is no longer valid. Copy a new one from Settings &gt; OBS Setup.
+			</v-card-text>
+		</v-card>
+	</v-main>
+	<v-main
+		v-else-if="!checking"
 		class="login"
 	>
 		<v-card
@@ -42,8 +55,8 @@
 import { onMounted, ref, watch } from 'vue';
 
 import { auth, isLoading } from '@/ky';
-import { getPassword, savePassword } from '@/password';
-import { ensureSocketConnected } from '@/socket';
+import { getPassword, playerKey, savePassword, savePlayerKey } from '@/password';
+import { ensureSocketConnected, state } from '@/socket';
 
 const emit = defineEmits(['authenticate']);
 
@@ -89,7 +102,18 @@ const tryAuth = async () => {
 	}
 };
 
+// The socket checks the key. Only a valid one is saved, since the players in OBS share their cookies.
+if (playerKey) {
+	watch(() => state.connected, connected => {
+		if (!connected) return;
+		savePlayerKey();
+		emit('authenticate');
+	}, { immediate: true });
+}
+
 onMounted(async () => {
+	if (playerKey) return;
+
 	password.value = getPassword();
 
 	try {
