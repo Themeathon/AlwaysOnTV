@@ -194,8 +194,8 @@
 									density="compact"
 									class="mt-3"
 								>
-									<strong>Use a separate YouTube account.</strong>
-									YouTube revokes cookies very quickly when you also use their account yourself, so take them from one you don't actively use.
+									<strong>Don't use your normal YouTube account.</strong>
+									Create a second one just for Always On TV. Otherwise the cookies soon stop working.
 								</v-alert>
 							</SettingItem>
 
@@ -1025,7 +1025,7 @@
 						Install a browser extension that exports cookies in Netscape format, for example "Get cookies.txt LOCALLY".
 					</li>
 					<li class="mb-2">
-						Log into YouTube in that browser, with an account you don't use for anything else. Cookies from an account in active use stop working very quickly.
+						Log into YouTube in that browser with your second account, not your normal one.
 					</li>
 					<li class="mb-2">
 						Open youtube.com and export the cookies with the extension.
