@@ -56,6 +56,12 @@ class UpdateSettings extends AbstractEndpoint {
 					youtube: Joi.bool(),
 					update: Joi.bool(),
 				}).unknown(false),
+				stream_info: Joi.object({
+					files_enabled: Joi.bool(),
+					web_enabled: Joi.bool(),
+					clock: Joi.string().valid('24h', '12h'),
+					template: Joi.string().max(300).allow(''),
+				}).unknown(false),
 				password_enabled: Joi.bool(),
 				password: Joi.string().min(1),
 				update_check_enabled: Joi.bool(),
@@ -78,6 +84,7 @@ class UpdateSettings extends AbstractEndpoint {
 				'local_base_paths',
 				'obs',
 				'notifications',
+				'stream_info',
 				'password_enabled',
 				'password',
 				'update_check_enabled',
@@ -106,6 +113,7 @@ class UpdateSettings extends AbstractEndpoint {
 				local_base_paths,
 				obs,
 				notifications,
+				stream_info,
 				password_enabled,
 				password,
 				update_check_enabled,
@@ -133,6 +141,8 @@ class UpdateSettings extends AbstractEndpoint {
 			LocalMediaConfig.localBasePaths = local_base_paths;
 			Config.update('obs', obs);
 			Config.update('notifications', notifications);
+			Config.update('stream_info', stream_info);
+			if (stream_info?.web_enabled && !Config.data.stream_info.key) Config.renewStreamInfoKey();
 			Config.updateCheckEnabled = update_check_enabled;
 
 			if (updateCheckTurnedOn) await UpdateChecker.check();

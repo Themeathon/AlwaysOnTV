@@ -70,6 +70,18 @@ const MIGRATIONS = [
 			await trx.schema.renameTable('playlists_new', 'playlists');
 		},
 	},
+	{
+		version: 3,
+		name: 'video-dates-and-channel',
+		async up(trx) {
+			if (!(await trx.schema.hasTable('videos'))) return;
+
+			for (const column of ['published_at', 'recorded_at', 'channel']) {
+				if (await trx.schema.hasColumn('videos', column)) continue;
+				await trx.schema.table('videos', table => { table.string(column).nullable(); });
+			}
+		},
+	},
 ];
 
 export const CURRENT_SCHEMA_VERSION = MIGRATIONS.at(-1)?.version ?? 0;

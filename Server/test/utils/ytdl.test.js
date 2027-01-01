@@ -481,6 +481,27 @@ describe('YTDL helpers', () => {
 		});
 	});
 
+	describe('getVideoInfo', () => {
+		it('finds the date and the channel, and prefers the start of a livestream', async t => {
+			const videos = {
+				upload: { title: 'x', publish_date: '2009-10-24T23:57:33-07:00', start_timestamp: null, channel: { name: 'Rick Astley' } },
+				stream: { title: 'x', publish_date: '2018-12-29T10:00:00-08:00', start_timestamp: new Date('2018-12-28T18:41:41Z'), channel: null, author: 'NASA' },
+				bare: { title: 'x' },
+			};
+			// Other cookies make it create a new client
+			writeCookies('.youtube.com\tTRUE\t/\tTRUE\t0\tSID\tdates');
+			t.after(deleteCookies);
+			t.mock.method(Innertube, 'create', async () => ({ getBasicInfo: async id => ({ basic_info: { id, ...videos[id] } }) }));
+			const details = async id => {
+				const { publishedAt, channel } = (await YTDL.getVideoInfo(id, true)).videoDetails;
+				return [publishedAt, channel];
+			};
+			assert.deepEqual(await details('upload'), ['2009-10-25T06:57:33.000Z', 'Rick Astley']);
+			assert.deepEqual(await details('stream'), ['2018-12-28T18:41:41.000Z', 'NASA']);
+			assert.deepEqual(await details('bare'), [null, null]);
+		});
+	});
+
 	describe('SegmentCache', () => {
 		let server;
 		let baseUrl;

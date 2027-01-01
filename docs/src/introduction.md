@@ -9,6 +9,7 @@ Always On TV keeps your stream running around the clock. You give it YouTube vid
 - **[Look after your stream](obs/automation.md):** restart it on a schedule, bring it back when it breaks and switch to another scene when videos stop playing.
 - **[Update your Twitch channel](integrations/twitch.md):** the title and game follow the current video.
 - **[Update your YouTube stream](integrations/youtube.md):** the title follows the current video here too.
+- **[Show what's playing](integrations/stream-info.md):** use the title, the time left and more in OBS, your own overlay or your chat bot.
 - **[Message you on Discord](integrations/discord.md):** find out right away when something needs your attention.
 
 ## Where to start

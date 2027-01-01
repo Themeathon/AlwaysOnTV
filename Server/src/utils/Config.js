@@ -1,4 +1,4 @@
-import { hash, timingSafeEqual } from 'node:crypto';
+import { hash, randomBytes, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import process from 'node:process';
 
@@ -149,6 +149,15 @@ export default class Config {
 				// The last release that was announced
 				last_version: '',
 			},
+			stream_info: {
+				files_enabled: false,
+				web_enabled: false,
+				// Only reads the stream info. Empty until the web address is turned on.
+				key: '',
+				// '24h' or '12h'
+				clock: '24h',
+				template: '{{title}} ({{game}})',
+			},
 			local_media: {
 				base_paths: [
 					'',
@@ -244,6 +253,15 @@ export default class Config {
 
 	static isPlayerKey(key) {
 		const expected = String(this.data.player.key ?? '');
+		return Boolean(expected) && typeof key === 'string' && isSame(key, expected);
+	}
+
+	static renewStreamInfoKey() {
+		this.update('stream_info', { key: randomBytes(24).toString('base64url') });
+	}
+
+	static isStreamInfoKey(key) {
+		const expected = String(this.data.stream_info.key ?? '');
 		return Boolean(expected) && typeof key === 'string' && isSame(key, expected);
 	}
 

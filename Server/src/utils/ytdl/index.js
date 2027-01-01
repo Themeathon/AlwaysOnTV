@@ -96,6 +96,9 @@ export default class YTDL {
 				title: basicInfo.title,
 				thumbnails: [...thumbnails],
 				lengthSeconds: basicInfo.duration,
+				// The start of a recorded livestream is the real date, the upload comes later
+				publishedAt: new Date(basicInfo.start_timestamp ?? basicInfo.publish_date ?? NaN).toJSON(),
+				channel: basicInfo.channel?.name ?? basicInfo.author ?? null,
 				age_restricted: playStatus.status === 'LOGIN_REQUIRED' || basicInfo.is_unplayable || basicInfo.isUnplayable,
 			},
 		};
@@ -110,6 +113,8 @@ export default class YTDL {
 					title: details.title,
 					thumbnails: [...details.thumbnails],
 					lengthSeconds: duration,
+					publishedAt: details.published_at,
+					channel: details.channel,
 					age_restricted: details.age_limit >= 18,
 				},
 			};

@@ -19,6 +19,7 @@
 
 - [Twitch](integrations/twitch.md)
 - [YouTube livestream title](integrations/youtube.md)
+- [Stream info](integrations/stream-info.md)
 - [Discord notifications](integrations/discord.md)
 
 # Advanced

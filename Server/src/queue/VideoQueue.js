@@ -304,6 +304,8 @@ class VideoQueue extends AbstractQueue {
 
 		try {
 			const info = await ytdl.getVideoInfo(video.id);
+			await VideoDatabase.fillYouTubeDetails(video.id, info?.videoDetails ?? {})
+				.catch(error => pino.warn(`isVideoValid: Could not save the date of ${video.id}: ${error.message}`));
 
 			return !info?.videoDetails?.age_restricted;
 		} catch (error) {

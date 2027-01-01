@@ -20,14 +20,18 @@ const MAX_SKIP_DELAY = 15_000;
 // Shorter waits need no message on the dashboard
 const SKIP_NOTICE_DELAY = 500;
 
+const playbackUpdate = Joi.object({
+	time: Joi.number().min(0).required(),
+	length: Joi.number().min(0).required(),
+	isPlaying: Joi.bool(),
+	playId: Joi.string().allow(null),
+	isObs: Joi.bool(),
+}).required();
+
 const MESSAGES = {
-	playback_update: Joi.object({
-		time: Joi.number().min(0).required(),
-		length: Joi.number().min(0).required(),
-		isPlaying: Joi.bool(),
-		playId: Joi.string().allow(null),
-		isObs: Joi.bool(),
-	}).required(),
+	playback_update: playbackUpdate,
+	// A local video stands in for the current one
+	fallback_update: playbackUpdate.keys({ id: Joi.string().required() }),
 	set_video_time: Joi.number().min(0).required(),
 	update_playing_state: Joi.bool().required(),
 	update_video_length: Joi.object({
@@ -69,6 +73,9 @@ export default class Socket {
 		this.playerSockets = new Set();
 		// The one player whose position counts; the dashboard and all other players follow it
 		this.leader = {};
+		// What viewers see, for the stream info. Only stand-in videos have an `id`.
+		this.playback = null;
+		this.playersLeftAt = 0;
 		// Players inside OBS, with the page permission level and the scenes they reported
 		this.obsPlayers = new Map();
 	}
@@ -131,13 +138,17 @@ export default class Socket {
 			onMessage(socket, 'playback_update', msg => {
 				if (!this.claimLead(socket.id, msg)) return;
 
+				this.reportPlayback(socket.id, msg);
 				this.currentVideoTime = msg.time;
 				this.currentVideoLength = msg.length;
 
 				socket.broadcast.emit('update_dashboard', msg);
 			});
 
+			onMessage(socket, 'fallback_update', msg => this.reportPlayback(socket.id, msg));
+
 			onMessage(socket, 'update_playing_state', isPlaying => {
+				if (this.playback) this.playback.isPlaying = isPlaying;
 				socket.broadcast.emit('update_playing_state', isPlaying);
 			});
 
@@ -197,6 +208,7 @@ export default class Socket {
 	static removePlayer(id) {
 		if (this.leader.id === id) this.leader = {};
 		if (this.playerSockets.delete(id)) {
+			if (!this.playerSockets.size) this.playersLeftAt = Date.now();
 			this.io.emit('player_status', { active: this.playerSockets.size > 0 });
 		}
 		if (this.obsPlayers.delete(id)) this.broadcastObsState();
@@ -228,6 +240,22 @@ export default class Socket {
 
 		this.leader = { id, playId, isObs, seenAt: Date.now() };
 		return true;
+	}
+
+	// Two players can show different stand-in videos, or only one of them shows one. Then the first one counts, or the one in OBS.
+	static reportPlayback(socketId, msg) {
+		const playId = msg.playId ?? undefined;
+		if (playId !== VideoQueue.getCurrentVideo().play_id) return;
+
+		const last = this.playback;
+		const isTaken = last && last.socketId !== socketId
+			&& (last.id || msg.id)
+			&& last.playId === playId
+			&& Date.now() - last.seenAt < LEAD_TIMEOUT_MS;
+		if (isTaken && !(msg.isObs && !last.isObs)) return;
+
+		const isSameVideo = last && last.playId === playId && last.id === msg.id;
+		this.playback = { ...msg, playId, socketId, seenAt: Date.now(), startedAt: isSameVideo ? last.startedAt : Date.now() };
 	}
 
 	static get currentVideoTime() {
@@ -270,6 +298,8 @@ export default class Socket {
 		this.obsPlayers.clear();
 		this.sentObsState = undefined;
 		this.leader = {};
+		this.playback = null;
+		this.playersLeftAt = 0;
 		this.resetCurrentVideoTime();
 	}
 }

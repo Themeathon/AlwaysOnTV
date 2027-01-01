@@ -605,6 +605,16 @@ describe('VideoPlayer.vue', () => {
 			expect(video.getAttribute('src')).toBe('/stream/1');
 		});
 
+		it('reports the fallback video apart from the queue, which keeps its resume point', async () => {
+			server.health = { playback: { state: 'bot_check' }, local_media_fallback: true };
+			const video = await mountPlayer();
+			alive()[0].fire('error', new Error('blocked'));
+			await flushPromises();
+			mocks.socket.emit.mockClear();
+			video.dispatchEvent(new Event('timeupdate'));
+			expect(mocks.socket.emit.mock.calls).toEqual([['fallback_update', expect.objectContaining({ id: 'local-9', playId: 'play-1' })]]);
+		});
+
 		it('tries another fallback video after a delay and keeps the YouTube video in the queue', async () => {
 			server.health = { playback: { state: 'bot_check' }, local_media_fallback: true };
 			const video = await mountPlayer();
