@@ -21,6 +21,7 @@
 					<router-view />
 				</div>
 			</v-main>
+			<ActionSheet />
 		</template>
 	</v-app>
 </template>
@@ -29,6 +30,7 @@
 import { ref } from 'vue';
 import { useRoute } from 'vue-router';
 
+import ActionSheet from '@/components/ActionSheet.vue';
 import Authorization from '@/components/Authorization.vue';
 import Navbar from '@/components/Navbar.vue';
 import ObsIncidentBanner from '@/components/ObsIncidentBanner.vue';

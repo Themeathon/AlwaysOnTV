@@ -119,6 +119,30 @@ code { padding: 1px 5px; border-radius: 3px; background: rgb(var(--v-theme-raise
 .v-virtual-scroll .v-divider { opacity: 0.08; }
 .v-virtual-scroll .v-list-item__append .v-btn, .v-virtual-scroll .v-list-item__prepend .v-btn { color: rgba(255, 255, 255, 0.7); }
 
+/* Rows of videos, and dragging them */
+.row-picture { border-radius: var(--radius); }
+.row-text { min-width: 0; }
+.row-title { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.row-info { overflow: hidden; font-size: 0.875rem; text-overflow: ellipsis; white-space: nowrap; }
+.drag-row { cursor: grab; user-select: none; }
+.drag-row:active { cursor: grabbing; }
+.drag-row .v-btn { cursor: pointer; }
+.is-dragging, .is-dragging * { cursor: grabbing !important; user-select: none; }
+.drag-source { opacity: 0.35; }
+/* Otherwise the browser drags the picture instead of the row */
+.drag-row .v-img { pointer-events: none; }
+/* While dragging, the row already stands where it would go */
+.v-list-item.drag-preview { background: rgb(var(--v-theme-raised)); box-shadow: inset 0 0 0 2px rgb(var(--v-theme-primary)); }
+
+/* Touch screens */
+.move-buttons { display: flex; flex: none; flex-direction: column; }
+.move-buttons .v-btn { width: 44px; height: 44px; }
+.sheet { padding: 12px 8px max(12px, env(safe-area-inset-bottom)) !important; border-radius: 16px 16px 0 0 !important; background: rgb(var(--v-theme-surface)); }
+.sheet-head { display: flex; gap: 14px; align-items: center; padding: 8px 12px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+.sheet-head .row-picture { flex: none; }
+.sheet-head .row-text { flex: 1; }
+.sheet .v-list { background: none; }
+
 /* Dialogs */
 .v-dialog .v-card { padding: 8px; background: rgb(var(--v-theme-surface)); }
 .v-dialog .v-card-title { font-size: 1.1875rem; font-weight: 600; overflow-wrap: anywhere; white-space: normal; }
@@ -162,6 +186,6 @@ code { padding: 1px 5px; border-radius: 3px; background: rgb(var(--v-theme-raise
 	.playlist-header > .playlist-buttons { flex: 1 1 100%; flex-flow: row wrap !important; gap: 8px; margin: 0 !important; }
 	.playlist-header > .v-btn { flex: 1 1 100%; margin: 0 !important; }
 	.playlist-header .v-btn--block { flex: 1 1 auto; min-width: 0; margin: 0 !important; padding-inline: 10px; }
-	.v-dialog:not(.v-dialog--fullscreen) > .v-overlay__content { width: calc(100% - 24px) !important; max-width: none !important; max-height: calc(100% - 24px); margin: 12px; }
+	.v-dialog:not(.v-dialog--fullscreen, .v-bottom-sheet) > .v-overlay__content { width: calc(100% - 24px) !important; max-width: none !important; max-height: calc(100% - 24px); margin: 12px; }
 	.v-dialog:not(.v-dialog--fullscreen) .v-card-text .v-img { max-width: 220px; margin-inline: auto; }
 }

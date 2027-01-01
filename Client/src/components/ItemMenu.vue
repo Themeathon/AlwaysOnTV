@@ -1,5 +1,16 @@
 <template>
-	<v-menu location="bottom end">
+	<v-btn
+		v-if="isTouch"
+		v-bind="$attrs"
+		icon="mdi-dots-vertical"
+		variant="text"
+		aria-label="Actions"
+		@click.stop="openSheet($props)"
+	/>
+	<v-menu
+		v-else
+		location="bottom end"
+	>
 		<template #activator="{ props: menuProps }">
 			<v-btn
 				v-bind="{ ...menuProps, ...$attrs }"
@@ -23,13 +34,20 @@
 </template>
 
 <script setup>
-// The labeled actions of a list row or card, where there is no room or no mouse for icon buttons.
+import { openSheet, useTouch } from '@/touch';
+
+// The labeled actions of a list row or card: a menu, or a sheet with large entries on touch screens.
 // Each entry takes the props of a v-list-item: { title, prependIcon, color, onClick, to, href, ... }
+// title, info and image say in the sheet what the actions belong to.
 defineProps({
 	actions: { type: Array, required: true },
+	title: { type: String, default: '' },
+	info: { type: String, default: '' },
+	image: { type: String, default: '' },
 });
 
 // A class on this component is meant for the button
 defineOptions({ inheritAttrs: false });
 
+const isTouch = useTouch();
 </script>

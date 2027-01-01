@@ -343,7 +343,7 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 
 		await page.goto(`${url}/videos`);
 		await page.clickOn('[aria-label="Actions"]');
-		await page.waitFor('the edit entry', () => { const el = [...document.querySelectorAll('.v-menu .v-list-item')].find(item => item.textContent.includes('Edit Video')); el?.click(); return Boolean(el); });
+		await page.waitFor('the edit entry', () => { const el = [...document.querySelectorAll('.sheet .v-list-item')].find(item => item.textContent.includes('Edit Video')); el?.click(); return Boolean(el); });
 		await page.see('New Title');
 		assert.equal(await page.eval(() => document.querySelector('.v-dialog.v-overlay--active .v-card').getBoundingClientRect().right <= innerWidth), true);
 	});
