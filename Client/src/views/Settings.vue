@@ -566,7 +566,7 @@
 										</div>
 									</li>
 									<li>
-										In <strong>Interact</strong>, click the player and press <kbd>k</kbd> to hide the navigation bar and controls.
+										In <strong>Interact</strong>, click the player and press <kbd>k</kbd> to hide the navigation and the controls.
 										OBS remembers this too.
 										<div>
 											<v-btn

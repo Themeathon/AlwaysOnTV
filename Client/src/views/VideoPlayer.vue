@@ -15,7 +15,7 @@
 		<v-snackbar
 			:model-value="showObsHint"
 			timeout="-1"
-			location="bottom"
+			location="top"
 			multi-line
 		>
 			Want to show this player on your stream? It can be added to OBS as a browser source.
