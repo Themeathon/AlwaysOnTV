@@ -562,9 +562,41 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		await page.goto(`${url}/settings?tab=obs`);
 		await page.eval(confirmAll);
 		await page.click('Create player link');
+		assert.equal(await page.value('Player link'), `${url}/video?key=••••••••`);
+		const toggleKey = () => page.eval(() => window.e2e.field('Player link').closest('.v-input').querySelector('.v-input__append .v-icon').click());
+		await toggleKey();
+		await page.waitFor('the key', () => !window.e2e.field('Player link').value.includes('•'));
 		const link = await page.value('Player link');
 		assert.ok(link.startsWith(`${url}/video?key=`), link);
-		assert.equal(await page.eval(() => window.e2e.button('Drag me into OBS').href), `${link}&layer-name=Always%20On%20TV&layer-width=1920&layer-height=1080`);
+		await toggleKey();
+		await page.waitFor('the hidden key', () => window.e2e.field('Player link').value.includes('•'));
+
+		const [href, dragged] = await page.eval(() => {
+			const button = window.e2e.button('Drag me into OBS');
+			const dataTransfer = new DataTransfer();
+			button.dispatchEvent(new DragEvent('dragstart', { dataTransfer }));
+			return [button.href, dataTransfer.getData('text/uri-list')];
+		});
+		assert.equal(href, `${url}/video`);
+		assert.equal(dragged, `${link}&layer-name=Always%20On%20TV&layer-width=1920&layer-height=1080`);
+
+		// As on http://192.168.1.50:8085, where browsers have no navigator.clipboard
+		await page.eval(() => {
+			Object.defineProperty(navigator, 'clipboard', { value: undefined });
+			document.addEventListener('copy', () => { window.copied = document.activeElement.value; });
+		});
+		// Browsers copy only after a real click
+		const copyButton = await page.eval(() => {
+			const button = window.e2e.button('Copy');
+			button.scrollIntoView({ block: 'center' });
+			const { x, y, width, height } = button.getBoundingClientRect();
+			return { x: x + width / 2, y: y + height / 2 };
+		});
+		await page.mouseDown(copyButton);
+		await page.mouseUp(copyButton);
+		assert.equal(await page.waitFor('the copied link', () => window.copied), link);
+		await page.see('Copied.');
+		await toggleKey();
 
 		const obs = await launchBrowser(browserPath, path.join(tmpDir, 'obs-profile'));
 		try {

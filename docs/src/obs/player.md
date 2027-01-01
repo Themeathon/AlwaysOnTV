@@ -20,7 +20,7 @@ Next, you can let Always On TV [look after your stream](automation.md).
 
 ## Replace or delete the link
 
-Anyone who has the link and can reach Always On TV can open the player, so don't show it on stream. It can't open your settings or your library.
+Anyone who has the link and can reach Always On TV can open the player, so its key is hidden in the settings. Click the eye next to the link to show or hide it; **Copy** always copies the whole link. The link can't open your settings or your library.
 
 Did it end up in the wrong hands? Click **New link**. The old link stops working right away, so paste the new one into OBS. **Delete link** turns it off completely. Changing your web password doesn't affect the link.
 

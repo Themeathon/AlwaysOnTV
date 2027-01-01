@@ -662,15 +662,17 @@
 						<v-card-text>
 							<SettingItem
 								section="obs"
-								keywords="player url link copy new delete drag"
+								keywords="player url link copy show hide key new delete drag"
 							>
 								<v-text-field
 									v-if="playerLink"
-									:model-value="playerLink"
+									:model-value="showPlayerKey ? playerLink : `${obsURL}?key=••••••••`"
 									readonly
+									:append-icon="showPlayerKey ? 'mdi-eye' : 'mdi-eye-off'"
 									label="Player link"
 									hint="If OBS runs on another machine, replace localhost with this machine's IP address. Anyone with this link can open the player."
 									persistent-hint
+									@click:append="showPlayerKey = !showPlayerKey"
 								/>
 								<p v-else>
 									A player link needs no password and shows only the video. It keeps working when you change your web password.
@@ -686,9 +688,10 @@
 											Copy
 										</v-btn>
 										<v-btn
-											:href="playerDragLink"
+											:href="obsURL"
 											variant="tonal"
 											prepend-icon="mdi-cursor-move"
+											@dragstart="dragPlayerLink"
 											@click.prevent="showSnackbar('Hold the mouse button and drag this into the OBS window.')"
 										>
 											Drag me into OBS
@@ -1482,6 +1485,15 @@ const playerDragLink = computed(() => {
 	return `${playerLink.value}&layer-name=Always%20On%20TV&layer-width=${width}&layer-height=${quality}`;
 });
 
+// The address of the button itself has no key, since browsers show it on hover and while dragging
+const dragPlayerLink = ({ dataTransfer }) => {
+	dataTransfer.setData('text/uri-list', playerDragLink.value);
+	dataTransfer.setData('text/plain', playerDragLink.value);
+	// Firefox hands links to other programs in this format
+	dataTransfer.setData('text/x-moz-url', `${playerDragLink.value}\nAlways On TV`);
+};
+
+const showPlayerKey = ref(false);
 const isChangingLink = ref(false);
 const changePlayerLink = async (method, message) => {
 	try {
@@ -1503,14 +1515,24 @@ const deletePlayerLink = () => {
 	if (window.confirm(`Delete the player link? ${LINK_WARNING}`)) changePlayerLink('delete', 'Player link deleted.');
 };
 
+// navigator.clipboard is undefined on plain http from a non-localhost host
+const copyWithoutClipboard = text => {
+	const { activeElement } = document;
+	const textarea = document.createElement('textarea');
+	textarea.value = text;
+	textarea.style.position = 'fixed';
+	document.body.append(textarea);
+	textarea.select();
+	const isCopied = document.execCommand('copy');
+	textarea.remove();
+	activeElement?.focus({ preventScroll: true });
+	return isCopied;
+};
 const copyText = async text => {
-	try {
-		// navigator.clipboard is undefined on plain http from a non-localhost host
-		await navigator.clipboard.writeText(text);
-		showSnackbar('Copied.');
-	} catch {
-		showSnackbar('Could not copy. Select the text and copy it manually.');
-	}
+	const isCopied = navigator.clipboard
+		? await navigator.clipboard.writeText(text).then(() => true, () => copyWithoutClipboard(text))
+		: copyWithoutClipboard(text);
+	showSnackbar(isCopied ? 'Copied.' : 'Could not copy. Show the whole text, then select and copy it manually.');
 };
 
 const settingsData = ref({});
