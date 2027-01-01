@@ -99,6 +99,12 @@ describe('stream info', () => {
 		assert.match(read('on-air-since.txt'), /^\d\d:42$/);
 	});
 
+	it('explains every value in the guide', () => {
+		const guide = fs.readFileSync(path.join(import.meta.dirname, '../../../docs/src/integrations/stream-info.md'), 'utf8');
+		const names = [...guide.matchAll(/^\| `([\w-]+)` \|/gm)].map(([, name]) => name);
+		assert.deepEqual(names, Object.keys(StreamInfo.getTexts({})));
+	});
+
 	it('uses the chosen formats in the texts, and never in the JSON', async () => {
 		const standard = { ...Config.data.formats };
 		const choose = formats => app.api('POST', '/api/settings', { formats });

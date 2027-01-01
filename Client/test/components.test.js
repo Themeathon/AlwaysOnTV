@@ -663,6 +663,25 @@ describe('Settings.vue stream info', () => {
 		expect(values()).toContain(`${window.location.origin}/api/stream-info?key=new`);
 		expect(form.changedSections.has('stream-info')).toBe(false);
 	});
+
+	it('lists every value of the guide, and a click adds it to the text', async () => {
+		mocks.kyGet.mockResolvedValue({ twitch: {}, youtube: {}, local_media: {}, stream_info: { files_enabled: true, template: 'Now:' } });
+		const wrapper = await mountWithVuetify(Settings);
+		await flushPromises();
+		const form = wrapper.vm.$.setupState;
+		const guide = readFileSync(path.join(import.meta.dirname, '../../docs/src/integrations/stream-info.md'), 'utf8');
+		const names = [...guide.matchAll(/^\| `([\w-]+)` \|/gm)].map(([, name]) => name).filter(name => name !== 'now-playing');
+		expect(form.templateValues.map(([name]) => name)).toEqual(names);
+
+		await findBtnByText(wrapper, '{{title}}').trigger('click');
+		await findBtnByText(wrapper, '{{next-at}}').trigger('click');
+		expect(form.streamInfo.template).toBe('Now: {{title}} {{next-at}}');
+		expect(form.changedSections.has('stream-info')).toBe(true);
+
+		form.streamInfo.template = 'x'.repeat(295);
+		form.addTemplateValue('title');
+		expect(form.streamInfo.template).toBe('x'.repeat(295));
+	});
 });
 
 describe('Settings.vue search', () => {
