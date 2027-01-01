@@ -1,5 +1,5 @@
 import AbstractRouter from '../AbstractRouter.js';
-import checkPassword from '../PasswordMiddleware.js';
+import { checkPlayer } from '../PasswordMiddleware.js';
 import StreamLocalVideo from './StreamLocalVideo.js';
 
 class StreamRouter extends AbstractRouter {
@@ -9,7 +9,7 @@ class StreamRouter extends AbstractRouter {
 
 	setupRouter(router) {
 		super.setupRouter(router);
-		router.use(checkPassword);
+		router.use(checkPlayer);
 
 		router.get('/local/:id', ...StreamLocalVideo);
 	}

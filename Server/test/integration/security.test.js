@@ -12,6 +12,7 @@ import { PASSWORD, startApp, tmpDir } from '../helpers/app.js';
 
 const { default: VideoDatabase } = await import('../../src/db/VideoDatabase.js');
 const { default: VideoQueue } = await import('../../src/queue/VideoQueue.js');
+const { default: Socket } = await import('../../src/Socket.js');
 const { default: Config } = await import('../../src/utils/Config.js');
 const { PATHS } = await import('../../src/utils/Paths.js');
 const { default: UpdateChecker } = await import('../../src/utils/UpdateChecker.js');
@@ -31,6 +32,7 @@ describe('security', () => {
 		for (const client of clients.splice(0)) client.close();
 		Config.password = PASSWORD;
 		Config.passwordEnabled = true;
+		Config.update('player', { key: '' });
 	});
 
 	after(() => app.stop());
@@ -209,6 +211,102 @@ describe('security', () => {
 				cdn.closeAllConnections();
 				cdn.close();
 			}
+		});
+	});
+
+	describe('player link', { timeout: 10_000 }, () => {
+		const createKey = async () => (await app.api('POST', '/api/player-link')).data.key;
+		const dropped = client => new Promise(resolve => { client.once('disconnect', resolve); });
+
+		it('opens what the player needs and nothing else, also after a password change', async t => {
+			t.mock.method(YTDL, 'getCachedVideoAndAudioStreams', async () => ({ videoFormats: [], audioFormats: [] }));
+			const key = await createKey();
+			assert.match(key, /^[\w-]{32}$/);
+			assert.equal((await app.api('GET', '/api/settings')).data.player.key, key);
+			Config.password = 'changed';
+
+			const cookie = `player_key=${key}`;
+			for (const [method, route] of [
+				['GET', '/api/queue/current'],
+				['GET', '/api/queue/fallback'],
+				['POST', '/api/queue/next'],
+				['GET', '/api/youtube/health'],
+				['GET', `/api/youtube/get-source?videoId=${ID}`],
+				['GET', `/api/youtube/get-mpd?videoId=${ID}`],
+				['GET', `/api/youtube/${ID}/137`],
+				['GET', `/api/local-media/local/${ID}`],
+			]) {
+				const res = await get(route, { cookie }, method);
+				assert.notEqual(res.status, 401, `${method} ${route}`);
+				assert.ok(!(await res.text()).includes(key), route);
+				// OBS may still have the old password
+				assert.notEqual((await get(route, { cookie: `password=${PASSWORD}; ${cookie}` }, method)).status, 401, `${method} ${route}`);
+				for (const headers of [{}, { cookie: 'player_key=' }, { cookie: 'player_key=wrong' }]) {
+					assert.equal((await get(route, headers, method)).status, 401, `${method} ${route}`);
+				}
+			}
+
+			for (const [method, route] of [
+				['GET', '/api/settings'],
+				['POST', '/api/settings'],
+				['POST', '/api/player-link'],
+				['DELETE', '/api/player-link'],
+				['GET', '/api/queue'],
+				['DELETE', '/api/queue'],
+				['DELETE', '/api/queue/0'],
+				['PUT', '/api/queue/video'],
+				['GET', '/api/history'],
+				['GET', '/api/videos'],
+				['GET', '/api/youtube/cookies'],
+				['DELETE', '/api/youtube/cookies'],
+				['POST', '/api/update/self'],
+				['GET', '/auth/connect/twitch'],
+			]) assert.equal((await get(route, { cookie }, method)).status, 401, `${method} ${route}`);
+			for (const headers of [{ cookie: `password=${key}` }, { authorization: key }]) {
+				assert.equal((await get('/api/settings', headers)).status, 401);
+			}
+		});
+
+		it('lets its socket report, but not control or see the queue', async () => {
+			const playerKey = await createKey();
+			const [player, dashboard] = [await connect({ auth: { playerKey } }), await connect()];
+			const [seen, heard] = [[], []];
+			player.onAny(event => seen.push(event));
+			dashboard.onAny(event => heard.push(event));
+
+			for (const [event, value] of [['skip_video'], ['refresh_video'], ['set_video_time', 5]]) player.emit(event, value);
+			const last = new Promise(resolve => { dashboard.once('update_playing_state', resolve); });
+			player.emit('update_playing_state', true);
+			await last;
+			assert.deepEqual(heard, ['update_playing_state']);
+
+			const update = new Promise(resolve => { dashboard.once('queue_history_update', resolve); });
+			Socket.broadcastQueueHistoryUpdate();
+			await update;
+			const refresh = new Promise(resolve => { player.once('refresh_video', resolve); });
+			dashboard.emit('refresh_video');
+			await refresh;
+			assert.deepEqual(seen, ['refresh_video']);
+		});
+
+		it('ends with a new link or a deleted one, also without a password, but not with a new password', async () => {
+			const old = await createKey();
+			const player = await connect({ auth: { playerKey: old } });
+			Config.password = 'changed';
+			Config.passwordEnabled = false;
+			await sleep(50);
+			assert.equal(player.connected, true);
+
+			let end = dropped(player);
+			const playerKey = await createKey();
+			await end;
+			assert.notEqual(playerKey, old);
+			await assert.rejects(connect({ auth: { playerKey: old } }), /Unauthorized/);
+
+			end = dropped(await connect({ auth: { playerKey } }));
+			await app.api('DELETE', '/api/player-link');
+			await end;
+			for (const key of [playerKey, '', null, {}]) await assert.rejects(connect({ auth: { playerKey: key } }), /Unauthorized/);
 		});
 	});
 

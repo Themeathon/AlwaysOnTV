@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { getPassword, savePassword } from '@/password';
 
@@ -15,5 +15,21 @@ describe('password cookie', () => {
 	it('treats a malformed cookie as no password', () => {
 		document.cookie = 'password=100%; path=/';
 		expect(getPassword()).toBe('');
+	});
+});
+
+describe('playerKey', () => {
+	afterEach(() => window.history.replaceState(null, '', '/'));
+
+	it.each([
+		['/video?key=abc_-1', 'abc_-1'],
+		['/video/?key=abc', 'abc'],
+		['/video', ''],
+		['/videos?key=abc', ''],
+		['/?key=abc', ''],
+	])('of %s is %j', async (address, key) => {
+		window.history.replaceState(null, '', address);
+		vi.resetModules();
+		expect((await import('@/password')).playerKey).toBe(key);
 	});
 });

@@ -111,11 +111,13 @@ import { useRoute } from 'vue-router';
 import { useDisplay } from 'vuetify';
 
 import emitter from '@/event-bus';
+import { playerKey } from '@/password';
 import { GUIDE_URL } from '@/utils';
 
 const { smAndDown } = useDisplay();
 const route = useRoute();
-const isHidden = ref(false);
+// From the start with a player link, or viewers would see it after every reload
+const isHidden = ref(Boolean(playerKey));
 emitter.$on('navbar_update', hidden => { isHidden.value = hidden; });
 
 const isCollapsed = ref(localStorage.getItem('sidebar_collapsed') === 'true');

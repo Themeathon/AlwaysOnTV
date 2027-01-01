@@ -46,6 +46,7 @@ import { useRouter } from 'vue-router';
 import emitter from '@/event-bus';
 import ky, { API_URL, queue } from '@/ky';
 import { controlObs } from '@/obs';
+import { playerKey } from '@/password';
 import { asyncEmit, socket } from '@/socket';
 
 // One <video> plays everything: local files and downloads natively, YouTube DASH streams through dash.js
@@ -80,8 +81,8 @@ const retryLater = (nextVideo, delay = RETRY_DELAY) => {
 	retryTimer = setTimeout(() => fetchVideo(nextVideo), delay);
 };
 
-const hideControls = ref(false);
-const showControls = ref(true);
+const hideControls = ref(Boolean(playerKey));
+const showControls = ref(!playerKey);
 
 // One-time pointer for new users to the OBS guide
 const OBS_HINT_KEY = 'obs_hint_seen';
@@ -139,7 +140,7 @@ const handleKeyPress = event => {
 		hideControls.value = !hideControls.value;
 		showControls.value = !hideControls.value;
 		emitter.$emit('navbar_update', hideControls.value);
-		localStorage.setItem('navbar_hidden', JSON.stringify(hideControls.value));
+		if (!playerKey) localStorage.setItem('navbar_hidden', JSON.stringify(hideControls.value));
 	}
 	if (event.key === 'c') {
 		showControls.value = !showControls.value;
@@ -251,9 +252,11 @@ const startPlayback = async () => {
 };
 
 onMounted(async () => {
-	const storedHidden = localStorage.getItem('navbar_hidden');
-	hideControls.value = storedHidden ? JSON.parse(storedHidden) : false;
-	showControls.value = !hideControls.value;
+	if (!playerKey) {
+		const storedHidden = localStorage.getItem('navbar_hidden');
+		hideControls.value = storedHidden ? JSON.parse(storedHidden) : false;
+		showControls.value = !hideControls.value;
+	}
 	emitter.$emit('navbar_update', hideControls.value);
 
 	// window.obsstudio exists only inside OBS, and k mode means the player is already set up there

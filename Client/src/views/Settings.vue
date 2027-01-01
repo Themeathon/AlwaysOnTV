@@ -523,19 +523,72 @@
 						data-tab="obs"
 					>
 						<v-card-subtitle>
-							Add this URL as a Browser source in OBS or other streaming software.
+							Show the player in OBS or other streaming software as a browser source.
 						</v-card-subtitle>
 						<v-card-text>
-							<SettingItem section="obs">
+							<SettingItem
+								section="obs"
+								keywords="player url link copy new delete drag"
+							>
 								<v-text-field
-									:model-value="obsURL"
+									v-if="playerLink"
+									:model-value="playerLink"
 									readonly
-									label="Player URL"
-									hint="If OBS runs on another machine, replace localhost with this machine's IP address"
+									label="Player link"
+									hint="If OBS runs on another machine, replace localhost with this machine's IP address. Anyone with this link can open the player."
 									persistent-hint
-									append-inner-icon="mdi-content-copy"
-									@click:append-inner="copyOBSURL"
 								/>
+								<p v-else>
+									A player link needs no password and shows only the video. It keeps working when you change your web password.
+								</p>
+								<div class="d-flex flex-wrap ga-2 mt-4">
+									<template v-if="playerLink">
+										<v-btn
+											color="primary"
+											variant="flat"
+											prepend-icon="mdi-content-copy"
+											@click="copyURL(playerLink)"
+										>
+											Copy
+										</v-btn>
+										<v-btn
+											:href="playerDragLink"
+											variant="tonal"
+											prepend-icon="mdi-cursor-move"
+											@click.prevent="showSnackbar('Hold the mouse button and drag this into the OBS window.')"
+										>
+											Drag me into OBS
+										</v-btn>
+										<v-btn
+											:loading="isChangingLink"
+											variant="text"
+											prepend-icon="mdi-refresh"
+											@click="createPlayerLink"
+										>
+											New link
+										</v-btn>
+										<v-btn
+											:loading="isChangingLink"
+											color="error"
+											variant="text"
+											prepend-icon="mdi-delete-outline"
+											@click="deletePlayerLink"
+										>
+											Delete link
+										</v-btn>
+									</template>
+									<v-btn
+										v-else
+										:disabled="!isLoaded"
+										:loading="isChangingLink"
+										color="primary"
+										variant="flat"
+										prepend-icon="mdi-link-variant-plus"
+										@click="createPlayerLink"
+									>
+										Create player link
+									</v-btn>
+								</div>
 							</SettingItem>
 							<SettingItem section="obs">
 								<div class="text-subtitle-1 mt-6 mb-2">
@@ -543,46 +596,28 @@
 								</div>
 								<ol class="ml-5 text-body-2">
 									<li class="mb-3">
-										Copy the Player URL above.
+										{{ playerLink ? 'Copy the player link above.' : 'Create a player link above and copy it.' }}
 									</li>
 									<li class="mb-3">
-										In OBS, add a <strong>Browser</strong> source. Paste the URL, set the size to {{ obsSize }} (your Max. Video Quality)
-										and tick <strong>Control audio via OBS</strong>.
-									</li>
-									<li
-										v-if="settingsData.password_enabled"
-										class="mb-3"
-									>
-										Select the source, click <strong>Interact</strong> and enter your web password. OBS remembers it for a year.
-										<div>
-											<v-btn
-												variant="text"
-												size="small"
-												prepend-icon="mdi-lock-open"
-												class="px-1 step-btn"
-												@click="tab = 'security'"
-											>
-												Turn off the password
-											</v-btn>
-										</div>
+										In OBS, add a <strong>Browser</strong> source. Paste the link and set the size to {{ obsSize }} (your Max. Video Quality).
+										You can also drag the button above into the OBS window, which does both for you.
 									</li>
 									<li>
-										In <strong>Interact</strong>, click the player and press <kbd>k</kbd> to hide the navigation and the controls.
-										OBS remembers this too.
-										<div>
-											<v-btn
-												variant="text"
-												size="small"
-												prepend-icon="mdi-play"
-												:href="obsURL"
-												target="_blank"
-												class="px-1 step-btn"
-											>
-												Try it in your browser
-											</v-btn>
-										</div>
+										Tick <strong>Control audio via OBS</strong> in the properties of the source.
 									</li>
 								</ol>
+							</SettingItem>
+							<SettingItem section="obs">
+								<v-text-field
+									:model-value="obsURL"
+									readonly
+									label="Player URL with login"
+									hint="Asks for your web password in OBS. Press k in the player to hide the navigation and the controls."
+									persistent-hint
+									append-inner-icon="mdi-content-copy"
+									class="mt-6"
+									@click:append-inner="copyURL(obsURL)"
+								/>
 							</SettingItem>
 						</v-card-text>
 					</v-tabs-window-item>
@@ -1211,11 +1246,42 @@ watch(search.words, async words => {
 
 const obsURL = new URL('video', `${window.location.origin  }/`).href;
 
-const copyOBSURL = async () => {
+const playerLink = computed(() => {
+	const key = settingsData.value.player?.key;
+	return key ? `${obsURL}?key=${encodeURIComponent(key)}` : '';
+});
+// OBS reads the name and the size of a dropped link, then removes them from the address
+const playerDragLink = computed(() => {
+	const { width, quality } = obsVideo.value;
+	return `${playerLink.value}&layer-name=Always%20On%20TV&layer-width=${width}&layer-height=${quality}`;
+});
+
+const isChangingLink = ref(false);
+const changePlayerLink = async (method, message) => {
+	try {
+		isChangingLink.value = true;
+		settingsData.value.player = await ky('player-link', { method }).json();
+		showSnackbar(message);
+	} catch (error) {
+		showSnackbar(`Error changing the player link: ${error.message}`);
+	} finally {
+		isChangingLink.value = false;
+	}
+};
+const LINK_WARNING = 'Players that use the current link stop right away, also in OBS.';
+const createPlayerLink = () => {
+	if (playerLink.value && !window.confirm(`Create a new player link? ${LINK_WARNING}`)) return;
+	changePlayerLink('post', 'Player link created.');
+};
+const deletePlayerLink = () => {
+	if (window.confirm(`Delete the player link? ${LINK_WARNING}`)) changePlayerLink('delete', 'Player link deleted.');
+};
+
+const copyURL = async url => {
 	try {
 		// navigator.clipboard is undefined on plain http from a non-localhost host
-		await navigator.clipboard.writeText(obsURL);
-		showSnackbar('Player URL copied.');
+		await navigator.clipboard.writeText(url);
+		showSnackbar('Copied.');
 	} catch {
 		showSnackbar('Could not copy. Select the URL and copy it manually.');
 	}
@@ -1385,10 +1451,8 @@ const videoQualityOptions = [
 	{ quality: 2160, name: '2160p', width: 3840 },
 ];
 
-const obsSize = computed(() => {
-	const option = videoQualityOptions.find(q => q.quality === selectedVideoQuality.value) ?? videoQualityOptions[3];
-	return `${option.width}×${option.quality}`;
-});
+const obsVideo = computed(() => videoQualityOptions.find(q => q.quality === selectedVideoQuality.value) ?? videoQualityOptions[3]);
+const obsSize = computed(() => `${obsVideo.value.width}×${obsVideo.value.quality}`);
 
 const restartTips = [
 	{
@@ -1696,20 +1760,8 @@ const toggleCheckbox = changedCheckbox => {
   margin-top: 8px;
 }
 
-.v-btn.step-btn {
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-
 .cookie-input :deep(textarea) {
   font-family: monospace;
   font-size: 0.8rem;
-}
-
-kbd {
-  padding: 0 6px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.4);
-  border-radius: 4px;
-  font-family: monospace;
 }
 </style>
