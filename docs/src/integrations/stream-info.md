@@ -2,7 +2,7 @@
 
 Always On TV can tell other programs what is playing: the title, the game, how long it still runs, what comes next and more. You decide how it looks. Use it for texts in OBS, for your own overlay or for commands in your chat.
 
-There are two ways to get it, and both are off at first. Turn on what you need under Settings > Stream Info, then save.
+There are two ways to get it, and both are off at first, as is the [schedule](#schedule). Turn on what you need under Settings > Stream Info, then save.
 
 - **Text files** are the easiest way for OBS and for bots on the same machine.
 - **The web address** is for bots and overlays that read from a link, also on other machines.
@@ -114,3 +114,62 @@ Bots that run on the internet, such as Nightbot and StreamElements, can't reach 
 - The `thumbnail` of your own video files starts with `/thumbnails/`. Put the address of Always On TV in front of it.
 
 Every website may read the address, so your overlay can be a page of its own.
+
+## Schedule
+
+The schedule lists everything that plays next, for example for your website.
+
+1. Turn on **Schedule** and save.
+2. Copy the path of the file `schedule.json`.
+
+The file updates itself within a few seconds when the queue changes or the next video starts. Pauses, seeks and changes in your library can take up to 20 seconds. How you bring it to your website is up to you, for example with a program that syncs the folder.
+
+If you also turn on the [web address](#web-address), you get the same content from a link:
+
+```text
+http://localhost:8085/api/stream-info/schedule?key=…
+```
+
+The link needs both switches. While one of them is off, it answers with the error 404.
+
+### Random videos
+
+While the schedule is on, Always On TV chooses random videos up to 24 hours ahead, with at most 200 of them in the schedule. They really play in that order. A video doesn't come again until every other video of the Random Playlist had its turn.
+
+Videos that you queue always play first, and the random ones move back. If you take a planned video out of the Random Playlist, only that one disappears from the schedule.
+
+### What is in the schedule
+
+```json
+{
+  "updated_at": "2027-01-01T20:15:00.000Z",
+  "current": {
+    "title": "My best run",
+    "game": "Celeste",
+    "length": 3753,
+    "channel": "Rick Astley",
+    "recorded_at": "2016-03-14",
+    "recorded_at_is_manual": true,
+    "published_at": "2024-10-24T18:00:00.000Z",
+    "url": "https://youtu.be/dQw4w9WgXcQ",
+    "thumbnail": "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
+    "starts_at": "2027-01-01T19:42:00.000Z",
+    "ends_at": "2027-01-01T20:45:00.000Z"
+  },
+  "items": [
+    { "title": "…", "starts_at": "2027-01-01T20:45:00.000Z", "ends_at": "2027-01-01T21:45:00.000Z", "random": true }
+  ],
+  "ends_at": "2027-01-01T21:45:00.000Z",
+  "then": "random"
+}
+```
+
+- `items` is everything after the current video, in order. Each one has the same fields as `current`, and `random` is `true` if Always On TV chose it.
+- All times are in UTC, so your website can show them in the time zone of each visitor. Unknown values are `null`.
+- While no player is open, nothing is on your stream. Then `current` and all times are `null`, but `items` stays.
+- A video whose `length` isn't known yet counts as 0 seconds, so the times after it are too early.
+- `thumbnail` is `null` for pictures that are only on your machine.
+- `then` says what follows the last entry: `random` for more random videos, or `nothing`.
+- `updated_at` is the time of the last change. While Always On TV is closed or the schedule is turned off, the file keeps its last content.
+
+While [local videos stand in for YouTube](../getting-started/playback.md#when-youtube-has-problems), `current` is the local video. The times after it are only a guess then, since nobody knows when YouTube works again.

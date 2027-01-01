@@ -17,6 +17,7 @@ import { formatVideos } from '../api/queue/AddRandomPlaylistToQueue.js';
 import Socket from '../Socket.js';
 import AbstractQueue from './AbstractQueue.js';
 import HistoryQueue from './HistoryQueue.js';
+import RandomPlan from './RandomPlan.js';
 
 class VideoQueue extends AbstractQueue {
 	advancing = null;
@@ -158,9 +159,12 @@ class VideoQueue extends AbstractQueue {
 				if (upNext?.video) this.candidate = upNext.video;
 				this.upNext = null;
 
-				const { video, rest } = await this.findFallback(isPlayable, upNext);
-				if (rest?.length) await super.add(rest);
-				nextVideo = video;
+				nextVideo = await this.findPlannedVideo(isPlayable);
+				if (!nextVideo) {
+					const { video, rest } = await this.findFallback(isPlayable, upNext);
+					if (rest?.length) await super.add(rest);
+					nextVideo = video;
+				}
 			} catch (error) {
 				pino.error({ err: error }, 'advanceQueue: The random playlist fallback failed');
 			}
@@ -169,6 +173,23 @@ class VideoQueue extends AbstractQueue {
 		if (!nextVideo) pino.warn(`advanceQueue: No next video found (${rejected.size} unplayable)`);
 
 		return nextVideo || false;
+	}
+
+	async findPlannedVideo(isPlayable) {
+		if (!RandomPlan.mode) return false;
+
+		// The library may have changed since the last update
+		await RandomPlan.update(0, this.getCurrentVideo().id);
+		while (RandomPlan.hasItems()) {
+			const { id } = await RandomPlan.getAndAdvance();
+			const video = await VideoDatabase.getVideo(id);
+			if (!video) continue;
+
+			this.candidate = video;
+			if (await isPlayable(video)) return video;
+			pino.warn(`advanceQueue: Skipped the unplayable planned video ${id}`);
+		}
+		return false;
 	}
 
 	// upNext is the earlier choice. It only counts while the settings and playlists still allow it.
@@ -185,7 +206,11 @@ class VideoQueue extends AbstractQueue {
 	}
 
 	async getUpcomingVideos() {
-		if (!this.hasItems()) {
+		if (!this.hasItems() && RandomPlan.mode) {
+			if (!RandomPlan.hasItems()) await RandomPlan.update(0, this.getCurrentVideo().id);
+			const video = await VideoDatabase.getVideo(RandomPlan.getFirst().id);
+			if (!this.hasItems()) return video ? [video] : [];
+		} else if (!this.hasItems()) {
 			this.upNext ??= this.findFallback(video => this.isVideoValid(video)).catch(error => {
 				pino.warn(`[VideoQueue] Could not choose the next random video: ${error.message}`);
 				return {};
@@ -283,9 +308,16 @@ class VideoQueue extends AbstractQueue {
 	// Every copy in the queue. The video that is playing goes on.
 	async removeVideo(id) {
 		await super.removeVideo(id);
-		// A search that is still running may find it too, so that one starts over as well
-		const upNext = await Promise.race([this.upNext, { video: { id } }]);
-		if (upNext?.video?.id === id) this.upNext = null;
+		if (RandomPlan.mode) {
+			// Left from before the plan was turned on
+			this.upNext = null;
+			await RandomPlan.removeVideo(id);
+			this.onQueueChange();
+		} else {
+			// A search that is still running may find it too, so that one starts over as well
+			const upNext = await Promise.race([this.upNext, { video: { id } }]);
+			if (upNext?.video?.id === id) this.upNext = null;
+		}
 		this.prefetchUpcomingVideos();
 	}
 

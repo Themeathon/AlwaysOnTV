@@ -11,6 +11,7 @@ process.env.AOTV_CACHE_DIR = path.join(tmpDir, 'cache');
 const { closeDatabase, initializeDatabase } = await import('../../src/db/index.js');
 const { createApp } = await import('../../src/Koa.js');
 const { default: HistoryQueue } = await import('../../src/queue/HistoryQueue.js');
+const { default: RandomPlan } = await import('../../src/queue/RandomPlan.js');
 const { default: VideoQueue } = await import('../../src/queue/VideoQueue.js');
 const { default: Socket } = await import('../../src/Socket.js');
 
@@ -20,6 +21,7 @@ export async function startApp() {
 	await initializeDatabase({ filename: path.join(tmpDir, 'app.db') });
 	await HistoryQueue.ready;
 	await VideoQueue.ready;
+	await RandomPlan.ready;
 
 	const server = (await createApp()).listen(0, '127.0.0.1');
 	await new Promise(resolve => { server.once('listening', resolve); });

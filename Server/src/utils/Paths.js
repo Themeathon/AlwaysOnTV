@@ -20,6 +20,7 @@ export function createPaths(serverDir, dataDir, cacheDownloadsDir = path.join(se
 		config: path.join(dataDir, 'config.json'),
 		queue: path.join(dataDir, 'queue.json'),
 		history: path.join(dataDir, 'history.json'),
+		randomPlan: path.join(dataDir, 'random-plan.json'),
 		cookies: path.join(dataDir, 'cookies.txt'),
 		thumbnailsDir: path.join(dataDir, 'thumbnails'),
 		streamInfoDir: path.join(dataDir, 'stream-info'),

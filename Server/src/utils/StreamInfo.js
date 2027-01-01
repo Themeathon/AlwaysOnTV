@@ -9,6 +9,7 @@ import { PATHS } from '#utils/Paths.js';
 import pino from '#utils/Pino.js';
 
 import HistoryQueue from '../queue/HistoryQueue.js';
+import RandomPlan from '../queue/RandomPlan.js';
 import VideoQueue from '../queue/VideoQueue.js';
 import Socket from '../Socket.js';
 
@@ -159,6 +160,8 @@ export default class StreamInfo {
 
 	// The random video that was chosen ahead, if the search for it is done and the settings still allow it
 	static async getUpNext() {
+		if (RandomPlan.mode) return VideoDatabase.getVideo(RandomPlan.getFirst().id);
+
 		const upNext = await Promise.race([VideoQueue.upNext, null]);
 		const isAllowed = upNext?.playlistId
 			? Config.useEntireRandomPlaylist
@@ -174,10 +177,13 @@ export default class StreamInfo {
 		return new Date(this.endsAt).toISOString();
 	}
 
-	// From the database, since the queue and the history keep the title and dates a video had when it was added.
-	// Field by field: file_path contains the user name and folders of this machine.
+	// From the database, since the queue and the history keep the title and dates a video had when it was added
 	static async describe(copy) {
-		const video = await VideoDatabase.getVideo(copy.id) || copy;
+		return this.pickFields(await VideoDatabase.getVideo(copy.id) || copy);
+	}
+
+	// Field by field: file_path contains the user name and folders of this machine
+	static pickFields(video) {
 		return {
 			title: video.title ?? '',
 			game: video.game?.title ?? null,

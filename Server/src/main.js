@@ -5,11 +5,13 @@ import { setInterval } from 'node:timers';
 import { initializeDatabase } from './db/index.js';
 import setupKoa from './Koa.js';
 import HistoryQueue from './queue/HistoryQueue.js';
+import RandomPlan from './queue/RandomPlan.js';
 import VideoQueue from './queue/VideoQueue.js';
 import Config from './utils/Config.js';
 import Notifier from './utils/Notifier.js';
 import { migratedLegacyItems } from './utils/Paths.js';
 import pino from './utils/Pino.js';
+import ScheduleExport from './utils/ScheduleExport.js';
 import StreamInfo from './utils/StreamInfo.js';
 import UpdateChecker from './utils/UpdateChecker.js';
 
@@ -26,7 +28,7 @@ async function start() {
 	await initializeDatabase();
 
 	// Requests must not see the queue before it was read, and would lose it with their first change
-	await Promise.all([VideoQueue.ready, HistoryQueue.ready]);
+	await Promise.all([VideoQueue.ready, HistoryQueue.ready, RandomPlan.ready]);
 
 	const { server } = await setupKoa();
 	// Rejects when the port is taken, before the launcher hears that this version works
@@ -42,6 +44,7 @@ async function start() {
 	UpdateChecker.start();
 	Notifier.start();
 	StreamInfo.start();
+	ScheduleExport.start();
 
 	// Caches are empty after a restart; without this the first video waits for yt-dlp
 	VideoQueue.prefetchUpcomingVideos();

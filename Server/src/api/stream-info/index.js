@@ -2,6 +2,7 @@ import Config from '#utils/Config.js';
 
 import AbstractRouter from '../AbstractRouter.js';
 import checkPassword from '../PasswordMiddleware.js';
+import GetSchedule from './GetSchedule.js';
 import GetStreamInfo from './GetStreamInfo.js';
 import RenewKey from './RenewKey.js';
 
@@ -30,6 +31,7 @@ class StreamInfoRouter extends AbstractRouter {
 		super.setupRouter(router);
 
 		router.get('/', checkKey, ...GetStreamInfo);
+		router.get('/schedule', checkKey, ...GetSchedule);
 		router.get('/:name', checkKey, ...GetStreamInfo);
 
 		router.post('/key', checkPassword, ...RenewKey);
