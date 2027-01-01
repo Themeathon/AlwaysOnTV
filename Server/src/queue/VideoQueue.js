@@ -280,6 +280,15 @@ class VideoQueue extends AbstractQueue {
 		return result;
 	}
 
+	// Every copy in the queue. The video that is playing goes on.
+	async removeVideo(id) {
+		await super.removeVideo(id);
+		// A search that is still running may find it too, so that one starts over as well
+		const upNext = await Promise.race([this.upNext, { video: { id } }]);
+		if (upNext?.video?.id === id) this.upNext = null;
+		this.prefetchUpcomingVideos();
+	}
+
 	async move(index, newIndex) {
 		const result = await super.move(index, newIndex);
 		this.prefetchUpcomingVideos();

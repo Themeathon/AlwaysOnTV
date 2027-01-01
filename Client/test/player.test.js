@@ -218,12 +218,8 @@ describe('queueing several videos', () => {
 	});
 });
 
-it('closes the position dialog when the queue changes, but no dialog that was opened meanwhile', async () => {
+it('closes no dialog that was opened while a request was running', async () => {
 	await open();
-	Object.assign(player.dialog, { name: 'position', index: 2 });
-	await receive('queue_history_update', { queue: server.queue, history: server.history });
-	expect(player.dialog.name).toBe('');
-
 	const adding = player.addVideo({ id: 'v1' });
 	player.dialog.name = 'clear';
 	await adding;

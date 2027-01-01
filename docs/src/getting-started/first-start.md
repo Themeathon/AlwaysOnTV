@@ -33,7 +33,7 @@ You can control Always On TV from any device in your network. Open `http://192.1
 
 ## Find a setting
 
-The settings have a search bar at the top. Type what you're looking for, and matching settings are highlighted. A yellow dot marks a page with unsaved changes, and a red one means that something is missing there. **Open Guide** at the bottom (just **Guide** on a phone) takes you to the matching page of this guide.
+The settings have a search bar at the top. Type what you're looking for, and matching settings are highlighted. A yellow dot marks a page with unsaved changes, and a red one means that something is missing there. If you leave the settings without saving, you're asked first. **Open Guide** at the bottom (just **Guide** on a phone) takes you to the matching page of this guide.
 
 ## Where your data is stored
 

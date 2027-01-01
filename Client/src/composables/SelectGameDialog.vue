@@ -25,7 +25,6 @@
 					v-model="search"
 					append-inner-icon="mdi-magnify"
 					label="Game Name"
-					:disabled="isLoading"
 					:loading="isLoading"
 					hide-details
 				/>
@@ -113,7 +112,7 @@
 				<v-row>
 					<v-text-field
 						v-model="searchInput"
-						:disabled="isLoading || !twitchConfigured"
+						:disabled="!twitchConfigured"
 						:loading="isLoading"
 						:error-messages="searchErrorMessages"
 						label="Search by Name or ID"
@@ -193,7 +192,7 @@
 import { computed, ref, watch } from 'vue';
 
 import placeholderImage from '@/assets/placeholder-500x700.jpg';
-import ky, { getErrorMessage, isLoading } from '@/ky';
+import ky, { getErrorMessage } from '@/ky';
 import { debounce } from '@/utils';
 
 const emit = defineEmits(['selectGame']);
@@ -203,11 +202,17 @@ const searchErrorMessages = ref('');
 const dialog = ref(false);
 const search = ref(null);
 const games = ref([]);
+const isLoading = ref(false);
 
 const open = async () => {
 	dialog.value = true;
 
-	games.value = await ky.get('games').json();
+	isLoading.value = true;
+	try {
+		games.value = await ky.get('games').json();
+	} finally {
+		isLoading.value = false;
+	}
 };
 
 const filteredGames = computed(() => {
@@ -275,6 +280,8 @@ const searchForGameOnTwitch = debounce(async () => {
 	const searchTerm = searchInput.value.toLocaleLowerCase();
 
 	try {
+		isLoading.value = true;
+
 		const results = await ky
 			.post('twitch/search-games', {
 				json: {
@@ -294,6 +301,8 @@ const searchForGameOnTwitch = debounce(async () => {
 
 		snackbar.value = true;
 		snackbarText.value = message;
+	} finally {
+		isLoading.value = false;
 	}
 }, 500);
 
@@ -311,6 +320,8 @@ const addNewGame = async category => {
 	}
 
 	try {
+		isLoading.value = true;
+
 		await ky
 			.put('games', {
 				json: {
@@ -334,6 +345,8 @@ const addNewGame = async category => {
 
 		snackbar.value = true;
 		snackbarText.value = message;
+	} finally {
+		isLoading.value = false;
 	}
 };
 

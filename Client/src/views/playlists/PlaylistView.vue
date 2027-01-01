@@ -1,5 +1,25 @@
 <template>
-	<v-container class="page">
+	<v-container v-if="loadError">
+		<v-alert
+			type="error"
+			variant="tonal"
+			title="This playlist can't be shown"
+			:text="loadError"
+		>
+			<template #append>
+				<v-btn
+					variant="tonal"
+					:to="{ name: 'playlists' }"
+				>
+					All playlists
+				</v-btn>
+			</template>
+		</v-alert>
+	</v-container>
+	<v-container
+		v-else
+		class="page"
+	>
 		<v-card class="w-100 flex-1-1-0 overflow-hidden">
 			<div class="d-flex flex-column h-100">
 				<v-card-text>
@@ -213,7 +233,6 @@
 											size="small"
 											variant="text"
 											class="mr-2"
-											:loading="isLoading"
 											aria-label="Remove Video From Playlist"
 											@click="removeVideoFromPlaylist(item.index)"
 										>
@@ -290,6 +309,7 @@
 				<v-btn
 					color="primary"
 					variant="flat"
+					:disabled="!renamePlaylistInput.trim()"
 					:loading="isLoading"
 					@click="renamePlaylist"
 				>
@@ -584,11 +604,12 @@ import MoveButtons from '@/components/MoveButtons.vue';
 import SelectGameDialog from '@/composables/SelectGameDialog.vue';
 import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
 import { formatClock, formatLong } from '@/duration';
-import ky, { getErrorMessage, isLoading } from '@/ky';
+import ky, { getErrorMessage } from '@/ky';
 import { useRowDrag } from '@/rowDrag';
 import { useTouch } from '@/touch';
 
 const isTouch = useTouch();
+const isLoading = ref(false);
 
 const moveVideo = async (oldIndex, newIndex) => {
 	try {
@@ -764,7 +785,9 @@ const openRenameDialog = () => {
 };
 
 const renamePlaylist = async () => {
-	if (!renamePlaylistInput.value || renamePlaylistInput.value === playlistData.value.title) {
+	const title = renamePlaylistInput.value.trim();
+	if (!title) return;
+	if (title === playlistData.value.title) {
 		renameDialog.value = false;
 		return;
 	}
@@ -773,11 +796,11 @@ const renamePlaylist = async () => {
 		isLoading.value = true;
 		await ky.post(`playlists/id/${id}`, {
 			json: {
-				title: renamePlaylistInput.value,
+				title,
 			},
 		}).json();
 
-		playlistData.value.title = renamePlaylistInput.value;
+		playlistData.value.title = title;
 
 		snackbar.value = true;
 		snackbarText.value = 'Playlist renamed successfully.';
@@ -859,6 +882,7 @@ const openEditPositionDialog = index => {
 
 const deleteDialog = ref(false);
 const playlistData = ref({});
+const loadError = ref('');
 
 const { rows, dragRow } = useRowDrag(videos, (from, to) => moveVideo(from + 1, to + 1));
 // Numbered the way they would be after letting go
@@ -916,6 +940,7 @@ const addNewVideoToPlaylist = async () => {
 	};
 
 	try {
+		isLoading.value = true;
 		await ky
 			.put(`playlists/id/${id}/video`, {
 				json: {
@@ -935,11 +960,18 @@ const addNewVideoToPlaylist = async () => {
 
 		snackbar.value = true;
 		snackbarText.value = message;
+	} finally {
+		isLoading.value = false;
 	}
 };
 
 onMounted(async () => {
-	playlistData.value = await ky.get(`playlists/id/${id}`).json();
+	try {
+		playlistData.value = await ky.get(`playlists/id/${id}`).json();
+	} catch (error) {
+		loadError.value = await getErrorMessage(error);
+		return;
+	}
 	try {
 		defaultGame.value = await ky.get('games/id/499973').json();
 	} catch { /* keep default game unset */ }
@@ -947,6 +979,7 @@ onMounted(async () => {
 
 const deletePlaylist = async () => {
 	try {
+		isLoading.value = true;
 		await ky.post(`playlists/id/${id}/delete`, {
 			json: {
 				force: playlistData.value.videos.length > 0,
@@ -961,11 +994,17 @@ const deletePlaylist = async () => {
 
 		snackbar.value = true;
 		snackbarText.value = message;
+	} finally {
+		isLoading.value = false;
 	}
 };
 
 const removeVideoFromPlaylist = async index => {
+	// A second click before the new order has arrived would remove the wrong video
+	if (isLoading.value) return;
+
 	try {
+		isLoading.value = true;
 		await ky
 			.post(`playlists/id/${id}/video/delete`, {
 				json: {
@@ -983,6 +1022,8 @@ const removeVideoFromPlaylist = async index => {
 
 		snackbar.value = true;
 		snackbarText.value = message;
+	} finally {
+		isLoading.value = false;
 	}
 };
 

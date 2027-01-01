@@ -170,6 +170,26 @@ describe('stream info', () => {
 		assert.equal(advance.mock.callCount() + search.mock.callCount(), 0);
 	});
 
+	it('shows another next video once the one that was next is deleted', async t => {
+		t.after(() => { VideoQueue.upNext = null; });
+		for (const id of ['gone-1', 'gone-2']) await VideoDatabase.createVideo({ id, title: id, gameId: '499973', thumbnail_url: '', length: 5, source_type: 'local', file_path: '' });
+		const remove = id => app.api('POST', `/api/videos/id/${id}/delete`, { force: true });
+		const next = async () => { const { next: video, queue } = await StreamInfo.getInfo(); return [video?.title, queue.count]; };
+
+		VideoQueue.db.data.items.unshift({ id: 'gone-1', title: 'gone-1', source_type: 'local' });
+		assert.deepEqual(await next(), ['gone-1', 2]);
+		assert.equal((await remove('gone-1')).code, 200);
+		assert.deepEqual(await next(), ['Local', 1]);
+
+		// With an empty queue, the random video that was chosen ahead is next
+		VideoQueue.db.data.items = [];
+		VideoQueue.upNext = Promise.resolve({ video: { id: 'gone-2', title: 'gone-2' } });
+		t.mock.method(VideoQueue, 'findFallback', async () => ({ video: { id: 'local-1' } }));
+		assert.deepEqual(await next(), ['gone-2', 0]);
+		assert.equal((await remove('gone-2')).code, 200);
+		assert.deepEqual(await next(), ['Local', 0]);
+	});
+
 	it('fills in the date of a YouTube video before it plays, once', async t => {
 		await VideoDatabase.createVideo({ id: 'imported001', title: 'Imported', gameId: '499973', thumbnail_url: '', length: 5, source_type: 'youtube', file_path: '' });
 		const lookUp = async publishedAt => {

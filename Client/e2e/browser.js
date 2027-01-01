@@ -82,9 +82,15 @@ export async function launchBrowser(binary, profileDir) {
 			const page = {
 				errors: [],
 				requests: [],
+				dialogs: [],
 
 				onEvent({ method, params }) {
 					if (method === 'Runtime.exceptionThrown') page.errors.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
+					// The browser's own questions, such as the one before a reload, stop the page until they are answered
+					if (method === 'Page.javascriptDialogOpening') {
+						page.dialogs.push(params.type);
+						command('Page.handleJavaScriptDialog', { accept: true });
+					}
 					if (method === 'Network.requestWillBeSent') {
 						page.requests.push(`${params.request.method} ${new URL(params.request.url).pathname}`);
 						// Requests cut off by a reload never report an end

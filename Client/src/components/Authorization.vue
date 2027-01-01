@@ -54,7 +54,7 @@
 <script setup>
 import { onMounted, ref, watch } from 'vue';
 
-import { auth, isLoading } from '@/ky';
+import { auth } from '@/ky';
 import { getPassword, playerKey, savePassword, savePlayerKey } from '@/password';
 import { ensureSocketConnected, state } from '@/socket';
 
@@ -63,6 +63,7 @@ const emit = defineEmits(['authenticate']);
 const passwordField = ref(null);
 const checking = ref(true);
 const password = ref('');
+const isLoading = ref(false);
 
 const validPassword = ref(true);
 
@@ -78,6 +79,7 @@ const updatePasswordAndAuth = () => {
 
 const tryAuth = async () => {
 	try {
+		isLoading.value = true;
 		const { authenticated } = await auth.post('').json();
 
 		if (authenticated) {
@@ -99,6 +101,8 @@ const tryAuth = async () => {
 		validPassword.value = message;
 
 		await passwordField.value.validate();
+	} finally {
+		isLoading.value = false;
 	}
 };
 

@@ -229,6 +229,14 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		await page.waitFor('the queued video', () => fetch('/api/queue', { headers: { authorization: document.cookie.split('password=')[1] } }).then(res => res.json()).then(({ data }) => data.current_video.title === 'Clip 02'));
 	});
 
+	it('says that a playlist does not exist', async () => {
+		await page.goto(`${url}/playlists/9999`);
+		await page.waitFor('the reason', () => document.querySelector('.v-alert')?.textContent.includes("Couldn't find playlist with ID 9999"));
+		await page.gone('Estimated length');
+		await page.click('All playlists');
+		await page.see('Late night');
+	});
+
 	// Where a row that is being dragged would go
 	const previewAt = position => page.waitFor(`the dragged row at position ${position}`, p => document.querySelector('.drag-preview')?.dataset.position === p, String(position));
 	const rowTitles = () => page.eval(() => [...document.querySelectorAll('.v-virtual-scroll .v-list-item-title')].map(window.e2e.text));
@@ -685,6 +693,61 @@ describe('web interface', { skip: !browserPath && 'no Chromium or Chrome found, 
 		await page.see('Settings');
 		await page.gone('Enter the web password');
 		assert.equal(await page.eval(() => decodeURIComponent(document.cookie.match(/password=([^;]*)/)[1])), password);
+	});
+
+	it('asks before unsaved settings are lost', async () => {
+		const tab = await browser.newPage();
+		await tab.toFront();
+		await tab.goto(`${url}/playlists`);
+		const open = async () => {
+			await tab.click('Settings');
+			await tab.waitFor('the settings', () => document.querySelector('.save-bar') && !document.querySelector('.save-bar .v-btn--loading'));
+		};
+		const quit = () => tab.waitFor('the videos link', () => { const el = [...document.querySelectorAll('.sidebar .v-list-item')].find(item => window.e2e.text(item) === 'Videos'); el?.click(); return Boolean(el); });
+		const isAt = route => tab.waitFor(route, target => location.pathname === target && window.e2e.scope() === document, route);
+		const change = () => tab.waitFor('a checkbox', () => { const el = document.querySelector('[data-tab="playback"] .v-checkbox input'); el?.click(); return Boolean(el); });
+
+		await open();
+		await change();
+		await quit();
+		await tab.see('Leave without saving?');
+		await tab.click('Stay');
+		await isAt('/settings');
+		await tab.see('Unsaved changes');
+
+		await tab.eval(() => history.back());
+		await tab.see('Leave without saving?');
+		await tab.click('Leave');
+		await isAt('/playlists');
+
+		// A player link is saved at once. It is no unsaved change, and keeps those that are there.
+		const openObs = () => tab.click('OBS Setup');
+		const hasUnsaved = () => tab.eval(() => document.querySelector('.save-bar').textContent.includes('Unsaved changes'));
+		await open();
+		await openObs();
+		await tab.click('Create player link');
+		await tab.see('Player link created.');
+		assert.equal(await hasUnsaved(), false);
+		await change();
+		await tab.see('Unsaved changes');
+		await tab.click('Delete link');
+		await tab.see('Player link deleted.');
+		assert.equal(await hasUnsaved(), true);
+		await change();
+		await tab.gone('Unsaved changes');
+		await quit();
+		await isAt('/videos');
+
+		// Chrome only asks on pages that were used
+		await open();
+		await change();
+		await tab.press('Shift');
+		await tab.mouseDown({ x: 1, y: 1 });
+		await tab.mouseUp({ x: 1, y: 1 });
+		await tab.reload();
+		assert.deepEqual(tab.dialogs, ['confirm', 'beforeunload']);
+		assert.deepEqual(tab.errors, []);
+		await page.toFront();
 	});
 
 	const checkSearch = async tab => {

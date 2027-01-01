@@ -4,7 +4,7 @@ const mocks = vi.hoisted(() => ({ password: '' }));
 
 vi.mock('@/password', () => ({ getPassword: () => mocks.password }));
 
-import api, { API_URL, auth, getErrorMessage, getMPDForVideo, isLoading, queue } from '@/ky';
+import api, { API_URL, auth, getErrorMessage, getMPDForVideo, queue } from '@/ky';
 
 const clients = [
 	{ name: 'api', client: api, path: 'videos', expectedPrefix: '/api/videos' },
@@ -72,22 +72,12 @@ describe('ky client hooks', () => {
 
 	beforeEach(() => {
 		mocks.password = '';
-		isLoading.value = false;
 		fetchMock = vi.fn();
 		vi.stubGlobal('fetch', fetchMock);
 	});
 
 	afterEach(() => {
 		vi.unstubAllGlobals();
-	});
-
-	it('resets isLoading to false before an api request', async () => {
-		isLoading.value = true;
-		fetchMock.mockResolvedValueOnce(jsonResponse({ status: 'success', data: { ok: true } }));
-
-		await api.get('videos').json();
-
-		expect(isLoading.value).toBe(false);
 	});
 
 	describe.each(clients)('$name client', ({ client, path, expectedPrefix }) => {

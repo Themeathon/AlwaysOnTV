@@ -85,7 +85,6 @@
 										size="small"
 										variant="text"
 										class="hide-on-phone mr-5"
-										:loading="isLoading"
 										aria-label="Remove Video From Playlist"
 										@click="removeVideoFromPlaylist(item.id)"
 									>
@@ -231,7 +230,7 @@ import placeholderImage from '@/assets/placeholder-500x700.jpg';
 import ItemMenu from '@/components/ItemMenu.vue';
 import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
 import { formatClock, formatLong } from '@/duration';
-import ky, { getErrorMessage, isLoading } from '@/ky';
+import ky, { getErrorMessage } from '@/ky';
 
 const queueLength = computed(() => {
 	let total = 0;
@@ -260,6 +259,7 @@ const getVideoLength = (videoId, asString = true) => {
 };
 
 const addVideoDialog = ref(false);
+const isLoading = ref(false);
 
 const actionsFor = item => [
 	playlistData.value.videoInfo[item.id].source_type !== 'local' && { title: 'Watch on YouTube', prependIcon: 'mdi-youtube', href: `https://youtu.be/${item.id}`, target: '_blank' },
@@ -304,6 +304,7 @@ const addNewVideoToPlaylist = async () => {
 	};
 
 	try {
+		isLoading.value = true;
 		await ky
 			.put('random-playlist', {
 				json: {
@@ -323,6 +324,8 @@ const addNewVideoToPlaylist = async () => {
 
 		snackbar.value = true;
 		snackbarText.value = message;
+	} finally {
+		isLoading.value = false;
 	}
 };
 
@@ -331,7 +334,10 @@ onMounted(async () => {
 });
 
 const removeVideoFromPlaylist = async videoId => {
+	if (isLoading.value) return;
+
 	try {
+		isLoading.value = true;
 		await ky
 			.post('random-playlist/delete', {
 				json: {
@@ -349,6 +355,8 @@ const removeVideoFromPlaylist = async videoId => {
 
 		snackbar.value = true;
 		snackbarText.value = message;
+	} finally {
+		isLoading.value = false;
 	}
 };
 

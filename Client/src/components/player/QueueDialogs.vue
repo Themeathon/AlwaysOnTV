@@ -53,40 +53,6 @@
 	</v-dialog>
 
 	<v-dialog
-		:model-value="dialog.name === 'position'"
-		max-width="400"
-		@update:model-value="dialog.name = ''"
-	>
-		<v-card title="Edit position">
-			<v-card-text>
-				<v-number-input
-					v-model="position"
-					:min="1"
-					:max="queue.items.length"
-					label="New Position"
-					hide-details
-				/>
-			</v-card-text>
-			<v-card-actions>
-				<v-btn
-					variant="text"
-					@click="dialog.name = ''"
-				>
-					Cancel
-				</v-btn>
-				<v-btn
-					color="primary"
-					variant="flat"
-					:disabled="!position"
-					@click="move(dialog.index, position - 1)"
-				>
-					Save
-				</v-btn>
-			</v-card-actions>
-		</v-card>
-	</v-dialog>
-
-	<v-dialog
 		:model-value="dialog.name === 'clear'"
 		max-width="400"
 		@update:model-value="dialog.name = ''"
@@ -150,14 +116,13 @@ import AddRandomVideosDialog from '@/composables/AddRandomVideosDialog.vue';
 import SelectPlaylistDialog from '@/composables/SelectPlaylistDialog.vue';
 import SelectVideoDialog from '@/composables/SelectVideoDialog.vue';
 import { formatClock } from '@/duration';
-import { addPlaylist, addRandom, addVideo, addVideos, clear, dialog, isPreparing, message, move, queue, WAIT_LIMIT } from '@/player';
+import { addPlaylist, addRandom, addVideo, addVideos, clear, dialog, isPreparing, message, queue, WAIT_LIMIT } from '@/player';
 import { countVideos } from '@/utils';
 
 const videoPicker = ref(null);
 const playlistPicker = ref(null);
 const randomPicker = ref(null);
 const playlist = ref(null);
-const position = ref(1);
 
 watch(() => dialog.name, name => {
 	const picker = { video: videoPicker, playlist: playlistPicker, random: randomPicker }[name];
@@ -165,6 +130,5 @@ watch(() => dialog.name, name => {
 		picker.value.open();
 		dialog.name = '';
 	}
-	if (name === 'position') position.value = dialog.index + 1;
 });
 </script>

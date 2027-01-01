@@ -654,11 +654,12 @@ import { useCardGrid } from '@/cardGrid';
 import ItemMenu from '@/components/ItemMenu.vue';
 import SelectGameDialog from '@/composables/SelectGameDialog.vue';
 import { formatClock } from '@/duration';
-import ky, { getErrorMessage, isLoading } from '@/ky';
+import ky, { getErrorMessage } from '@/ky';
 import { useTouch } from '@/touch';
 import { countVideos, debounce } from '@/utils';
 
 const isTouch = useTouch();
+const isLoading = ref(false);
 const snackbar = ref(false);
 const snackbarText = ref('');
 
@@ -732,6 +733,7 @@ const searchForYTplaylists = debounce(async () => {
 		const searchTerm = searchInput.value;
 
 		try {
+			isLoading.value = true;
 			const data = await ky
 				.post('youtube/get-playlist', {
 					json: {
@@ -751,6 +753,8 @@ const searchForYTplaylists = debounce(async () => {
 
 			snackbar.value = true;
 			snackbarText.value = message;
+		} finally {
+			isLoading.value = false;
 		}
 	}
 }, 500);
@@ -785,6 +789,7 @@ const openPlaylistDialog = () => {
 
 const queuePlaylist = async () => {
 	try {
+		isLoading.value = true;
 		await ky
 			.put('queue/playlist', {
 				json: {
@@ -800,6 +805,8 @@ const queuePlaylist = async () => {
 
 		snackbar.value = true;
 		snackbarText.value = message;
+	} finally {
+		isLoading.value = false;
 	}
 
 	queuePlaylistDialog.value = false;
@@ -859,6 +866,7 @@ onMounted(async () => {
 
 const createPlaylist = async () => {
 	try {
+		isLoading.value = true;
 		await ky
 			.put('playlists', {
 				json: {
@@ -879,11 +887,14 @@ const createPlaylist = async () => {
 
 		snackbar.value = true;
 		snackbarText.value = message;
+	} finally {
+		isLoading.value = false;
 	}
 };
 
 const importPlaylist = async () => {
 	try {
+		isLoading.value = true;
 		const result = await ky
 			.put('playlists', {
 				json: {
@@ -915,6 +926,8 @@ const importPlaylist = async () => {
 
 		snackbar.value = true;
 		snackbarText.value = message;
+	} finally {
+		isLoading.value = false;
 	}
 };
 
@@ -946,6 +959,7 @@ const openDeleteDialog = playlist => {
 
 const deletePlaylistConfirmed = async () => {
 	try {
+		isLoading.value = true;
 		await ky.post(`playlists/id/${deletingPlaylist.value.id}/delete`, {
 			json: {
 				force: forceDelete.value,
@@ -962,6 +976,8 @@ const deletePlaylistConfirmed = async () => {
 
 		snackbar.value = true;
 		snackbarText.value = message;
+	} finally {
+		isLoading.value = false;
 	}
 };
 </script>

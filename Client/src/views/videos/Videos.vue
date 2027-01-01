@@ -506,6 +506,7 @@
 				<span v-else>
 					Do you really want to delete "{{ deletingVideo.title }}"?
 				</span>
+				Deleted videos are also taken out of the queue.
 
 				<v-checkbox
 					v-model="forceDelete"
@@ -911,13 +912,14 @@ import ItemMenu from '@/components/ItemMenu.vue';
 import SelectGameDialog from '@/composables/SelectGameDialog.vue';
 import SelectPlaylistDialog from '@/composables/SelectPlaylistDialog.vue';
 import { formatClock } from '@/duration';
-import ky, { isLoading } from '@/ky';
+import ky, { getErrorMessage } from '@/ky';
 import { socket } from '@/socket';
 import { openSheet, useTouch } from '@/touch';
-import { debounce } from '@/utils';
+import { countVideos, debounce, listTitles } from '@/utils';
 
 const videos = ref([]);
 const videoSearch = ref('');
+const isLoading = ref(false);
 const isTouch = useTouch();
 const snackbar = ref(false);
 const snackbarText = ref('');
@@ -1359,8 +1361,8 @@ const deleteSelectedVideos = async () => {
 	try {
 		isLoading.value = true;
 
-		let successCount = 0;
-		let failCount = 0;
+		const failed = [];
+		let reason;
 
 		for (const videoId of selectedVideoIds.value) {
 			try {
@@ -1369,23 +1371,23 @@ const deleteSelectedVideos = async () => {
 						force: forceDelete.value,
 					},
 				}).json();
-				successCount++;
-			} catch (e) {
-				console.error(`Failed to delete video ${videoId}`, e);
-				failCount++;
+			} catch (error) {
+				failed.push(videos.value.find(({ id }) => id === videoId)?.title ?? videoId);
+				reason ??= await getErrorMessage(error);
 			}
 		}
 
+		const count = selectedVideoIds.value.length;
 		await fetchVideos();
 
 		closeDeleteDialog();
 		selectedVideoIds.value = [];
 		selectionMode.value = false;
 
-		if (failCount > 0) {
-			showSnackbar(`Deleted ${successCount} videos. Failed to delete ${failCount} videos.`);
+		if (failed.length) {
+			showSnackbar(`Deleted ${count - failed.length} of ${countVideos(count)}. Failed: ${listTitles(failed)}. ${reason}`);
 		} else {
-			showSnackbar(`Successfully deleted ${successCount} videos.`);
+			showSnackbar(`Successfully deleted ${countVideos(count)}.`);
 		}
 
 	} catch (error) {

@@ -58,6 +58,13 @@
 					</span>
 				</template>
 			</v-tooltip>
+			<!-- Nobody can open the tooltip on a touch screen -->
+			<span
+				v-if="isTouch && !update.can_auto_update"
+				class="text-caption"
+			>
+				{{ update.auto_update_blocked_reason || 'Auto-update unavailable' }}
+			</span>
 
 			<v-btn
 				variant="tonal"
@@ -181,10 +188,12 @@ import { onMounted, onUnmounted, ref } from 'vue';
 import emitter from '@/event-bus';
 import ky from '@/ky';
 import { useReleaseUpdate } from '@/releaseUpdate';
+import { useTouch } from '@/touch';
 
 // Only asks the local server, which itself checks GitHub every hour
 const REFRESH_INTERVAL = 60 * 60 * 1000;
 
+const isTouch = useTouch();
 const update = ref(null);
 const isDismissing = ref(false);
 const confirmAutoDialog = ref(false);
