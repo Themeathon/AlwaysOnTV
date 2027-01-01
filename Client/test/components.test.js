@@ -731,6 +731,25 @@ describe('Settings.vue unsaved changes', () => {
 		expect(saveBar()).toContain('Unsaved changes');
 		expect(form.canSave).toBe(true);
 	});
+
+	it('saves the beta versions switch', async () => {
+		mocks.kyGet.mockResolvedValue({
+			twitch: { title_replacement: 'T', enabled: false, client_id: 'a', client_secret: 'b' }, youtube: {}, local_media: {}, password_enabled: true,
+			use_random_playlist: true, use_entire_random_playlist: false, max_video_quality: 1080, prefetch_queue_amount: 1, update_check_beta: false,
+		});
+		mocks.kyPost.mockResolvedValue({});
+		const wrapper = await mountWithVuetify(Settings);
+		await flushPromises();
+		const form = wrapper.vm.$.setupState;
+		expect(form.updateCheckBeta).toBe(false);
+		expect(form.canSave).toBe(false);
+
+		form.updateCheckBeta = true;
+		await flushPromises();
+		expect(form.canSave).toBe(true);
+		await form.saveSettings();
+		expect(mocks.kyPost.mock.calls.at(-1)[1].json.update_check_beta).toBe(true);
+	});
 });
 
 describe('Settings.vue sign-in window', () => {

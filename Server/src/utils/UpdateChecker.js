@@ -11,13 +11,16 @@ import { PATHS } from '#utils/Paths.js';
 import pino from '#utils/Pino.js';
 
 const LATEST_RELEASE_URL = process.env.AOTV_UPDATE_URL || 'https://api.github.com/repos/Themeathon/AlwaysOnTV/releases/latest';
+// GitHub leaves pre-releases out of "latest", but not out of the list
+const ALL_RELEASES_URL = LATEST_RELEASE_URL.replace(/\/latest$/, '?per_page=30');
 const CHECK_INTERVAL = 60 * 60 * 1000;
 
 // Tolerates old tag styles like "v.2.0" and "v2.0" next to "v2.1.0"
 function parseVersion(version) {
-	const parts = String(version).replace(/^v\.?/i, '').split('-')[0].split('.');
+	const [core, ...preRelease] = String(version).replace(/^v\.?/i, '').split('+')[0].split('-');
+	const parts = core.split('.');
 
-	return [0, 1, 2].map(i => Number.parseInt(parts[i], 10) || 0);
+	return { numbers: [0, 1, 2].map(i => Number.parseInt(parts[i], 10) || 0), preRelease: preRelease.join('-') };
 }
 
 export function compareVersions(a, b) {
@@ -25,10 +28,12 @@ export function compareVersions(a, b) {
 	const pb = parseVersion(b);
 
 	for (let i = 0; i < 3; i++) {
-		if (pa[i] !== pb[i]) return pa[i] > pb[i] ? 1 : -1;
+		if (pa.numbers[i] !== pb.numbers[i]) return pa.numbers[i] > pb.numbers[i] ? 1 : -1;
 	}
 
-	return 0;
+	// 3.0.0-beta.2 < 3.0.0-beta.10 < 3.0.0-rc.1 < 3.0.0
+	if (!pa.preRelease || !pb.preRelease) return Number(!pa.preRelease) - Number(!pb.preRelease);
+	return Math.sign(pa.preRelease.localeCompare(pb.preRelease, 'en', { numeric: true }));
 }
 
 export function isNewerVersion(candidate, current) {
@@ -48,6 +53,8 @@ export default class UpdateChecker {
 	// { version, url, download_url, sha256, min_auto_update_version, min_node_version }
 	static latestRelease = null;
 	static lastETag = null;
+	// Whether latestRelease was chosen with pre-releases
+	static includesBeta = false;
 
 	static start() {
 		this.check();
@@ -58,6 +65,12 @@ export default class UpdateChecker {
 	static async check() {
 		if (!Config.updateCheckEnabled) return;
 
+		if (this.includesBeta !== Config.updateCheckBeta) {
+			this.includesBeta = Config.updateCheckBeta;
+			this.latestRelease = null;
+			this.lastETag = null;
+		}
+
 		try {
 			const headers = {
 				'accept': 'application/vnd.github+json',
@@ -67,7 +80,7 @@ export default class UpdateChecker {
 				? { ...headers, 'if-none-match': this.lastETag }
 				: headers;
 
-			const response = await got(LATEST_RELEASE_URL, {
+			const response = await got(this.includesBeta ? ALL_RELEASES_URL : LATEST_RELEASE_URL, {
 				headers: requestHeaders,
 				timeout: { request: 10_000 },
 				retry: { limit: 0 },
@@ -80,7 +93,11 @@ export default class UpdateChecker {
 				throw new Error(`HTTP ${response.statusCode}`);
 			}
 
-			const release = JSON.parse(response.body);
+			const body = JSON.parse(response.body);
+			// The list is sorted by date, and a fix for an old version may be newer than the latest beta
+			const release = this.includesBeta
+				? body.filter(({ draft }) => !draft).sort((a, b) => compareVersions(b.tag_name, a.tag_name))[0]
+				: body;
 
 			const assets = Array.isArray(release.assets) ? release.assets : [];
 			const manifestAsset = assets.find(a => a.name === 'update-manifest.json');

@@ -71,6 +71,7 @@ class UpdateSettings extends AbstractEndpoint {
 				password_enabled: Joi.bool(),
 				password: Joi.string().min(1),
 				update_check_enabled: Joi.bool(),
+				update_check_beta: Joi.bool(),
 			}).or(
 				'twitch_enabled',
 				'client_id',
@@ -95,6 +96,7 @@ class UpdateSettings extends AbstractEndpoint {
 				'password_enabled',
 				'password',
 				'update_check_enabled',
+				'update_check_beta',
 			).strict(), // The body is stored as sent, so "false" must not pass as a boolean
 		});
 	}
@@ -125,9 +127,11 @@ class UpdateSettings extends AbstractEndpoint {
 				password_enabled,
 				password,
 				update_check_enabled,
+				update_check_beta,
 			} = ctx.request.body;
 
-			const updateCheckTurnedOn = update_check_enabled === true && !Config.updateCheckEnabled;
+			const updateCheckChanged = (update_check_enabled === true && !Config.updateCheckEnabled) ||
+				(update_check_beta !== undefined && update_check_beta !== Config.updateCheckBeta);
 
 			TwitchConfig.isEnabled = twitch_enabled;
 			TwitchConfig.titleReplacement = title_replacement;
@@ -153,8 +157,9 @@ class UpdateSettings extends AbstractEndpoint {
 			Config.update('stream_info', stream_info);
 			if (stream_info?.web_enabled && !Config.data.stream_info.key) Config.renewStreamInfoKey();
 			Config.updateCheckEnabled = update_check_enabled;
+			Config.updateCheckBeta = update_check_beta;
 
-			if (updateCheckTurnedOn) await UpdateChecker.check();
+			if (updateCheckChanged) await UpdateChecker.check();
 
 			// Last, because this disconnects the sockets: the browser that sent this must get the
 			// response and save the new password before its socket reconnects
@@ -182,6 +187,7 @@ class UpdateSettings extends AbstractEndpoint {
 					password_enabled,
 					password_changed: Boolean(password),
 					update_check_enabled,
+					update_check_beta,
 				},
 			});
 		} catch (error) {

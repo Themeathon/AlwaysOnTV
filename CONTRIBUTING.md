@@ -29,6 +29,12 @@ npm run lint
 npm test
 ```
 
+## Releases
+
+`npm run set-version -- 3.1.0` sets the version everywhere. The **Build** workflow then creates the zip file and `update-manifest.json`, and both belong to the release on GitHub.
+
+For a beta, use a version like `3.1.0-beta.1` and tick **Set as a pre-release** on GitHub. Without the tick, everyone is offered the beta and not only those who turned on beta versions.
+
 ## Documentation
 
 The user guide lives in `docs/src` as Markdown files. A new page also needs an entry in `docs/src/SUMMARY.md`, which defines the sidebar.

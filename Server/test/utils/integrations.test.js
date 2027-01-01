@@ -44,7 +44,14 @@ describe('Integrations and UpdateChecker', () => {
 		it('compares version strings including legacy v.2.0 and prerelease suffixes', () => {
 			assert.equal(compareVersions('v.2.0', '2.0.0'), 0);
 			assert.equal(compareVersions('v2.1.0', 'v2.0.9'), 1);
-			assert.equal(compareVersions('2.1.0-beta.1', '2.1.0'), 0);
+			for (const [older, newer] of [
+				['2.4.1', 'v3.0.0-beta.1'], ['3.0.0-beta.1', 'v3.0.0-beta.2'], ['3.0.0-beta.2', 'v3.0.0-beta.10'],
+				['3.0.0-beta.10', 'v3.0.0-rc.1'], ['3.0.0-rc.1', 'v3.0.0'], ['3.0.0', 'v3.0.1-beta.1'],
+			]) {
+				assert.equal(compareVersions(older, newer), -1, `${older} < ${newer}`);
+				assert.equal(compareVersions(newer, older), 1, `${newer} > ${older}`);
+			}
+			assert.equal(compareVersions('v3.0.0-beta.1', '3.0.0-beta.1'), 0);
 			assert.equal(compareVersions('v2.10.0', 'v2.2.0'), 1);
 			assert.equal(compareVersions('1.9.9', '2.0.0'), -1);
 
@@ -166,6 +173,45 @@ describe('Integrations and UpdateChecker', () => {
 			await UpdateChecker.check();
 			assert.deepEqual(requests, ['/latest', '/manifest', '/latest', '/manifest', '/latest']);
 			assert.equal(UpdateChecker.latestRelease.sha256, 'abc');
+		});
+
+		it('offers pre-releases only while beta versions are turned on', async () => {
+			const { currentVersion } = UpdateChecker;
+			const requests = [];
+			let releases = ['v2.4.2', 'v3.0.0-beta.2', 'v3.0.0-beta.10', 'v2.4.1'];
+			handleRequest = (req, res) => {
+				requests.push([req.url, req.headers['if-none-match']]);
+				const list = releases.map(tag_name => ({ tag_name, html_url: remoteUrl, assets: [zip] }));
+				const draft = { tag_name: 'v9.0.0', draft: true, assets: [] };
+				res.writeHead(200, { etag: '"e"' }).end(JSON.stringify(req.url === '/latest' ? list.find(r => !r.tag_name.includes('-')) : [draft, ...list]));
+			};
+			const offered = async beta => {
+				Config.updateCheckBeta = beta;
+				await UpdateChecker.check();
+				return UpdateChecker.updateAvailable && UpdateChecker.latestRelease.version;
+			};
+			UpdateChecker.latestRelease = null;
+			UpdateChecker.lastETag = null;
+
+			try {
+				UpdateChecker.currentVersion = '2.4.1';
+				assert.equal(await offered(false), 'v2.4.2');
+				assert.equal(await offered(true), 'v3.0.0-beta.10');
+				// Turned off again: the beta is gone at once, also without an answer from GitHub
+				assert.equal(await offered(false), 'v2.4.2');
+				// The ETag of one address says nothing about the other
+				assert.deepEqual(requests, [['/latest', undefined], ['/?per_page=30', undefined], ['/latest', undefined]]);
+
+				UpdateChecker.currentVersion = '3.0.0-beta.10';
+				assert.equal(await offered(true), false);
+				assert.equal(await offered(false), false);
+				releases = ['v3.0.0', ...releases];
+				assert.equal(await offered(true), 'v3.0.0');
+				assert.equal(await offered(false), 'v3.0.0');
+			} finally {
+				Config.updateCheckBeta = false;
+				UpdateChecker.currentVersion = currentVersion;
+			}
 		});
 
 		it('remembers a release without a manifest', async () => {

@@ -28,6 +28,7 @@ class GetSettings extends AbstractEndpoint {
 			password_enabled: Config.passwordEnabled,
 			password_set: Boolean(password),
 			update_check_enabled: Config.updateCheckEnabled,
+			update_check_beta: Config.updateCheckBeta,
 			version: UpdateChecker.currentVersion,
 			stream_info_folder: PATHS.streamInfoDir,
 			schedule_path: SCHEDULE_PATH,
