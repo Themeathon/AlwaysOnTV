@@ -294,6 +294,8 @@ onMounted(async () => {
 onBeforeUnmount(() => {
 	unmounted = true;
 	startLoad();
+	// Only the player hides it
+	emitter.$emit('navbar_update', false);
 
 	const video = videoRef.value;
 	video?.removeEventListener('timeupdate', onTimeUpdate);
