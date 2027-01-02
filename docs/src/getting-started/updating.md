@@ -15,8 +15,6 @@ This works if you installed a release. On Linux and macOS you also need `unzip`,
 
 A beta lets you try new features before everyone else. It may still have bugs, so don't use it for a stream that has to run without problems.
 
-Version 2.4.1 and older don't have the switch for this yet. To get your first beta there, download it from the [releases](https://github.com/Themeathon/AlwaysOnTV/releases) and follow [Manual update](#manual-update).
-
 Turn on **Also offer beta versions** under Settings > Updates and save. From then on, the banner also shows betas, and **Auto Update** installs them. When the finished version is out, you get that one too.
 
 If you turn the switch off again, you keep the version you have and get the next finished one.
